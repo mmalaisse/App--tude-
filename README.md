@@ -1,0 +1,42 @@
+# 🍅 Blocus Hub
+
+Site tout-en-un pour le blocus : planning, Pomodoro, Quizlet et un espace façon NotebookLM pour chaque cours
+(Macroéconomie, Business & Organisation, Stratégie & Marketing).
+
+## Ouvrir le site
+
+Aucune installation n'est nécessaire : ouvre `index.html` dans ton navigateur (Chrome, Edge, Firefox, Safari).
+Pour y accéder partout, active **GitHub Pages** sur ce dépôt (Settings → Pages → branche, dossier `/`).
+
+Tout est sauvegardé **dans ton navigateur** (localStorage + IndexedDB pour les PDF). Pense à exporter
+tes données de temps en temps (Réglages → Exporter).
+
+## Ce que contient le site
+
+| Page | Contenu |
+|---|---|
+| **Accueil** | Compte à rebours de chaque examen, avancement par cours, prochains blocs du jour, raccourcis |
+| **Planning** | ✨ *Planifier avec l'IA* : horaire de la journée sur mesure (chapitres, scores des quiz, remarques). ⚡ *Plan automatique* : la même chose sans IA, instantanément. Vue d'ensemble du blocus jour par jour, dates d'examen, journée type |
+| **Pomodoro** | Minuteur 25/5/15 réglable, rattaché à un cours et à une tâche, historique et temps par cours. Le minuteur continue quand tu changes de page |
+| **Quizlet** | Sets de flashcards par cours, import (format `terme — définition` ou export Quizlet), modes Cartes, Apprendre (QCM), Écrire et Associer, révision espacée (cartes à revoir du jour) |
+| **Espaces de cours** | **Sources** : dépose tes PDF / notes / transcriptions. **Discussion** : questions-réponses basées *uniquement* sur tes sources, avec les passages cités. **Studio** : fiche de synthèse (avec lecture audio), quiz type examen, flashcards, vidéos YouTube conseillées. **Chapitres** : liste et statut (à voir → maîtrisé), utilisés par le planning |
+
+## Activer l'IA
+
+Les fonctions IA utilisent Claude. Crée une clé API sur console.anthropic.com (API Keys) et colle-la dans
+**Réglages**. Elle reste stockée uniquement dans ton navigateur : n'utilise le site que sur ton propre appareil.
+Sans clé, le Pomodoro, le Quizlet, le plan automatique et les chapitres fonctionnent quand même.
+
+## ⚠️ Dates d'examen
+
+Le site démarre avec des dates **provisoires** (8, 13 et 19 janvier 2027). Corrige-les dans
+**Planning → Examens** : tout le planning en dépend.
+
+## Modifier le code
+
+Le code source est dans `src/` et est regroupé dans `app.js` :
+
+```bash
+npm install
+npm run build   # ou npm run dev pour recompiler à chaque modification
+```
