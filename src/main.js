@@ -5,6 +5,7 @@ import * as T from "./pomodoro.js";
 import { esc, md, toast, modal, shuffle, speak, similar } from "./ui.js";
 import * as A from "./assistant.js";
 import * as SV from "./suivi.js";
+import * as FI from "./fiches.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -14,7 +15,7 @@ const main = () => $("#main");
 const TYPE_ICON = { apprendre: "📖", reviser: "🔁", quiz: "❓", flashcards: "🃏", exercices: "✏️", pause: "☕", repas: "🍽️", examen: "🎓", bilan: "✅" };
 
 // ===================== Routeur =====================
-const routes = { suivi: (t) => SV.viewSuivi(t), notes: viewNotes, home: viewHome, plan: viewPlan, pomo: viewPomo, cards: viewCards, course: viewCourse, settings: viewSettings };
+const routes = { fiches: (id) => FI.viewFiches(id), suivi: (t) => SV.viewSuivi(t), notes: viewNotes, home: viewHome, plan: viewPlan, pomo: viewPomo, cards: viewCards, course: viewCourse, settings: viewSettings };
 let cleanup = [];
 function route() {
   cleanup.forEach((f) => f()); cleanup = [];
@@ -904,6 +905,12 @@ function viewSettings() {
           <div class="row"><button class="btn primary">Enregistrer</button><button type="button" class="btn" id="test">Tester</button>${s.apiKey ? `<button type="button" class="btn ghost" id="rmk">Retirer</button>` : ""}</div></form>
       </div>
       <div class="card">
+        <div class="card-h"><h2>Clé API Gemini <span class="muted small">(optionnel)</span></h2></div>
+        <p class="muted">Sert uniquement à transcrire l'audio de tes cours dans <a href="#/fiches">Fiches annotées</a>. Crée-la sur <b>aistudio.google.com</b> → Get API key. Elle reste dans ce navigateur.</p>
+        <form id="gf" class="form"><input type="password" name="k" value="${esc(s.geminiKey || "")}" placeholder="AIza…" autocomplete="off">
+          <div class="row"><button class="btn primary">Enregistrer</button>${s.geminiKey ? `<button type="button" class="btn ghost" id="rmg">Retirer</button>` : ""}</div></form>
+      </div>
+      <div class="card">
         <div class="card-h"><h2>Mes données</h2></div>
         <p class="muted">Tout est sauvegardé localement dans ce navigateur. Exporte régulièrement pour garder une copie (les fichiers PDF ne sont pas inclus dans l'export).</p>
         <div class="row"><button class="btn" id="exp">⬇️ Exporter</button><label class="btn">⬆️ Importer<input type="file" id="imp" accept=".json" hidden></label><button class="btn ghost" id="rst">Tout réinitialiser</button></div>
@@ -912,6 +919,8 @@ function viewSettings() {
     <section class="card"><div class="card-h"><h2>Noms & couleurs des cours</h2></div>
       <form id="cf" class="form">${st().courses.map((c) => `<div class="row"><input type="color" name="col-${c.id}" value="${c.color}"><input name="name-${c.id}" value="${esc(c.name)}" style="flex:2"><input name="short-${c.id}" value="${esc(c.short)}" style="flex:1"></div>`).join("")}<button class="btn">Enregistrer</button></form></section>`);
   $("#kf").onsubmit = (e) => { e.preventDefault(); S.update((x) => { x.settings.apiKey = new FormData(e.target).get("k").trim(); }); toast("Clé enregistrée ✓", "ok"); route(); };
+  $("#gf").onsubmit = (e) => { e.preventDefault(); S.update((x) => { x.settings.geminiKey = new FormData(e.target).get("k").trim(); }); toast("Clé Gemini enregistrée ✓", "ok"); route(); };
+  $("#rmg")?.addEventListener("click", () => { S.update((x) => { x.settings.geminiKey = ""; }); route(); });
   $("#rmk")?.addEventListener("click", () => { S.update((x) => { x.settings.apiKey = ""; }); route(); });
   $("#test").onclick = async (e) => {
     const k = $("#kf input").value.trim(); busy(e.target, true, "Test…");
@@ -927,6 +936,7 @@ function viewSettings() {
 // ===================== Démarrage =====================
 sidebar();
 SV.setApi({ render, route, go, setPlanDate: (d) => { planDate = d; } });
+FI.setApi({ render, route, go });
 A.initAssistant({ go, route, activeSources });
 miniTimer();
 T.onTick(miniTimer);

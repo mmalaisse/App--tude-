@@ -16,6 +16,7 @@ function fresh() {
     examsConfirmed: false,
     settings: {
       apiKey: "",
+      geminiKey: "",
       dayStart: "08:30",
       dayEnd: "20:30",
       lunch: "12:30",
@@ -71,21 +72,31 @@ export function resetAll() { state = fresh(); save(); }
 let dbp;
 function db() {
   if (!dbp) dbp = new Promise((res, rej) => {
-    const r = indexedDB.open("blocus-hub-sources", 1);
-    r.onupgradeneeded = () => r.result.createObjectStore("sources", { keyPath: "id" });
+    const r = indexedDB.open("blocus-hub-sources", 2);
+    r.onupgradeneeded = () => {
+      if (!r.result.objectStoreNames.contains("sources")) r.result.createObjectStore("sources", { keyPath: "id" });
+      if (!r.result.objectStoreNames.contains("fiches")) r.result.createObjectStore("fiches", { keyPath: "id" });
+    };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
   });
   return dbp;
 }
-async function tx(mode, fn) {
+async function tx(mode, fn, store = "sources") {
   const d = await db();
   return new Promise((res, rej) => {
-    const t = d.transaction("sources", mode);
-    const out = fn(t.objectStore("sources"));
+    const t = d.transaction(store, mode);
+    const out = fn(t.objectStore(store));
     t.oncomplete = () => res(out?.result);
     t.onerror = () => rej(t.error);
   });
+}
+export const putFiche = (f) => tx("readwrite", (st) => st.put(f), "fiches");
+export const getFiche = (id) => tx("readonly", (st) => st.get(id), "fiches");
+export const deleteFiche = (id) => tx("readwrite", (st) => st.delete(id), "fiches");
+export async function listFiches() {
+  const all = await tx("readonly", (st) => st.getAll(), "fiches");
+  return (all || []).map(({ pdf, ...meta }) => meta).sort((a, b) => b.createdAt - a.createdAt);
 }
 export const putSource = (s) => tx("readwrite", (st) => st.put(s));
 export const deleteSource = (id) => tx("readwrite", (st) => st.delete(id));

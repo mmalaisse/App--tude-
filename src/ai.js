@@ -261,3 +261,118 @@ export async function assistantStep(apiKey, { system, messages, tools, onText })
   }
   return msg;
 }
+
+// ---------- Fiches annotées (méthode de prise de notes de Matteo) ----------
+export const FICHE_METHOD = `Tu appliques la méthode de prise de notes de cours de l'étudiant (format validé par lui). Il t'envoie le PDF des slides d'un cours,
+parfois déjà annoté : notes tapées (zones de texte), écriture manuscrite au stylo noir ou vert, surlignages. Parfois aussi une transcription audio du cours ou des notes Word.
+
+RÈGLES DES ANNOTATIONS
+- Ses notes manuscrites VERTES sont des instructions pour toi (« explique le graph », « explique chaque case », « explique la formule », « fais une déf de chaque mot ») :
+  applique-les en approfondissant plus que d'habitude sur ces slides. Ne les recopie pas dans ses notes.
+- Ses notes NOIRES (manuscrites ou tapées) sont SES notes : elles vont dans YOUR NOTES, réécrites proprement, sans rien perdre du contenu.
+
+LANGUE : tout le contenu des colonnes est en ANGLAIS SIMPLE (easy English), en gardant le vocabulaire technique.
+
+CONTENU DE LA COLONNE DE CHAQUE SLIDE (dans cet ordre)
+1. YOUR NOTES : ses notes réécrites, courtes et bien structurées : un titre court, la formule à part (encadré), des puces, « Ex: » pour les exemples,
+   « Key idea: » à la fin, de vrais tableaux à la place des listes « a | b ». Corrige les erreurs de fond et signale chaque correction.
+   S'il n'a pas de notes sur la slide, laisse YOUR NOTES vide.
+2. CLAUDE : 2 ou 3 points clés de la slide.
+3. ADDED STUDY NOTE : 1 ou 2 phrases simples qui clarifient le concept.
+4. Explication détaillée : sous-titres numérotés avec la formule, chaque symbole « X = signification », un exemple chiffré,
+   « Key idea for the exam » et « Common mistake » si utile. D'abord l'intuition, puis la formule et les étapes, sans en sauter.
+5. Tableau d'abréviations (Abbr. | Meaning | Simple explanation) dès qu'une slide contient beaucoup de symboles ou de lettres.
+6. AUDIO – WHAT THE PROFESSOR ADDED : seulement si une transcription est fournie, et seulement ce que le prof dit EN PLUS des slides. Rien d'inventé.
+
+DÉFINITIONS : quand une notion importante apparaît, une petite définition « Term: definition ».
+Première slide : une définition de chaque mot ou notion du titre du cours.
+
+SURLIGNAGES à ajouter (recopie le texte EXACT tel qu'il apparaît sur la slide, des morceaux courts) :
+- vert : le titre de la slide, les définitions et les formules ;
+- jaune : les points importants et les mots clés.
+
+RÈGLES DE FOND
+- Complet sur le contenu, concis dans les mots. Ne jamais supprimer une notion importante.
+- Formules : explique chaque lettre, quand l'utiliser, un exemple.
+- Refais tous les calculs des slides. Si une slide se trompe, signale-le (« Error on the slide: … »).
+- Ne rien inventer. Si une note manuscrite est illisible, reformule au plus probable en ajoutant « [Reformulated – check] » et liste-la dans reformulated.
+- Sur les slides de cas ou d'exemples : la leçon à retenir et ce qui sert pour l'examen.
+- Si c'est une simple présentation externe d'un intervenant : un résumé concis suffit (détails courts).
+- Ses graphiques ou croquis à la main : décris-les clairement dans l'explication (axes, courbes, ce qu'ils montrent).`;
+
+const S_ARR = (items) => ({ type: "array", items });
+const S_STR = { type: "string" };
+const S_OBJ = (props) => ({ type: "object", additionalProperties: false, required: Object.keys(props), properties: props });
+const FICHE_SCHEMA = S_OBJ({
+  slides: S_ARR(S_OBJ({
+    page: { type: "integer" },
+    slide_title: S_STR,
+    definitions: S_ARR(S_OBJ({ term: S_STR, definition: S_STR })),
+    your_notes: S_OBJ({
+      title: S_STR, formula: S_STR, bullets: S_ARR(S_STR), example: S_STR,
+      table: S_OBJ({ headers: S_ARR(S_STR), rows: S_ARR(S_ARR(S_STR)) }),
+      key_idea: S_STR,
+    }),
+    claude_points: S_ARR(S_STR),
+    study_note: S_STR,
+    details: S_ARR(S_OBJ({ title: S_STR, text: S_STR, formula: S_STR, symbols: S_ARR(S_OBJ({ symbol: S_STR, meaning: S_STR })), example: S_STR, key_idea_exam: S_STR, common_mistake: S_STR })),
+    abbreviations: S_ARR(S_OBJ({ abbr: S_STR, meaning: S_STR, simple: S_STR })),
+    audio_added: S_ARR(S_STR),
+    case_lesson: S_STR,
+    highlights_green: S_ARR(S_STR),
+    highlights_yellow: S_ARR(S_STR),
+    green_instructions_applied: S_ARR(S_STR),
+    corrections_to_notes: S_ARR(S_STR),
+    errors_on_slide: S_ARR(S_STR),
+    reformulated: S_ARR(S_STR),
+  })),
+});
+
+export async function ficheChunk(apiKey, { pdfBase64, from, to, total, extraText, external, courseName, onProgress }) {
+  const c = client(apiKey);
+  const content = [
+    { type: "document", title: "Slides", source: { type: "base64", media_type: "application/pdf", data: pdfBase64 }, cache_control: { type: "ephemeral" } },
+  ];
+  if (extraText) content.push({ type: "text", text: extraText });
+  content.push({ type: "text", text: `Cours : ${courseName}. Le PDF a ${total} pages.${external ? " C'est une présentation externe : résumé concis." : ""}
+Traite UNIQUEMENT les slides ${from} à ${to} (numéros de page du PDF), une entrée par slide, dans l'ordre. Pour les champs sans contenu, mets une chaîne vide ou une liste vide.` });
+  const stream = c.beta.messages.stream({
+    model: MODEL, max_tokens: 64000,
+    output_config: { effort: "high", format: { type: "json_schema", schema: FICHE_SCHEMA } },
+    betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+    system: FICHE_METHOD,
+    messages: [{ role: "user", content }],
+  });
+  let n = 0;
+  if (onProgress) stream.on("text", (d) => { n += d.length; onProgress(n); });
+  const msg = await stream.finalMessage();
+  if (msg.stop_reason === "refusal") throw new Error("Claude a refusé cette demande.");
+  if (msg.stop_reason === "max_tokens") throw new Error("Réponse coupée (trop longue). Réessaie : les slides seront traitées par plus petits paquets.");
+  return JSON.parse(textOf(msg)).slides;
+}
+
+export async function ficheSummary(apiKey, { courseName, notes }) {
+  const c = client(apiKey);
+  const stream = c.beta.messages.stream({
+    model: MODEL, max_tokens: 16000,
+    output_config: { effort: "medium", format: { type: "json_schema", schema: S_OBJ({ points: S_ARR(S_STR), key_idea: S_STR }) } },
+    betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+    system: "Tu écris la dernière page « Final Summary · Easy English · Final Review » d'un cours, en anglais simple avec le vocabulaire technique. Uniquement à partir des notes fournies.",
+    messages: [{ role: "user", content: `Cours : ${courseName}\nNotes par slide (JSON) :\n${JSON.stringify(notes)}\n\nDonne les points clés du cours (8 à 15, une phrase chacun) et une KEY IDEA en une phrase.` }],
+  });
+  const msg = await stream.finalMessage();
+  return JSON.parse(textOf(msg));
+}
+
+// Transcription d'un audio de cours via Gemini (Claude ne lit pas l'audio).
+export async function transcribeGemini(geminiKey, base64, mime) {
+  if (!geminiKey) throw new Error("Ajoute une clé Gemini dans Réglages pour transcrire un audio.");
+  const body = { contents: [{ parts: [{ inline_data: { mime_type: mime, data: base64 } }, { text: "Transcris mot à mot ce cours enregistré, dans sa langue d'origine, avec des timecodes [mm:ss] toutes les ~30 secondes. Écris [inaudible] quand on n'entend pas. N'invente rien." }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 60000 } };
+  let last;
+  for (const model of ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"]) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (r.ok) { const d = await r.json(); return (d.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join(""); }
+    last = `${r.status} ${(await r.text()).slice(0, 200)}`;
+  }
+  throw new Error("Transcription Gemini impossible : " + last);
+}

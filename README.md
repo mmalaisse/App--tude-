@@ -5,8 +5,12 @@ Site tout-en-un pour le blocus : planning, Pomodoro, Quizlet et un espace façon
 
 ## Ouvrir le site
 
-Aucune installation n'est nécessaire : ouvre `index.html` dans ton navigateur (Chrome, Edge, Firefox, Safari).
-Pour y accéder partout, active **GitHub Pages** sur ce dépôt (Settings → Pages → branche, dossier `/`).
+**En ligne (recommandé)** : active GitHub Pages une fois (Settings → Pages → *Deploy from a branch* →
+branche `claude/study-platform-all-in-one-hcejqz`, dossier `/ (root)` → Save). Le site est ensuite à
+**https://mmalaisse.github.io/App--tude-/**
+
+En local, `index.html` s'ouvre aussi directement, mais les **Fiches annotées** demandent un serveur
+(`python3 -m http.server` puis http://localhost:8000).
 
 Tout est sauvegardé **dans ton navigateur** (localStorage + IndexedDB pour les PDF). Pense à exporter
 tes données de temps en temps (Réglages → Exporter).
@@ -22,6 +26,7 @@ tes données de temps en temps (Réglages → Exporter).
 | **Pomodoro** | Minuteur 25/5/15 réglable, rattaché à un cours et à une tâche, historique et temps par cours. Le minuteur continue quand tu changes de page |
 | **Notes** | Notes en bullet points par cours (+ Général) : puces, sous-puces (Tab), cases à cocher, titres, recherche, enregistrement automatique. Une note de cours peut servir de **source pour l'IA** |
 | **Quizlet** | Sets de flashcards par cours, import (format `terme — définition` ou export Quizlet), modes Cartes, Apprendre (QCM), Écrire et Associer, révision espacée (cartes à revoir du jour) |
+| **📄 Fiches annotées** | Envoie le PDF des slides d'un cours (annoté ou non), et en option tes notes Word, l'audio du cours (transcrit avec Gemini) ou sa transcription. Claude refait tes fiches **selon ta méthode** : la slide à gauche, une colonne gris clair à droite (60 % de la largeur), en anglais simple : définitions, **YOUR NOTES** (bleu, tes notes corrigées), **CLAUDE** (orange, 2–3 points clés), **ADDED STUDY NOTE**, explication détaillée (formules, chaque lettre, exemple chiffré, *Key idea for the exam*, *Common mistake*), tableau des abréviations, **AUDIO – WHAT THE PROFESSOR ADDED** (vert). Tes notes vertes sont appliquées comme instructions. Surlignage vert (titres, définitions, formules) et jaune (mots clés), dernière page *Final Summary · KEY IDEA*. Tu télécharges le PDF ; un **compte rendu** liste les corrections de tes notes, les erreurs trouvées sur les slides et ce qui est à vérifier. La fiche peut être ajoutée aux sources du cours |
 | **Espaces de cours** | **Sources** : dépose tes PDF / notes / transcriptions. **Discussion** : questions-réponses basées *uniquement* sur tes sources, avec les passages cités. **Studio** : fiche de synthèse (avec lecture audio), quiz type examen, flashcards, vidéos YouTube conseillées. **Chapitres** : liste et statut (à voir → maîtrisé), utilisés par le planning |
 
 ## Activer l'IA
