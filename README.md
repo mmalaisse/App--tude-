@@ -15,6 +15,7 @@ tes données de temps en temps (Réglages → Exporter).
 
 | Page | Contenu |
 |---|---|
+| **✦ Assistant** | Disponible sur toutes les pages (bouton en bas à droite, **Ctrl+K**, ou la barre « Demande à ton assistant » de l'accueil). Il connaît tes examens, ton planning, tes chapitres, tes priorités, tes notes, tes flashcards et tes sources, et **agit pour toi** : ajouter/cocher des priorités, générer le planning, mettre à jour un chapitre, écrire une note, créer flashcards et quiz, lancer un Pomodoro, ouvrir une page. Pour la matière, il répond uniquement à partir de tes sources. Il peut aussi t'interroger question par question |
 | **Accueil** | En haut : **« En ce moment »** (le bloc à faire maintenant, avec un bouton pour le lancer) et **« À faire aujourd'hui »** (liste à cocher avec tes priorités ★ + les blocs du planning). Compte à rebours des examens, note rapide, raccourcis. La tâche en cours est aussi rappelée dans la barre latérale |
 | **Planning** | ✨ *Planifier avec l'IA* : horaire de la journée sur mesure (chapitres, scores des quiz, remarques). ⚡ *Plan automatique* : la même chose sans IA, instantanément. Vue d'ensemble du blocus jour par jour, dates d'examen, journée type |
 | **Pomodoro** | Minuteur 25/5/15 réglable, rattaché à un cours et à une tâche, historique et temps par cours. Le minuteur continue quand tu changes de page |

@@ -238,3 +238,26 @@ export async function testKey(apiKey) {
   await c.models.retrieve(MODEL);
   return true;
 }
+
+// ---------- Assistant (agent avec outils exécutés dans le navigateur) ----------
+// Un tour de modèle : renvoie le message complet ; onText reçoit le texte au fil de l'eau.
+export async function assistantStep(apiKey, { system, messages, tools, onText }) {
+  const c = client(apiKey);
+  const stream = c.beta.messages.stream({
+    model: MODEL,
+    max_tokens: 32000,
+    output_config: { effort: "medium" },
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    cache_control: { type: "ephemeral" },
+    system,
+    tools,
+    messages,
+  });
+  if (onText) stream.on("text", (delta) => onText(delta));
+  const msg = await stream.finalMessage();
+  if (msg.stop_reason === "refusal") {
+    throw new Error("Claude a refusé cette demande." + (msg.stop_details?.explanation ? " " + msg.stop_details.explanation : ""));
+  }
+  return msg;
+}

@@ -3,6 +3,7 @@ import * as AI from "./ai.js";
 import * as P from "./planner.js";
 import * as T from "./pomodoro.js";
 import { esc, md, toast, modal, shuffle, speak, similar } from "./ui.js";
+import * as A from "./assistant.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -44,8 +45,10 @@ function miniTimer() {
   const el = $("#mini");
   el.classList.toggle("running", t.running);
   const cur = currentBlock(P.todayISO());
-  const { done, total } = todayItems(P.todayISO());
-  $("#nowbox").innerHTML = total ? `<a href="#/home" class="nowbox"><span class="eyebrow">Maintenant · ${done}/${total} fait${done > 1 ? "s" : ""}</span><b>${cur ? esc(cur.b.task) : "Journée bouclée 🎉"}</b>${cur ? `<small>${cur.b.start} – ${cur.b.end}</small>` : ""}</a>` : "";
+  const { done, total, todos } = todayItems(P.todayISO());
+  const prio = todos.find((t) => !t.done);
+  const label = cur ? esc(cur.b.task) : prio ? "★ " + esc(prio.text) : "Journée bouclée 🎉";
+  $("#nowbox").innerHTML = total ? `<a href="#/home" class="nowbox"><span class="eyebrow">Maintenant · ${done}/${total} fait${done > 1 ? "s" : ""}</span><b>${label}</b>${cur ? `<small>${cur.b.start} – ${cur.b.end}</small>` : ""}</a>` : "";
   el.innerHTML = `<div class="mini-phase">${T.phaseLabel(t.phase)}${t.running ? "" : " · en pause"}</div><div class="mini-time">${T.fmt(T.remaining())}</div><div class="mini-course" style="color:${color(t.courseId)}">${esc(S.course(t.courseId)?.short || "")}</div>`;
   document.title = t.running ? `${T.fmt(T.remaining())} · ${T.phaseLabel(t.phase)} — Blocus Hub` : "Blocus Hub";
 }
@@ -136,6 +139,7 @@ function viewHome() {
         <button class="btn" data-a="auto-plan">⚡ Plan auto</button>
       </div>
     </header>
+    <form id="askbar" class="askbar"><span>✦</span><input name="q" placeholder="Demande à ton assistant : « je fais quoi maintenant ? », « interroge-moi sur le marketing mix »…" autocomplete="off"><kbd>Ctrl K</kbd></form>
     ${todayPanel(today)}
     <section class="grid3">
       ${st().courses.map((c) => {
@@ -171,6 +175,7 @@ function viewHome() {
     if (a === "auto-plan") { makeAutoPlan(today); route(); }
     if (a === "ai-plan") aiPlan(today, e.target.closest("button"), "", true);
   });
+  $("#askbar").onsubmit = (e) => { e.preventDefault(); const q = e.target.q.value.trim(); if (q) A.ask(q); else A.open(); };
   $("#qn").onsubmit = (e) => {
     e.preventDefault(); const f = new FormData(e.target); const t = f.get("t").trim(); if (!t) return;
     quickNote(f.get("scope"), t); toast("Ajouté à tes notes ✓", "ok"); e.target.t.value = "";
@@ -914,6 +919,7 @@ function viewSettings() {
 
 // ===================== Démarrage =====================
 sidebar();
+A.initAssistant({ go, route, activeSources });
 miniTimer();
 T.onTick(miniTimer);
 $("#mini").onclick = () => go("#/pomo");
