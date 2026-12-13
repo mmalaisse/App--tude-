@@ -4,6 +4,7 @@ import * as AI from "./ai.js";
 import * as P from "./planner.js";
 import * as T from "./pomodoro.js";
 import { esc, md, toast } from "./ui.js";
+import * as SV from "./suivi.js";
 
 let api; // { go, route, activeSources }
 const st = () => S.get();
@@ -55,6 +56,11 @@ async function snapshot() {
     pomodoro: (() => { const t = T.timer(); return { phase: t.phase, en_cours: t.running, restant: T.fmt(T.remaining()), courseId: t.courseId, tache: t.task }; })(),
     flashcards: { a_revoir_aujourdhui: P.dueCards().length, sets: s.decks.map((d) => ({ deckId: d.id, titre: d.title, courseId: d.courseId, cartes: d.cards.length })) },
     notes: s.notes.map((n) => ({ noteId: n.id, portee: n.scope, titre: n.title || "Sans titre", debut: n.body.slice(0, 160) })),
+    semaine_en_cours: (() => { const x = SV.stats(SV.weekDays(today)); return { prevu: SV.hm(x.planned), effectue: SV.hm(x.done), realisation_pct: x.rate, seances_terminees: x.finished, non_terminees: x.unfinished,
+      par_cours: s.courses.map((c) => ({ courseId: c.id, effectue: SV.hm(x.byCourse[c.id].done), objectif_hebdo_h: SV.goalOf(c) })) }; })(),
+    restees_en_suspens: SV.suspended().map((x) => ({ date: x.d, tache: x.text, courseId: x.courseId })),
+    echeances_a_venir: SV.upcomingEvents(14).map((e) => `${e.date} ${e.time || ""} ${e.text}`),
+    regle: "Seules les séances cochées comptent comme faites.",
     etat_valeurs_statut: "todo = à voir, vu = vu une fois, revu = révisé, ok = maîtrisé",
   };
 }
@@ -91,7 +97,11 @@ function tools() {
       { courseId: cid, count: { type: "integer" }, focus: { type: "string" } }, ["courseId"]),
     T("start_pomodoro", "Lance un Pomodoro de focus sur un cours et une tâche.",
       { courseId: cid, task: { type: "string" } }, ["courseId", "task"]),
-    T("open_page", "Ouvre une page du site. Chemins : #/home, #/plan, #/pomo, #/cards, #/cards/review, #/notes, #/notes/<courseId>, #/course/<courseId>/sources|chat|studio|chapters, #/settings.",
+    T("add_deadline", "Ajoute une échéance ou un événement (travail à rendre, réunion, rendez-vous) qui apparaîtra dans « À ne pas oublier ».",
+      { date: { type: "string", description: "AAAA-MM-JJ" }, time: { type: "string", description: "HH:MM (optionnel)" }, text: { type: "string" } }, ["date", "text"]),
+    T("set_weekly_goal", "Fixe l'objectif d'heures de travail par semaine pour un cours.",
+      { courseId: cid, hours: { type: "number" } }, ["courseId", "hours"]),
+    T("open_page", "Ouvre une page du site. Chemins : #/home, #/plan, #/pomo, #/cards, #/cards/review, #/notes, #/notes/<courseId>, #/suivi/semaine|blocus|objectifs, #/course/<courseId>/sources|chat|studio|chapters, #/settings.",
       { path: { type: "string" } }, ["path"]),
   ];
 }
@@ -211,6 +221,16 @@ async function run(name, i) {
       T.start({ courseId: course(i.courseId).id, task: i.task });
       return { result: "Pomodoro lancé.", chip: `⏱️ Pomodoro lancé : ${i.task}` };
     }
+    case "add_deadline": {
+      S.update((s) => { (s.events ||= []).push({ id: S.uid(), date: i.date, time: i.time || "", text: i.text }); });
+      return { result: "Échéance ajoutée.", chip: `📌 ${P.fmtDate(i.date, { day: "numeric", month: "short" })} : ${i.text}` };
+    }
+    case "set_weekly_goal": {
+      const c = course(i.courseId);
+      if (typeof i.hours !== "number" || i.hours < 0 || i.hours > 80) throw new Error("hours entre 0 et 80");
+      S.update((s) => { (s.goals ||= {})[c.id] = i.hours; });
+      return { result: "Objectif enregistré.", chip: `🎯 ${c.short} : ${i.hours} h / semaine` };
+    }
     case "open_page": {
       if (!/^#\/[\w/-]*$/.test(i.path)) throw new Error("Chemin invalide");
       api.go(i.path);
@@ -283,6 +303,7 @@ const SUGG = [
   "Je suis en retard, aide-moi à rattraper",
   "Interroge-moi sur la macro",
   "Fais le bilan de ma semaine",
+  "Fixe mes objectifs d'heures par semaine",
 ];
 function msgHtml(m) {
   if (m.role === "user") return `<div class="amsg me">${esc(m.text)}</div>`;

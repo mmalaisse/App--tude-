@@ -4,6 +4,7 @@ import * as P from "./planner.js";
 import * as T from "./pomodoro.js";
 import { esc, md, toast, modal, shuffle, speak, similar } from "./ui.js";
 import * as A from "./assistant.js";
+import * as SV from "./suivi.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -13,7 +14,7 @@ const main = () => $("#main");
 const TYPE_ICON = { apprendre: "📖", reviser: "🔁", quiz: "❓", flashcards: "🃏", exercices: "✏️", pause: "☕", repas: "🍽️", examen: "🎓", bilan: "✅" };
 
 // ===================== Routeur =====================
-const routes = { notes: viewNotes, home: viewHome, plan: viewPlan, pomo: viewPomo, cards: viewCards, course: viewCourse, settings: viewSettings };
+const routes = { suivi: (t) => SV.viewSuivi(t), notes: viewNotes, home: viewHome, plan: viewPlan, pomo: viewPomo, cards: viewCards, course: viewCourse, settings: viewSettings };
 let cleanup = [];
 function route() {
   cleanup.forEach((f) => f()); cleanup = [];
@@ -57,8 +58,8 @@ function miniTimer() {
 const isStudy = (b) => !["pause", "repas"].includes(b.type);
 function todayItems(date) {
   const plan = st().plans[date];
-  const todos = st().todos[date] || [];
-  const blocks = plan ? plan.blocks.map((b, i) => ({ b, i })).filter(({ b }) => isStudy(b)) : [];
+  const todos = (st().todos[date] || []).filter((t) => !t.dropped);
+  const blocks = plan ? plan.blocks.map((b, i) => ({ b, i })).filter(({ b }) => isStudy(b) && !b.dropped) : [];
   return { plan, todos, blocks, done: todos.filter((t) => t.done).length + blocks.filter(({ b }) => b.done).length, total: todos.length + blocks.length };
 }
 function currentBlock(date) {
@@ -77,13 +78,16 @@ function todayPanel(date) {
       ${cur ? `<div class="now-time">${cur.b.start} – ${cur.b.end}</div>
         <h2 class="now-task">${esc(cur.b.task)}</h2>
         <p class="now-meta">${cc ? `<i class="dot" style="background:${cc.color}"></i>${esc(cc.name)} · ` : ""}${TYPE_ICON[cur.b.type] || ""} ${esc(cur.b.type)}</p>
+        ${(() => { const n = blocks.find(({ b, i }) => i > cur.i && !b.done); return n ? `<p class="now-next">Ensuite à ${n.b.start} · ${esc(n.b.task)}</p>` : ""; })()}
         <div class="row"><button class="btn primary" data-go="${cur.i}">▶ Commencer</button><button class="btn" data-bi="${cur.i}" data-check>✓ Fait</button></div>`
       : plan ? `<h2 class="now-task">Tout est fait pour aujourd'hui 🎉</h2>` : `<h2 class="now-task">Pas encore de planning</h2><p class="muted">Génère ta journée pour savoir quoi faire et quand.</p>
         <div class="row"><button class="btn primary" data-a="ai-plan">✨ Planifier avec l'IA</button><button class="btn" data-a="auto-plan">⚡ Plan automatique</button></div>`}
     </div>
     <div class="todo">
-      <div class="card-h"><h2>À faire aujourd'hui</h2><span class="count">${done}/${total}</span></div>
+      <div class="kpi-day"><b>${total ? Math.round((done / total) * 100) : 0}<small>%</small></b><div><strong>${done} sur ${total} tâche${total > 1 ? "s" : ""} faite${done > 1 ? "s" : ""}</strong>
+        <span class="muted small">${(() => { const x = SV.stats([date]); return `${SV.hm(x.done)} effectuées sur ${SV.hm(x.planned)} prévues`; })()}</span></div></div>
       <div class="bar thin"><i style="width:${total ? (done / total) * 100 : 0}%"></i></div>
+      <h2 class="todo-h">À faire aujourd'hui</h2>
       <ul class="checklist">
         ${todos.map((t) => `<li class="prio ${t.done ? "done" : ""}"><label><input type="checkbox" data-todo="${t.id}" ${t.done ? "checked" : ""}><span>★ ${esc(t.text)}</span></label><button class="icon" data-rmtodo="${t.id}" title="Retirer">×</button></li>`).join("")}
         ${blocks.map(({ b, i }) => { const c = S.course(b.courseId); return `<li class="${b.done ? "done" : ""} ${cur && cur.i === i ? "cur" : ""}"><label><input type="checkbox" data-bi="${i}" data-check ${b.done ? "checked" : ""}><span><small>${b.start}</small>${c ? `<i class="dot" style="background:${c.color}"></i>` : ""}${esc(b.task)}</span></label></li>`; }).join("")}
@@ -141,6 +145,7 @@ function viewHome() {
     </header>
     <form id="askbar" class="askbar"><span>✦</span><input name="q" placeholder="Demande à ton assistant : « je fais quoi maintenant ? », « interroge-moi sur le marketing mix »…" autocomplete="off"><kbd>Ctrl K</kbd></form>
     ${todayPanel(today)}
+    ${SV.suspendedHtml() ? `<section class="two">${SV.suspendedHtml()}${SV.remindersHtml()}</section>` : ""}
     <section class="grid3">
       ${st().courses.map((c) => {
         const d = c.examDate ? P.daysBetween(today, c.examDate) : null;
@@ -159,6 +164,7 @@ function viewHome() {
         <form id="qn" class="form"><textarea name="t" rows="3" placeholder="Une idée, une question pour le prof, un truc à ne pas oublier… (ajouté en puce à tes notes rapides)"></textarea>
           <div class="row"><select name="scope"><option value="general">Général</option>${st().courses.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select><button class="btn primary">Ajouter</button></div></form>
       </div>
+      ${SV.suspended().length ? "" : SV.remindersHtml()}
       <div class="card">
         <div class="card-h"><h2>Raccourcis</h2></div>
         <div class="quick">
@@ -170,6 +176,7 @@ function viewHome() {
       </div>
     </section>`);
   bindToday(el, today);
+  SV.bindSuspended(el);
   el.addEventListener("click", (e) => {
     const a = e.target.closest("[data-a]")?.dataset.a;
     if (a === "auto-plan") { makeAutoPlan(today); route(); }
@@ -211,7 +218,7 @@ async function aiPlan(date, btn, remarks = "", stay = false) {
 function blockRow(b, i) {
   const c = S.course(b.courseId);
   const study = !["pause", "repas", "examen"].includes(b.type);
-  return `<li class="tl-row ${b.done ? "done" : ""} t-${b.type}" style="--c:${c ? c.color : b.courseId === "all" ? "var(--accent)" : "var(--line)"}" data-i="${i}">
+  return `<li class="tl-row ${b.done ? "done" : ""} ${b.dropped ? "dropped" : ""} t-${b.type}" style="--c:${c ? c.color : b.courseId === "all" ? "var(--accent)" : "var(--line)"}" data-i="${i}">
     <span class="tl-time">${b.start}<small>${b.end}</small></span>
     <span class="tl-body"><span class="tl-tag">${TYPE_ICON[b.type] || "•"} ${esc(b.type)}${c ? ` · ${esc(c.short)}` : ""}</span><span class="tl-task">${esc(b.task)}</span></span>
     ${study ? `<span class="tl-act"><button class="icon" data-b="go" title="Lancer un Pomodoro">▶</button><button class="icon" data-b="done" title="Fait">${b.done ? "↺" : "✓"}</button></span>` : ""}
@@ -919,6 +926,7 @@ function viewSettings() {
 
 // ===================== Démarrage =====================
 sidebar();
+SV.setApi({ render, route, go, setPlanDate: (d) => { planDate = d; } });
 A.initAssistant({ go, route, activeSources });
 miniTimer();
 T.onTick(miniTimer);
