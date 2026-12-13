@@ -206,6 +206,7 @@ export function planContext(date, extra = "") {
       minutes_etudiees_7_derniers_jours: st.pomodoroLog.filter((l) => l.courseId === c.id && daysBetween(l.date, date) <= 7).reduce((s, l) => s + l.minutes, 0),
       derniers_scores_quiz: st.quizResults.filter((q) => q.courseId === c.id).slice(-3).map((q) => `${q.score}/${q.total}`),
     })),
+    priorites_ajoutees_par_l_etudiant: (st.todos?.[date] || []).filter((t) => !t.done).map((t) => t.text),
     flashcards_a_revoir: dueCards().length,
     remarques_etudiant: extra || null,
   };

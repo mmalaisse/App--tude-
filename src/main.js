@@ -12,7 +12,7 @@ const main = () => $("#main");
 const TYPE_ICON = { apprendre: "📖", reviser: "🔁", quiz: "❓", flashcards: "🃏", exercices: "✏️", pause: "☕", repas: "🍽️", examen: "🎓", bilan: "✅" };
 
 // ===================== Routeur =====================
-const routes = { home: viewHome, plan: viewPlan, pomo: viewPomo, cards: viewCards, course: viewCourse, settings: viewSettings };
+const routes = { notes: viewNotes, home: viewHome, plan: viewPlan, pomo: viewPomo, cards: viewCards, course: viewCourse, settings: viewSettings };
 let cleanup = [];
 function route() {
   cleanup.forEach((f) => f()); cleanup = [];
@@ -24,7 +24,13 @@ function route() {
 const go = (h) => { if (location.hash === h) route(); else location.hash = h; };
 window.addEventListener("hashchange", route);
 
-function render(html) { main().innerHTML = html; return main(); }
+function render(html) {
+  // nouvel élément à chaque rendu : les anciens écouteurs d'événements disparaissent
+  const old = main(), el = old.cloneNode(false);
+  old.replaceWith(el);
+  el.innerHTML = html;
+  return el;
+}
 const color = (id) => S.course(id)?.color || "var(--ink-3)";
 const busy = (btn, on, label) => { if (!btn) return; btn.disabled = on; if (on) { btn.dataset.l = btn.innerHTML; btn.innerHTML = `<span class="spin"></span> ${label || "L'IA travaille…"}`; } else btn.innerHTML = btn.dataset.l; };
 function aiGuard() { if (!key()) { toast("Ajoute ta clé API Claude dans Réglages pour utiliser l'IA.", "err"); return false; } return true; }
@@ -37,8 +43,78 @@ function miniTimer() {
   const t = T.timer();
   const el = $("#mini");
   el.classList.toggle("running", t.running);
+  const cur = currentBlock(P.todayISO());
+  const { done, total } = todayItems(P.todayISO());
+  $("#nowbox").innerHTML = total ? `<a href="#/home" class="nowbox"><span class="eyebrow">Maintenant · ${done}/${total} fait${done > 1 ? "s" : ""}</span><b>${cur ? esc(cur.b.task) : "Journée bouclée 🎉"}</b>${cur ? `<small>${cur.b.start} – ${cur.b.end}</small>` : ""}</a>` : "";
   el.innerHTML = `<div class="mini-phase">${T.phaseLabel(t.phase)}${t.running ? "" : " · en pause"}</div><div class="mini-time">${T.fmt(T.remaining())}</div><div class="mini-course" style="color:${color(t.courseId)}">${esc(S.course(t.courseId)?.short || "")}</div>`;
   document.title = t.running ? `${T.fmt(T.remaining())} · ${T.phaseLabel(t.phase)} — Blocus Hub` : "Blocus Hub";
+}
+
+// ===================== Aujourd'hui (priorités) =====================
+const isStudy = (b) => !["pause", "repas"].includes(b.type);
+function todayItems(date) {
+  const plan = st().plans[date];
+  const todos = st().todos[date] || [];
+  const blocks = plan ? plan.blocks.map((b, i) => ({ b, i })).filter(({ b }) => isStudy(b)) : [];
+  return { plan, todos, blocks, done: todos.filter((t) => t.done).length + blocks.filter(({ b }) => b.done).length, total: todos.length + blocks.length };
+}
+function currentBlock(date) {
+  const { blocks } = todayItems(date);
+  if (date !== P.todayISO()) return blocks.find(({ b }) => !b.done);
+  const now = new Date(); const m = now.getHours() * 60 + now.getMinutes();
+  return blocks.find(({ b }) => !b.done && P.toMin(b.start) <= m && P.toMin(b.end) > m) || blocks.find(({ b }) => !b.done && P.toMin(b.start) > m) || blocks.find(({ b }) => !b.done);
+}
+function todayPanel(date) {
+  const { plan, todos, blocks, done, total } = todayItems(date);
+  const cur = currentBlock(date);
+  const cc = cur && S.course(cur.b.courseId);
+  return `<section class="focus">
+    <div class="now">
+      <p class="eyebrow">${date === P.todayISO() ? "En ce moment" : "Premier bloc"}</p>
+      ${cur ? `<div class="now-time">${cur.b.start} – ${cur.b.end}</div>
+        <h2 class="now-task">${esc(cur.b.task)}</h2>
+        <p class="now-meta">${cc ? `<i class="dot" style="background:${cc.color}"></i>${esc(cc.name)} · ` : ""}${TYPE_ICON[cur.b.type] || ""} ${esc(cur.b.type)}</p>
+        <div class="row"><button class="btn primary" data-go="${cur.i}">▶ Commencer</button><button class="btn" data-bi="${cur.i}" data-check>✓ Fait</button></div>`
+      : plan ? `<h2 class="now-task">Tout est fait pour aujourd'hui 🎉</h2>` : `<h2 class="now-task">Pas encore de planning</h2><p class="muted">Génère ta journée pour savoir quoi faire et quand.</p>
+        <div class="row"><button class="btn primary" data-a="ai-plan">✨ Planifier avec l'IA</button><button class="btn" data-a="auto-plan">⚡ Plan automatique</button></div>`}
+    </div>
+    <div class="todo">
+      <div class="card-h"><h2>À faire aujourd'hui</h2><span class="count">${done}/${total}</span></div>
+      <div class="bar thin"><i style="width:${total ? (done / total) * 100 : 0}%"></i></div>
+      <ul class="checklist">
+        ${todos.map((t) => `<li class="prio ${t.done ? "done" : ""}"><label><input type="checkbox" data-todo="${t.id}" ${t.done ? "checked" : ""}><span>★ ${esc(t.text)}</span></label><button class="icon" data-rmtodo="${t.id}" title="Retirer">×</button></li>`).join("")}
+        ${blocks.map(({ b, i }) => { const c = S.course(b.courseId); return `<li class="${b.done ? "done" : ""} ${cur && cur.i === i ? "cur" : ""}"><label><input type="checkbox" data-bi="${i}" data-check ${b.done ? "checked" : ""}><span><small>${b.start}</small>${c ? `<i class="dot" style="background:${c.color}"></i>` : ""}${esc(b.task)}</span></label></li>`; }).join("")}
+        ${!total ? `<li class="muted">Ajoute tes priorités ci-dessous ou génère un planning.</li>` : ""}
+      </ul>
+      <form class="addtodo"><input name="t" placeholder="+ Ajouter une priorité (ex. rendre le travail de groupe)" autocomplete="off"></form>
+    </div>
+  </section>`;
+}
+function bindToday(el, date) {
+  const list = el.querySelector(".checklist"), cur = list?.querySelector("li.cur");
+  if (cur) list.scrollTop = cur.offsetTop - list.offsetTop - 60;
+  el.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.dataset.todo) { S.update((s) => { const x = s.todos[date].find((y) => y.id === t.dataset.todo); x.done = t.checked; }); route(); }
+    else if (t.dataset.bi !== undefined && t.type === "checkbox") { S.update((s) => { s.plans[date].blocks[+t.dataset.bi].done = t.checked; }); route(); }
+  });
+  el.addEventListener("click", (e) => {
+    const rm = e.target.closest("[data-rmtodo]");
+    if (rm) { S.update((s) => { s.todos[date] = s.todos[date].filter((y) => y.id !== rm.dataset.rmtodo); }); route(); }
+    const ck = e.target.closest("button[data-check]");
+    if (ck) { S.update((s) => { s.plans[date].blocks[+ck.dataset.bi].done = true; }); route(); }
+    const g = e.target.closest("[data-go]");
+    if (g) {
+      const b = st().plans[date].blocks[+g.dataset.go];
+      if (b.type === "flashcards") return go(S.course(b.courseId) ? `#/cards/review/${b.courseId}` : "#/cards/review");
+      T.start({ courseId: S.course(b.courseId) ? b.courseId : T.timer().courseId, task: b.task }); go("#/pomo");
+    }
+  });
+  el.querySelector(".addtodo")?.addEventListener("submit", (e) => {
+    e.preventDefault(); const v = e.target.t.value.trim(); if (!v) return;
+    S.update((s) => { (s.todos[date] ||= []).push({ id: S.uid(), text: v, done: false }); }); route();
+    setTimeout(() => $(".addtodo input")?.focus());
+  });
 }
 
 // ===================== Accueil =====================
@@ -46,58 +122,66 @@ function viewHome() {
   const today = P.todayISO();
   const ups = P.upcoming(today);
   const next = ups[0];
-  const plan = st().plans[today];
   const due = P.dueCards().length;
-  const now = new Date(); const nowM = now.getHours() * 60 + now.getMinutes();
-  const nextBlocks = plan ? plan.blocks.filter((b) => P.toMin(b.end) > nowM && b.type !== "pause").slice(0, 4) : [];
   const el = render(`
-    ${!st().examsConfirmed ? `<div class="banner">⚠️ Je n'ai pas accès à tes dates d'examen depuis ce site : j'ai mis des dates <b>provisoires</b> (janvier 2027). <a href="#/plan">Vérifie-les dans Planning → Examens</a> pour que le planning soit juste.</div>` : ""}
+    ${!st().examsConfirmed ? `<div class="banner">Dates d'examen provisoires : <a href="#/plan">vérifie-les dans Planning → Examens</a> pour que le planning soit juste.</div>` : ""}
     <header class="hero">
       <div>
         <p class="eyebrow">${P.fmtDate(today)}</p>
-        <h1>${next ? `J-${P.daysBetween(today, next.examDate)} <span>avant ${esc(next.name)}</span>` : "Blocus terminé 🎉"}</h1>
-        <p class="muted">${ups.length} examen${ups.length > 1 ? "s" : ""} restant${ups.length > 1 ? "s" : ""} · ${T.minutesToday()} min de focus aujourd'hui · ${due} carte${due > 1 ? "s" : ""} à revoir</p>
+        <h1>${next ? `${esc(next.name)} dans ${P.daysBetween(today, next.examDate)} jours` : "Blocus terminé 🎉"}</h1>
+        <p class="muted">${T.minutesToday()} min de focus aujourd'hui · ${due} carte${due > 1 ? "s" : ""} à revoir</p>
       </div>
       <div class="hero-actions">
-        <button class="btn primary" data-a="ai-plan">✨ Planifier ma journée (IA)</button>
-        <button class="btn" data-a="auto-plan">⚡ Plan automatique</button>
+        <button class="btn" data-a="ai-plan">✨ Replanifier (IA)</button>
+        <button class="btn" data-a="auto-plan">⚡ Plan auto</button>
       </div>
     </header>
-
+    ${todayPanel(today)}
     <section class="grid3">
       ${st().courses.map((c) => {
         const d = c.examDate ? P.daysBetween(today, c.examDate) : null;
         const pr = Math.round(P.progress(c) * 100);
-        const week = st().pomodoroLog.filter((l) => l.courseId === c.id && P.daysBetween(l.date, today) < 7).reduce((s, l) => s + l.minutes, 0);
         return `<a class="card course-card" href="#/course/${c.id}" style="--c:${c.color}">
-          <div class="cc-top"><span class="dot"></span><span class="cc-date">${c.examDate ? P.fmtDate(c.examDate, { day: "numeric", month: "short" }) : "date ?"}</span></div>
-          <h3>${esc(c.name)}</h3>
+          <div class="cc-top"><span><i class="dot"></i>${esc(c.name)}</span><span>${c.examDate ? P.fmtDate(c.examDate, { day: "numeric", month: "short" }) : "date ?"}</span></div>
           <div class="cc-count">${d === null ? "—" : d < 0 ? "Passé ✓" : d === 0 ? "Aujourd'hui" : `J-${d}`}</div>
           <div class="bar"><i style="width:${pr}%"></i></div>
-          <div class="cc-meta"><span>${c.chapters.length ? `${pr}% maîtrisé` : "Chapitres à encoder"}</span><span>${Math.round(week / 60 * 10) / 10} h cette semaine</span></div>
+          <div class="cc-meta"><span>${c.chapters.length ? `${pr}% maîtrisé` : "Chapitres à encoder"}</span></div>
         </a>`;
       }).join("")}
     </section>
-
     <section class="two">
       <div class="card">
-        <div class="card-h"><h2>Aujourd'hui</h2><a href="#/plan" class="link">Planning complet →</a></div>
-        ${plan ? (nextBlocks.length ? `<ul class="tl compact">${nextBlocks.map(blockRow).join("")}</ul>` : `<p class="muted">Journée terminée. Bien joué !</p>`) : `<p class="muted">Pas encore de planning pour aujourd'hui. Appuie sur <b>✨ Planifier ma journée</b>.</p>`}
+        <div class="card-h"><h2>Note rapide</h2><a class="link" href="#/notes">Toutes les notes →</a></div>
+        <form id="qn" class="form"><textarea name="t" rows="3" placeholder="Une idée, une question pour le prof, un truc à ne pas oublier… (ajouté en puce à tes notes rapides)"></textarea>
+          <div class="row"><select name="scope"><option value="general">Général</option>${st().courses.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select><button class="btn primary">Ajouter</button></div></form>
       </div>
       <div class="card">
         <div class="card-h"><h2>Raccourcis</h2></div>
         <div class="quick">
-          <a class="q" href="#/pomo"><b>⏱️</b>Pomodoro</a>
-          <a class="q" href="#/cards/review"><b>🃏</b>Réviser ${due} carte${due > 1 ? "s" : ""}</a>
-          ${st().courses.map((c) => `<a class="q" href="#/course/${c.id}/chat" style="--c:${c.color}"><b>💬</b>Questions ${esc(c.short)}</a>`).join("")}
+          <a class="q" href="#/pomo">⏱️ Pomodoro</a>
+          <a class="q" href="#/cards/review">🃏 Réviser ${due} carte${due > 1 ? "s" : ""}</a>
+          ${st().courses.map((c) => `<a class="q" href="#/course/${c.id}/chat" style="--c:${c.color}">💬 ${esc(c.short)}</a>`).join("")}
+          <a class="q" href="#/notes">📝 Notes</a>
         </div>
       </div>
     </section>`);
-  bindBlocks(el, today);
+  bindToday(el, today);
   el.addEventListener("click", (e) => {
     const a = e.target.closest("[data-a]")?.dataset.a;
-    if (a === "auto-plan") { makeAutoPlan(today); go("#/plan"); }
-    if (a === "ai-plan") aiPlan(today, e.target.closest("button"));
+    if (a === "auto-plan") { makeAutoPlan(today); route(); }
+    if (a === "ai-plan") aiPlan(today, e.target.closest("button"), "", true);
+  });
+  $("#qn").onsubmit = (e) => {
+    e.preventDefault(); const f = new FormData(e.target); const t = f.get("t").trim(); if (!t) return;
+    quickNote(f.get("scope"), t); toast("Ajouté à tes notes ✓", "ok"); e.target.t.value = "";
+  };
+}
+function quickNote(scope, text) {
+  S.update((s) => {
+    let n = s.notes.find((x) => x.scope === scope && x.quick);
+    if (!n) { n = { id: S.uid(), scope, quick: true, title: "Notes rapides", body: "", updatedAt: Date.now() }; s.notes.unshift(n); }
+    n.body = (n.body.trim() ? n.body.trimEnd() + "\n" : "") + text.split("\n").filter(Boolean).map((l) => (/^\s*[-*]/.test(l) ? l : "- " + l)).join("\n");
+    n.updatedAt = Date.now();
   });
 }
 
@@ -108,7 +192,7 @@ function makeAutoPlan(date) {
   S.update((s) => { s.plans[date] = { ...p, generatedAt: Date.now() }; });
   toast("Planning généré ✓", "ok");
 }
-async function aiPlan(date, btn, remarks = "") {
+async function aiPlan(date, btn, remarks = "", stay = false) {
   if (!aiGuard()) return;
   busy(btn, true, "L'IA organise ta journée…");
   try {
@@ -116,7 +200,7 @@ async function aiPlan(date, btn, remarks = "") {
     if (!Array.isArray(r?.blocks)) throw new Error("Réponse de l'IA inattendue, réessaie.");
     S.update((s) => { s.plans[date] = { source: "ia", generatedAt: Date.now(), ...r, blocks: r.blocks.map((b) => ({ ...b, courseId: b.courseId === "none" ? "none" : b.courseId })) }; });
     toast("Planning IA prêt ✨", "ok");
-    planDate = date; go("#/plan");
+    if (stay) route(); else { planDate = date; go("#/plan"); }
   } catch (e) { toast(e.message, "err"); busy(btn, false); }
 }
 function blockRow(b, i) {
@@ -457,17 +541,21 @@ function matchGame(cards, title, back) {
 }
 
 // ===================== Espaces de cours (façon NotebookLM) =====================
-async function activeSources(cid) { return (await S.listSources(cid)).filter((s) => s.enabled !== false); }
+async function activeSources(cid) {
+  const files = (await S.listSources(cid)).filter((s) => s.enabled !== false);
+  const notes = st().notes.filter((n) => n.scope === cid && n.asSource && n.body.trim()).map((n) => ({ kind: "text", name: "Note perso — " + (n.title || "sans titre"), text: n.body }));
+  return [...files, ...notes];
+}
 
 async function viewCourse(id, tab = "sources", itemId) {
   const c = S.course(id);
   if (!c) return go("#/home");
   const sources = await S.listSources(id);
-  const tabs = [["sources", `Sources (${sources.length})`], ["chat", "Discussion"], ["studio", "Studio"], ["chapters", "Chapitres"]];
+  const tabs = [["sources", `Sources (${sources.length})`], ["chat", "Discussion"], ["studio", "Studio"], ["chapters", "Chapitres"], ["notes", `Notes (${st().notes.filter((n) => n.scope === id).length})`]];
   const el = render(`
     <header class="page-h course-h" style="--c:${c.color}"><div><p class="eyebrow">Espace de cours · examen ${c.examDate ? P.fmtDate(c.examDate, { day: "numeric", month: "long" }) : "?"}</p><h1>${esc(c.name)}</h1></div>
       <div class="cc-count big">${c.examDate ? `J-${Math.max(0, P.daysBetween(P.todayISO(), c.examDate))}` : ""}</div></header>
-    <nav class="tabs">${tabs.map(([t, l]) => `<a href="#/course/${id}/${t}" class="${t === tab ? "on" : ""}">${l}</a>`).join("")}</nav>
+    <nav class="tabs">${tabs.map(([t, l]) => `<a href="${t === "notes" ? `#/notes/${id}` : `#/course/${id}/${t}`}" class="${t === tab ? "on" : ""}">${l}</a>`).join("")}</nav>
     <section id="tab"></section>`);
   const box = $("#tab", el);
   if (!key() && tab !== "chapters") box.insertAdjacentHTML("beforebegin", `<div class="banner soft">Pour discuter avec tes sources et générer quiz/fiches, ajoute ta clé API Claude dans <a href="#/settings">Réglages</a>.</div>`);
@@ -686,6 +774,110 @@ function tabChapters(box, c) {
   });
 }
 
+// ===================== Notes =====================
+function viewNotes(scope = "general", noteId) {
+  const scopes = [["general", "Général", "var(--ink-3)"], ...st().courses.map((c) => [c.id, c.name, c.color])];
+  if (!scopes.some(([id]) => id === scope)) scope = "general";
+  const notes = st().notes.filter((n) => n.scope === scope).sort((a, b) => b.updatedAt - a.updatedAt);
+  let note = notes.find((n) => n.id === noteId) || notes[0];
+  const isCourse = scope !== "general";
+  const el = render(`
+    <header class="page-h"><div><p class="eyebrow">Notes</p><h1>Notes & bullet points</h1></div>
+      <button class="btn primary" data-a="new">+ Nouvelle note</button></header>
+    <nav class="tabs">${scopes.map(([id, name, col]) => `<a href="#/notes/${id}" class="${id === scope ? "on" : ""}"><i class="dot" style="background:${col}"></i>${esc(name)} <small>${st().notes.filter((n) => n.scope === id).length}</small></a>`).join("")}</nav>
+    <section class="notes">
+      <aside class="note-list">
+        <input id="nsearch" placeholder="Rechercher…">
+        <ul>${notes.map((n) => `<li><a href="#/notes/${scope}/${n.id}" class="${note && n.id === note.id ? "on" : ""}"><b>${esc(n.title || "Sans titre")}</b><span>${esc(n.body.replace(/^[-*\s[\]x]+/gm, "").slice(0, 70)) || "Vide"}</span><small>${new Date(n.updatedAt).toLocaleDateString("fr-BE", { day: "numeric", month: "short" })}${n.asSource ? " · source IA" : ""}</small></a></li>`).join("") || `<li class="muted small">Aucune note ici.</li>`}</ul>
+      </aside>
+      <div class="card editor">${note ? `
+        <input id="ntitle" class="ntitle" value="${esc(note.title)}" placeholder="Titre">
+        <div class="toolbar">
+          <button class="btn sm" data-ins="- ">• Puce</button>
+          <button class="btn sm" data-ins="- [ ] ">☐ Case à cocher</button>
+          <button class="btn sm" data-ins="## ">Titre</button>
+          <button class="btn sm" data-ins="**important** ">Gras</button>
+          <span class="grow"></span>
+          ${isCourse ? `<label class="srctog" title="L'IA du cours pourra s'appuyer sur cette note"><span class="sw"><input type="checkbox" id="nsrc" ${note.asSource ? "checked" : ""}><span></span></span>Source IA</label>` : ""}
+          <button class="btn sm" id="nview">${noteMode === "edit" ? "👁 Aperçu" : "✏️ Éditer"}</button>
+          <button class="icon" id="ndel" title="Supprimer">🗑</button>
+        </div>
+        ${noteMode === "edit"
+          ? `<textarea id="nbody" class="nbody" placeholder="- Une idée par ligne&#10;- [ ] Une chose à faire&#10;  - sous-point (2 espaces)">${esc(note.body)}</textarea>`
+          : `<article class="md nprev">${md(note.body, true) || "<p class='muted'>Note vide.</p>"}</article>`}
+        <p class="muted small">Enregistré automatiquement · Entrée continue la liste · Tab / Maj+Tab pour indenter</p>`
+      : `<div class="empty">Crée ta première note ${isCourse ? "pour ce cours" : ""} avec « + Nouvelle note ».</div>`}</div>
+    </section>`);
+  el.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-a]")?.dataset.a;
+    if (a === "new") {
+      const id = S.uid();
+      S.update((s) => s.notes.push({ id, scope, title: "", body: "- ", updatedAt: Date.now() }));
+      noteMode = "edit"; go(`#/notes/${scope}/${id}`); setTimeout(() => $("#ntitle")?.focus(), 50);
+    }
+    const ins = e.target.closest("[data-ins]")?.dataset.ins;
+    if (ins) { noteMode = "edit"; const ta = $("#nbody"); if (!ta) { route(); return; } insertLine(ta, ins); }
+  });
+  $("#nsearch").oninput = (e) => {
+    const q = e.target.value.toLowerCase();
+    $$(".note-list li").forEach((li) => { li.style.display = li.textContent.toLowerCase().includes(q) ? "" : "none"; });
+  };
+  if (!note) return;
+  const saveNote = (patch) => S.update(() => { Object.assign(note, patch, { updatedAt: Date.now() }); });
+  $("#ntitle").oninput = (e) => saveNote({ title: e.target.value });
+  $("#nview").onclick = () => { noteMode = noteMode === "edit" ? "view" : "edit"; route(); };
+  $("#ndel").onclick = () => { if (confirm("Supprimer cette note ?")) { S.update((s) => { s.notes = s.notes.filter((n) => n.id !== note.id); }); go(`#/notes/${scope}`); } };
+  $("#nsrc")?.addEventListener("change", (e) => saveNote({ asSource: e.target.checked }));
+  const ta = $("#nbody");
+  if (ta) {
+    const fit = () => { ta.style.height = "auto"; ta.style.height = Math.max(320, ta.scrollHeight) + "px"; };
+    fit();
+    ta.oninput = () => { saveNote({ body: ta.value }); fit(); };
+    ta.onkeydown = (e) => listKeys(e, ta, () => { saveNote({ body: ta.value }); fit(); });
+  }
+  // cases à cocher cliquables en aperçu
+  el.addEventListener("change", (e) => {
+    const ln = e.target.dataset.line; if (ln === undefined) return;
+    const lines = note.body.split("\n");
+    lines[+ln] = lines[+ln].replace(/\[( |x)\]/, e.target.checked ? "[x]" : "[ ]");
+    saveNote({ body: lines.join("\n") });
+  });
+}
+let noteMode = "edit";
+function insertLine(ta, prefix) {
+  const v = ta.value, pos = ta.selectionStart;
+  const ls = v.lastIndexOf("\n", pos - 1) + 1;
+  const line = v.slice(ls, v.indexOf("\n", pos) === -1 ? v.length : v.indexOf("\n", pos));
+  let out, caret;
+  if (!line.trim() || /^\s*-\s*$/.test(line)) { out = v.slice(0, ls) + prefix + v.slice(ls + line.length); caret = ls + prefix.length; }
+  else { const le = ls + line.length; out = v.slice(0, le) + "\n" + prefix + v.slice(le); caret = le + 1 + prefix.length; }
+  ta.value = out; ta.focus(); ta.setSelectionRange(caret, caret); ta.dispatchEvent(new Event("input"));
+}
+function listKeys(e, ta, changed) {
+  const v = ta.value, pos = ta.selectionStart;
+  const ls = v.lastIndexOf("\n", pos - 1) + 1;
+  const line = v.slice(ls, pos);
+  if (e.key === "Enter" && !e.shiftKey) {
+    const m = line.match(/^(\s*)(- \[[ x]\] |[-*] |\d+\. )/);
+    if (!m) return;
+    e.preventDefault();
+    if (line.trim() === m[2].trim()) { ta.value = v.slice(0, ls) + v.slice(pos); ta.setSelectionRange(ls, ls); }
+    else {
+      let mark = m[2].startsWith("- [") ? "- [ ] " : /\d/.test(m[2]) ? `${parseInt(m[2]) + 1}. ` : m[2];
+      const ins = "\n" + m[1] + mark;
+      ta.value = v.slice(0, pos) + ins + v.slice(ta.selectionEnd);
+      ta.setSelectionRange(pos + ins.length, pos + ins.length);
+    }
+    changed();
+  }
+  if (e.key === "Tab") {
+    e.preventDefault();
+    if (e.shiftKey) { if (v.slice(ls, ls + 2) === "  ") { ta.value = v.slice(0, ls) + v.slice(ls + 2); ta.setSelectionRange(Math.max(ls, pos - 2), Math.max(ls, pos - 2)); } }
+    else { ta.value = v.slice(0, ls) + "  " + v.slice(ls); ta.setSelectionRange(pos + 2, pos + 2); }
+    changed();
+  }
+}
+
 // ===================== Réglages =====================
 function viewSettings() {
   const s = st().settings;
@@ -726,5 +918,5 @@ miniTimer();
 T.onTick(miniTimer);
 $("#mini").onclick = () => go("#/pomo");
 $("#menu").onclick = () => document.body.classList.toggle("nav-open");
-main().addEventListener("click", () => document.body.classList.remove("nav-open"));
+document.addEventListener("click", (e) => { if (!e.target.closest(".side, #menu")) document.body.classList.remove("nav-open"); });
 route();

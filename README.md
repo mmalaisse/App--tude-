@@ -15,9 +15,10 @@ tes données de temps en temps (Réglages → Exporter).
 
 | Page | Contenu |
 |---|---|
-| **Accueil** | Compte à rebours de chaque examen, avancement par cours, prochains blocs du jour, raccourcis |
+| **Accueil** | En haut : **« En ce moment »** (le bloc à faire maintenant, avec un bouton pour le lancer) et **« À faire aujourd'hui »** (liste à cocher avec tes priorités ★ + les blocs du planning). Compte à rebours des examens, note rapide, raccourcis. La tâche en cours est aussi rappelée dans la barre latérale |
 | **Planning** | ✨ *Planifier avec l'IA* : horaire de la journée sur mesure (chapitres, scores des quiz, remarques). ⚡ *Plan automatique* : la même chose sans IA, instantanément. Vue d'ensemble du blocus jour par jour, dates d'examen, journée type |
 | **Pomodoro** | Minuteur 25/5/15 réglable, rattaché à un cours et à une tâche, historique et temps par cours. Le minuteur continue quand tu changes de page |
+| **Notes** | Notes en bullet points par cours (+ Général) : puces, sous-puces (Tab), cases à cocher, titres, recherche, enregistrement automatique. Une note de cours peut servir de **source pour l'IA** |
 | **Quizlet** | Sets de flashcards par cours, import (format `terme — définition` ou export Quizlet), modes Cartes, Apprendre (QCM), Écrire et Associer, révision espacée (cartes à revoir du jour) |
 | **Espaces de cours** | **Sources** : dépose tes PDF / notes / transcriptions. **Discussion** : questions-réponses basées *uniquement* sur tes sources, avec les passages cités. **Studio** : fiche de synthèse (avec lecture audio), quiz type examen, flashcards, vidéos YouTube conseillées. **Chapitres** : liste et statut (à voir → maîtrisé), utilisés par le planning |
 

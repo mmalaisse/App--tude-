@@ -5,9 +5,9 @@ export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().to
 
 // Dates d'examen PAR DÉFAUT — à confirmer dans Planning > Examens.
 const DEFAULT_COURSES = [
-  { id: "macro", name: "Macroéconomie", short: "Macro", color: "#e4572e", examDate: "2027-01-08", examTime: "09:00" },
-  { id: "bo", name: "Business & Organisation", short: "Business & Orga", color: "#2e86ab", examDate: "2027-01-13", examTime: "09:00" },
-  { id: "sm", name: "Stratégie & Marketing", short: "Stratégie & Mkt", color: "#7a9e3b", examDate: "2027-01-19", examTime: "09:00" },
+  { id: "macro", name: "Macroéconomie", short: "Macro", color: "#b4553f", examDate: "2027-01-08", examTime: "09:00" },
+  { id: "bo", name: "Business & Organisation", short: "Business & Orga", color: "#3f6f95", examDate: "2027-01-13", examTime: "09:00" },
+  { id: "sm", name: "Stratégie & Marketing", short: "Stratégie & Mkt", color: "#5f7f48", examDate: "2027-01-19", examTime: "09:00" },
 ];
 
 function fresh() {
@@ -24,6 +24,8 @@ function fresh() {
     },
     courses: DEFAULT_COURSES.map((c) => ({ ...c, chapters: [], chat: [], generated: [] })),
     decks: [],
+    notes: [],
+    todos: {},
     pomodoroLog: [],
     plans: {},
     quizResults: [],
@@ -39,6 +41,8 @@ function load() {
     if (!raw) return fresh();
     const s = JSON.parse(raw);
     const base = fresh();
+    const OLD = { "#e4572e": "#b4553f", "#2e86ab": "#3f6f95", "#7a9e3b": "#5f7f48" };
+    (s.courses || []).forEach((c) => { if (OLD[c.color]) c.color = OLD[c.color]; });
     return { ...base, ...s, settings: { ...base.settings, ...s.settings, pomodoro: { ...base.settings.pomodoro, ...(s.settings?.pomodoro || {}) } } };
   } catch {
     return fresh();
