@@ -2,10 +2,15 @@ import * as S from "./store.js";
 import * as AI from "./ai.js";
 import * as P from "./planner.js";
 import * as T from "./pomodoro.js";
-import { esc, md, toast, modal, shuffle, speak, similar } from "./ui.js";
+import { esc, md, toast, modal, shuffle, speak, similar, drafts } from "./ui.js";
 import * as A from "./assistant.js";
 import * as SV from "./suivi.js";
 import * as FI from "./fiches.js";
+import * as BK from "./backup.js";
+import * as F from "./files.js";
+import * as Q from "./qcm.js";
+import * as FC from "./focuscam.js";
+import * as SU from "./setup.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -15,7 +20,7 @@ const main = () => $("#main");
 const TYPE_ICON = { apprendre: "📖", reviser: "🔁", quiz: "❓", flashcards: "🃏", exercices: "✏️", pause: "☕", repas: "🍽️", examen: "🎓", bilan: "✅" };
 
 // ===================== Routeur =====================
-const routes = { fiches: (id) => FI.viewFiches(id), suivi: (t) => SV.viewSuivi(t), notes: viewNotes, home: viewHome, plan: viewPlan, pomo: viewPomo, cards: viewCards, course: viewCourse, settings: viewSettings };
+const routes = { setup: () => SU.viewSetup(), qcm: (a, id) => Q.viewQCM(a, id), fiches: (id) => FI.viewFiches(id), suivi: (t) => SV.viewSuivi(t), notes: viewNotes, home: viewHome, plan: viewPlan, pomo: viewPomo, cards: viewCards, course: viewCourse, settings: viewSettings };
 let cleanup = [];
 function route() {
   cleanup.forEach((f) => f()); cleanup = [];
@@ -32,6 +37,7 @@ function render(html) {
   const old = main(), el = old.cloneNode(false);
   old.replaceWith(el);
   el.innerHTML = html;
+  drafts(el);
   return el;
 }
 const color = (id) => S.course(id)?.color || "var(--ink-3)";
@@ -42,6 +48,12 @@ function aiGuard() { if (!key()) { toast("Ajoute ta clé API Claude dans Réglag
 function sidebar() {
   $("#courseNav").innerHTML = st().courses.map((c) => `<a href="#/course/${c.id}"><i style="background:${c.color}"></i>${esc(c.name)}</a>`).join("");
 }
+function backupBanner() {
+  const b = BK.status(), box = $("#bkbox");
+  if (!box) return;
+  box.innerHTML = b.dir && b.perm !== "granted" ? `<button class="bkwarn" id="bkre">💾 Clique pour reprendre la sauvegarde sur ton PC (« ${esc(b.dir)} »)</button>` : "";
+  $("#bkre")?.addEventListener("click", () => BK.reconnect().catch((e) => toast(e.message, "err")));
+}
 function miniTimer() {
   const t = T.timer();
   const el = $("#mini");
@@ -51,7 +63,7 @@ function miniTimer() {
   const prio = todos.find((t) => !t.done);
   const label = cur ? esc(cur.b.task) : prio ? "★ " + esc(prio.text) : "Journée bouclée 🎉";
   $("#nowbox").innerHTML = total ? `<a href="#/home" class="nowbox"><span class="eyebrow">Maintenant · ${done}/${total} fait${done > 1 ? "s" : ""}</span><b>${label}</b>${cur ? `<small>${cur.b.start} – ${cur.b.end}</small>` : ""}</a>` : "";
-  el.innerHTML = `<div class="mini-phase">${T.phaseLabel(t.phase)}${t.running ? "" : " · en pause"}</div><div class="mini-time">${T.fmt(T.remaining())}</div><div class="mini-course" style="color:${color(t.courseId)}">${esc(S.course(t.courseId)?.short || "")}</div>`;
+  el.innerHTML = `<div class="mini-phase">${T.phaseLabel(t.phase)}${t.running ? "" : " · en pause"}</div><div class="mini-time">${T.fmt(T.remaining())}</div><div class="mini-course"><span style="color:${color(t.courseId)}">${esc(S.course(t.courseId)?.short || "")}</span><span class="mini-n">🍅 ${T.sessions().length}${FC.state.on ? ` <i class="fcdot ${FC.state.status}" title="${esc(FC.state.label)}"></i>` : ""}</span></div>`;
   document.title = t.running ? `${T.fmt(T.remaining())} · ${T.phaseLabel(t.phase)} — Blocus Hub` : "Blocus Hub";
 }
 
@@ -132,7 +144,7 @@ function viewHome() {
   const next = ups[0];
   const due = P.dueCards().length;
   const el = render(`
-    ${!st().examsConfirmed ? `<div class="banner">Dates d'examen provisoires : <a href="#/plan">vérifie-les dans Planning → Examens</a> pour que le planning soit juste.</div>` : ""}
+    ${!st().personalizedAt ? `<div class="banner setupban"><b>🎓 Personnalise le site</b> : choisis ton dossier « erasmus » et l'IA y trouve tes cours et tes dates d'examen. <a class="btn sm primary" href="#/setup">Commencer</a></div>` : !st().examsConfirmed ? `<div class="banner">Certaines dates d'examen manquent : <a href="#/plan">complète-les dans Planning → Examens</a>.</div>` : ""}
     <header class="hero">
       <div>
         <p class="eyebrow">${P.fmtDate(today)}</p>
@@ -162,8 +174,8 @@ function viewHome() {
     <section class="two">
       <div class="card">
         <div class="card-h"><h2>Note rapide</h2><a class="link" href="#/notes">Toutes les notes →</a></div>
-        <form id="qn" class="form"><textarea name="t" rows="3" placeholder="Une idée, une question pour le prof, un truc à ne pas oublier… (ajouté en puce à tes notes rapides)"></textarea>
-          <div class="row"><select name="scope"><option value="general">Général</option>${st().courses.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select><button class="btn primary">Ajouter</button></div></form>
+        <div class="form" id="qn"><div class="row"><select name="scope" id="qscope"><option value="general">Général</option>${st().courses.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select><span class="muted small" id="qsaved"></span></div>
+          <textarea id="qtext" rows="4" placeholder="- Une idée, une question pour le prof, un truc à ne pas oublier…&#10;(enregistré automatiquement dans « Note du jour »)"></textarea></div>
       </div>
       ${SV.suspended().length ? "" : SV.remindersHtml()}
       <div class="card">
@@ -184,10 +196,20 @@ function viewHome() {
     if (a === "ai-plan") aiPlan(today, e.target.closest("button"), "", true);
   });
   $("#askbar").onsubmit = (e) => { e.preventDefault(); const q = e.target.q.value.trim(); if (q) A.ask(q); else A.open(); };
-  $("#qn").onsubmit = (e) => {
-    e.preventDefault(); const f = new FormData(e.target); const t = f.get("t").trim(); if (!t) return;
-    quickNote(f.get("scope"), t); toast("Ajouté à tes notes ✓", "ok"); e.target.t.value = "";
+  // Note du jour : chaque frappe est enregistrée directement dans tes notes
+  const qs = $("#qscope"), qt = $("#qtext");
+  qs.value = localStorage.getItem("qscope") || "general";
+  const dayNote = (create) => {
+    const sc = qs.value, d = P.todayISO();
+    let n = st().notes.find((x) => x.scope === sc && x.daily === d);
+    if (!n && create) { n = { id: S.uid(), scope: sc, daily: d, title: "Note du jour — " + new Date().toLocaleDateString("fr-BE", { day: "numeric", month: "long" }), body: "", updatedAt: Date.now() }; S.update((s) => s.notes.unshift(n)); }
+    return n;
   };
+  const loadQ = () => { const n = dayNote(false); qt.value = n?.body || ""; $("#qsaved").innerHTML = n ? `<a href="#/notes/${n.scope}/${n.id}">Ouvrir la note →</a>` : ""; };
+  loadQ();
+  qs.onchange = () => { localStorage.setItem("qscope", qs.value); loadQ(); };
+  qt.oninput = () => { const n = dayNote(true); S.update(() => { n.body = qt.value; n.updatedAt = Date.now(); }); $("#qsaved").innerHTML = `✓ Enregistré à ${new Date().toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · <a href="#/notes/${n.scope}/${n.id}">ouvrir</a>`; };
+  qt.onkeydown = (e) => listKeys(e, qt, () => qt.oninput());
 }
 function quickNote(scope, text) {
   S.update((s) => {
@@ -259,7 +281,7 @@ function viewPlan() {
         <button class="icon" data-a="next">›</button>
       </div>
       <div class="plan-actions">
-        <textarea id="remarks" rows="2" placeholder="Optionnel pour l'IA : « je commence à 10h », « j'ai du mal avec l'IS-LM », « soirée libre »…"></textarea>
+        <textarea id="remarks" data-draft="remarks" rows="2" placeholder="Optionnel pour l'IA : « je commence à 10h », « j'ai du mal avec l'IS-LM », « soirée libre »…"></textarea>
         <div class="row">
           <button class="btn primary" data-a="ai">✨ Planifier avec l'IA</button>
           <button class="btn" data-a="auto">⚡ Plan automatique</button>
@@ -330,21 +352,29 @@ function viewPlan() {
 // ===================== Pomodoro =====================
 function viewPomo() {
   const p = st().settings.pomodoro;
+  const goal = p.goal || 8;
   const draw = () => {
     const t = T.timer();
     const total = p[t.phase === "work" ? "work" : t.phase] * 60;
     const frac = 1 - T.remaining() / total;
     const ring = $("#ring"); if (!ring) return;
+    if (T.sessions().length !== logs.length) return route(); // session terminée : on met à jour les compteurs
     ring.style.setProperty("--p", frac);
     ring.style.setProperty("--c", t.phase === "work" ? color(t.courseId) : "var(--rest)");
     $("#rtime").textContent = T.fmt(T.remaining());
     $("#rphase").textContent = T.phaseLabel(t.phase);
     $("#startBtn").textContent = t.running ? "Pause" : "Démarrer";
     $$(".phase-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.p === t.phase));
-    $("#count").textContent = `Pomodoro n°${t.count + (t.phase === "work" ? 1 : 0)} · cycle de ${p.longEvery}`;
+    const pos = T.cyclePos(), n = T.sessions().length;
+    $("#count").innerHTML = `Session <b>${n + (t.phase === "work" ? 1 : 0)}</b> du jour · cycle ${Array.from({ length: p.longEvery }, (_, i) => `<i class="cdot ${i < pos ? "on" : ""}"></i>`).join("")} · grande pause après ${p.longEvery}`;
   };
   const t = T.timer();
-  const logs = st().pomodoroLog.filter((l) => l.date === P.todayISO());
+  const logs = T.sessions();
+  const week = Array.from({ length: 7 }, (_, i) => P.addDays(P.todayISO(), i - 6));
+  const wmax = Math.max(goal, ...week.map((d) => T.sessions(d).length));
+  const fpct = logs.filter((l) => l.focusPct != null);
+  const avgFocus = fpct.length ? Math.round(fpct.reduce((a, l) => a + l.focusPct, 0) / fpct.length) : null;
+  const ICON = { phone: "📵", absent: "🚶", away: "👀", sleepy: "😴" };
   const el = render(`
     <header class="page-h"><div><p class="eyebrow">Pomodoro</p><h1>Focus.</h1></div></header>
     <section class="pomo">
@@ -361,31 +391,69 @@ function viewPomo() {
           <label>Cours<select id="pcourse">${st().courses.map((c) => `<option value="${c.id}" ${c.id === t.courseId ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
           <label>Tâche<input id="ptask" value="${esc(t.task)}" placeholder="Ex. Chapitre 3 — le modèle IS-LM"></label>
         </div>
+        <div class="fc" id="fcbox"></div>
       </div>
-      <div class="card">
-        <div class="card-h"><h2>Aujourd'hui</h2></div>
-        ${st().courses.map((c) => { const m = T.minutesToday(c.id); return `<div class="stat"><span><i class="dot" style="background:${c.color}"></i>${esc(c.short)}</span><b>${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}</b></div>`; }).join("")}
-        <div class="stat total"><span>Total</span><b>${logs.length} 🍅 · ${T.minutesToday()} min</b></div>
-        <h3 class="mt">Historique</h3>
-        <ul class="log">${logs.slice().reverse().slice(0, 12).map((l) => `<li><i class="dot" style="background:${color(l.courseId)}"></i>${new Date(l.at).toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit" })} · ${esc(l.task || S.course(l.courseId)?.short)}</li>`).join("") || "<li class='muted'>Rien encore — lance ton premier pomodoro !</li>"}</ul>
-        <h3 class="mt">Durées (min)</h3>
-        <form id="pset" class="form grid2f">
-          <label>Focus<input type="number" min="5" max="90" name="work" value="${p.work}"></label>
-          <label>Pause courte<input type="number" min="1" max="30" name="short" value="${p.short}"></label>
-          <label>Grande pause<input type="number" min="5" max="60" name="long" value="${p.long}"></label>
-          <label>Grande pause tous les<input type="number" min="2" max="8" name="longEvery" value="${p.longEvery}"></label>
-          <button class="btn">Enregistrer</button>
-        </form>
+      <div class="pomo-side">
+        <div class="card">
+          <div class="card-h"><h2>Sessions</h2><span class="muted small">objectif ${goal} / jour</span></div>
+          <div class="sess-big"><b>${logs.length}</b><span>/ ${goal} sessions aujourd'hui</span></div>
+          <div class="tomatoes">${Array.from({ length: Math.max(goal, logs.length) }, (_, i) => `<span class="${i < logs.length ? "on" : ""}">🍅</span>`).join("")}</div>
+          <p class="muted small">${logs.length >= goal ? "Objectif atteint, bravo ! 🎉" : `Encore ${goal - logs.length} session(s)`} · ${T.minutesToday()} min de focus${avgFocus != null ? ` · concentration moyenne ${avgFocus} %` : ""}</p>
+          <div class="weekbars">${week.map((d) => { const n = T.sessions(d).length; return `<div title="${n} session(s)"><b>${n || ""}</b><i style="height:${Math.max(2, (n / wmax) * 100)}%" class="${d === P.todayISO() ? "today" : ""}"></i><span>${new Date(d + "T12:00").toLocaleDateString("fr-BE", { weekday: "short" }).slice(0, 2)}</span></div>`; }).join("")}</div>
+          ${st().courses.map((c) => { const m = T.minutesToday(c.id), n = logs.filter((l) => l.courseId === c.id).length; return `<div class="stat"><span><i class="dot" style="background:${c.color}"></i>${esc(c.short)}</span><b>${n} 🍅 · ${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}</b></div>`; }).join("")}
+          <h3 class="mt">Historique</h3>
+          <ul class="log">${logs.slice().reverse().slice(0, 12).map((l) => `<li><i class="dot" style="background:${color(l.courseId)}"></i>${new Date(l.at).toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit" })} · ${esc(l.task || S.course(l.courseId)?.short)}${l.focusPct != null ? `<span class="fpct ${l.focusPct >= 80 ? "good" : l.focusPct >= 60 ? "mid" : "bad"}">${l.focusPct} %${Object.entries(l.distractions || {}).filter(([, v]) => v).map(([k, v]) => ` ${ICON[k]}${v}`).join("")}</span>` : ""}</li>`).join("") || "<li class='muted'>Rien encore — lance ton premier pomodoro !</li>"}</ul>
+        </div>
+        <div class="card">
+          <h3>Réglages (min)</h3>
+          <form id="pset" class="form grid2f">
+            <label>Focus<input type="number" min="5" max="90" name="work" value="${p.work}"></label>
+            <label>Pause courte<input type="number" min="1" max="30" name="short" value="${p.short}"></label>
+            <label>Grande pause<input type="number" min="5" max="60" name="long" value="${p.long}"></label>
+            <label>Grande pause tous les<input type="number" min="2" max="8" name="longEvery" value="${p.longEvery}"></label>
+            <label>Objectif de sessions / jour<input type="number" min="1" max="20" name="goal" value="${goal}"></label>
+            <button class="btn">Enregistrer</button>
+          </form>
+        </div>
       </div>
     </section>`);
   draw();
   cleanup.push(T.onTick(draw));
+  // --- tracker webcam ---
+  const fcDraw = () => {
+    const box = $("#fcbox"); if (!box) return;
+    const f = FC.state, s = f.session && T.timer().workId === f.session.key ? f.session : null;
+    if (!f.on) {
+      box.innerHTML = `<h3>📷 Tracker de concentration</h3><p class="muted small">Pendant tes sessions de focus, la caméra vérifie que tu travailles : <b>visage absent</b>, <b>téléphone en main</b>, <b>tête tournée</b> ou <b>yeux fermés</b>. Tout est analysé sur ton ordinateur : aucune image n'est enregistrée ni envoyée.</p>
+        ${f.error ? `<p class="banner soft">${esc(f.error)}</p>` : ""}
+        <button class="btn" id="fcon" ${f.loading ? "disabled" : ""}>${f.loading ? `<span class="spin"></span> Chargement du modèle…` : "📷 Activer la caméra"}</button>`;
+      $("#fcon")?.addEventListener("click", () => FC.start());
+      return;
+    }
+    if (!$("#fccv")) {
+      box.innerHTML = `<h3>📷 Tracker de concentration</h3><div class="fcrow"><div class="fcview"><canvas id="fccv" width="320" height="240"></canvas><span id="fcst" class="fcst"></span></div>
+        <div class="fcside"><div id="fcstats" class="small"></div>
+        <label class="row small" style="gap:6px"><input type="checkbox" id="fca" ${f.alerts ? "checked" : ""} style="width:auto"> Bip + message si je décroche</label>
+        <label class="row small" style="gap:6px"><input type="checkbox" id="fcp" ${f.autoPause ? "checked" : ""} style="width:auto"> Pause auto si je pars plus d'1 min</label>
+        <button class="btn ghost sm" id="fcoff">Éteindre la caméra</button></div></div>`;
+      $("#fca").onchange = (e) => FC.setPref("alerts", e.target.checked);
+      $("#fcp").onchange = (e) => FC.setPref("autoPause", e.target.checked);
+      $("#fcoff").onclick = () => FC.stop();
+      const cv = $("#fccv"), ctx = cv.getContext("2d");
+      const frame = () => { if (!cv.isConnected || !FC.state.on) return; const v = FC.videoEl(); if (v?.readyState >= 2) { ctx.save(); ctx.scale(-1, 1); ctx.drawImage(v, -cv.width, 0, cv.width, cv.height); ctx.restore(); } requestAnimationFrame(frame); };
+      frame();
+    }
+    $("#fcst").className = "fcst " + f.status; $("#fcst").textContent = f.label;
+    $("#fcstats").innerHTML = s ? `Session en cours : <b>${Math.round((s.focus / Math.max(1, s.total)) * 100)} %</b> de concentration · ${Math.round(s.total / 60)} min suivies<br>Distractions : 📵 ${s.distractions.phone} · 🚶 ${s.distractions.absent} · 👀 ${s.distractions.away} · 😴 ${s.distractions.sleepy}` : `<span class="muted">Lance un focus : le suivi démarre avec le minuteur.</span>`;
+  };
+  fcDraw();
+  cleanup.push(FC.onUpdate(fcDraw));
   $("#startBtn").onclick = () => { T.timer().running ? T.pause() : T.start(); draw(); };
   el.addEventListener("click", (e) => {
     const ph = e.target.closest("[data-p]")?.dataset.p; if (ph) { T.setPhase(ph); draw(); }
     const a = e.target.closest("[data-a]")?.dataset.a;
     if (a === "reset") { T.reset(); draw(); }
-    if (a === "skip") { T.skip(); draw(); }
+    if (a === "skip") { T.skip(); route(); }
   });
   $("#pcourse").onchange = (e) => { T.setMeta({ courseId: e.target.value }); draw(); };
   $("#ptask").onchange = (e) => T.setMeta({ task: e.target.value });
@@ -393,7 +461,7 @@ function viewPomo() {
     e.preventDefault(); const f = new FormData(e.target);
     S.update((s) => { for (const [k, v] of f) s.settings.pomodoro[k] = +v; });
     if (!T.timer().running) T.reset();
-    toast("Durées enregistrées ✓", "ok"); route();
+    toast("Réglages enregistrés ✓", "ok"); route();
   };
 }
 
@@ -404,7 +472,16 @@ function viewCards(a, b, c) {
   const decks = st().decks;
   const el = render(`
     <header class="page-h"><div><p class="eyebrow">Quizlet</p><h1>Tes sets de révision</h1></div>
-      <div class="row"><a class="btn primary" href="#/cards/review">Réviser les cartes du jour (${P.dueCards().length})</a><button class="btn" data-a="new">+ Nouveau set</button></div></header>
+      <div class="row"><a class="btn primary" href="#/cards/review">Réviser les cartes du jour (${P.dueCards().length})</a><button class="btn" data-a="new">+ Nouveau set à la main</button></div></header>
+    <section class="card qgen">
+      <div class="card-h"><h2>✨ Crée un Quizlet depuis ton cours</h2></div>
+      ${qJob ? `<div class="row"><span class="spin"></span><b>${esc(qJob)}</b></div><p class="muted small">Tu peux changer de page, le set apparaîtra ici quand il sera prêt.</p>` : `
+      <p class="muted">Dépose ton cours (PDF, Word, PowerPoint…) : l'IA trouve <b>toutes les définitions et notions clés</b> et en fait un set de flashcards.</p>
+      <div class="row"><label>Cours <select id="qcourse">${st().courses.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label>
+        <label class="row small" style="gap:6px"><input type="checkbox" id="qkeep" checked style="width:auto"> Garder aussi le fichier dans les sources du cours</label></div>
+      <label class="drop mt" id="qdrop"><input type="file" id="qfile" multiple accept="${F.ACCEPT}" hidden><b>📄 Dépose ton cours ici</b><span>ou clique pour choisir</span></label>
+      <p class="small mt"><a href="#" data-a="fromsrc">…ou utiliser les sources déjà ajoutées à ce cours</a></p>`}
+    </section>
     ${st().courses.map((co) => {
       const ds = decks.filter((d) => d.courseId === co.id);
       return `<section class="deck-group"><h2><i class="dot" style="background:${co.color}"></i>${esc(co.name)}</h2>
@@ -414,9 +491,43 @@ function viewCards(a, b, c) {
           return `<a class="card deck" href="#/cards/deck/${d.id}" style="--c:${co.color}"><h3>${esc(d.title)}</h3><p class="muted">${d.cards.length} cartes · ${due} à revoir</p><div class="bar"><i style="width:${d.cards.length ? (mastered / d.cards.length) * 100 : 0}%"></i></div></a>`;
         }).join("") || `<p class="muted">Aucun set. Crée-en un, ou génère-le depuis le <a href="#/course/${co.id}/studio">Studio du cours</a>.</p>`}</div></section>`;
     }).join("")}`);
-  el.addEventListener("click", (e) => {
-    if (e.target.closest("[data-a]")?.dataset.a === "new") newDeckModal();
+  el.addEventListener("click", async (e) => {
+    const a = e.target.closest("[data-a]")?.dataset.a;
+    if (a === "new") newDeckModal();
+    if (a === "fromsrc") { e.preventDefault(); const cid = $("#qcourse").value; defsDeck(cid, await activeSources(cid), "Sources du cours"); }
   });
+  if (!qJob) {
+    const run = async (files) => {
+      if (!aiGuard() || !files.length) return;
+      const cid = $("#qcourse").value, keep = $("#qkeep").checked;
+      try {
+        qJob = "Lecture du fichier…"; route();
+        const srcs = [];
+        for (const f of files) { const s0 = await F.toSource(f, cid); srcs.push(s0); if (keep) await S.putSource(s0); }
+        defsDeck(cid, srcs, files.map((f) => f.name.replace(/\.[^.]+$/, "")).join(", "));
+      } catch (err) { qJob = null; toast(err.message, "err"); route(); }
+    };
+    $("#qfile").onchange = (e) => run([...e.target.files]);
+    const d = $("#qdrop");
+    d.ondragover = (e) => { e.preventDefault(); d.classList.add("hover"); };
+    d.ondragleave = () => d.classList.remove("hover");
+    d.ondrop = (e) => { e.preventDefault(); d.classList.remove("hover"); run([...e.dataTransfer.files]); };
+  }
+}
+let qJob = null;
+async function defsDeck(cid, sources, label) {
+  if (!aiGuard()) return;
+  const c = S.course(cid);
+  qJob = `L'IA cherche les définitions de « ${label} »… (1 à 2 min)`;
+  if (location.hash.startsWith("#/cards")) route();
+  try {
+    const r = await AI.genDefinitions(key(), c, sources);
+    const id = S.uid();
+    S.update((s) => s.decks.push({ id, title: r.title || label, courseId: cid, auto: true, cards: r.cards.map((x) => ({ id: S.uid(), term: x.term, def: x.definition, chapter: x.chapter, box: 0 })) }));
+    toast(`Quizlet « ${r.title || label} » prêt : ${r.cards.length} cartes ✓`, "ok");
+    qJob = null;
+    if (location.hash.startsWith("#/cards")) go(`#/cards/deck/${id}`);
+  } catch (err) { qJob = null; toast(err.message, "err"); if (location.hash.startsWith("#/cards")) route(); }
 }
 function newDeckModal(courseId) {
   modal(`<h2>Nouveau set</h2><form class="form" id="nd">
@@ -582,8 +693,8 @@ function tabSources(box, c, sources) {
       <div class="card">
         <div class="card-h"><h2>Ajouter des sources</h2></div>
         <p class="muted">Tout ce que l'IA dit pour ce cours se base <b>uniquement</b> sur ces sources : slides, syllabus, notes, transcriptions…</p>
-        <label class="drop" id="drop"><input type="file" id="file" multiple accept=".pdf,.txt,.md,.csv,text/plain,application/pdf" hidden>
-          <b>📄 Dépose tes PDF / fichiers texte ici</b><span>ou clique pour choisir</span></label>
+        <label class="drop" id="drop"><input type="file" id="file" multiple accept="${F.ACCEPT}" hidden>
+          <b>📄 Dépose tes PDF, Word, PowerPoint ou fichiers texte ici</b><span>ou clique pour choisir</span></label>
         <form id="paste" class="form mt"><label>Ou colle du texte (notes, transcription de vidéo…)<input name="name" placeholder="Titre de la source" required></label>
           <textarea name="text" rows="6" placeholder="Colle ici…" required></textarea><button class="btn">Ajouter le texte</button></form>
       </div>
@@ -596,15 +707,10 @@ function tabSources(box, c, sources) {
       </div>
     </div>`;
   const add = async (files) => {
-    for (const f of files) {
-      if (f.size > 30 * 1024 * 1024) { toast(`${f.name} : trop lourd (max 30 Mo)`, "err"); continue; }
-      const isPdf = f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
-      const s = { id: S.uid(), courseId: c.id, name: f.name.replace(/\.[^.]+$/, ""), kind: isPdf ? "pdf" : "text", size: f.size, addedAt: Date.now(), enabled: true };
-      if (isPdf) s.base64 = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(",")[1]); fr.readAsDataURL(f); });
-      else s.text = await f.text();
-      await S.putSource(s);
-    }
-    toast("Source(s) ajoutée(s) ✓", "ok"); route();
+    const { added, errors } = await F.addSources(files, c.id);
+    errors.forEach((m) => toast(m, "err"));
+    if (added.length) toast(`${added.length} source(s) ajoutée(s) ✓`, "ok");
+    route();
   };
   $("#file", box).onchange = (e) => add([...e.target.files]);
   const drop = $("#drop", box);
@@ -630,7 +736,7 @@ function tabChat(box, c, sources) {
   const sugg = ["Fais-moi un résumé des grandes idées du cours", "Quelles sont les notions les plus susceptibles de tomber à l'examen ?", "Explique-moi le concept le plus difficile simplement, avec un exemple", "Pose-moi 3 questions ouvertes pour vérifier ma compréhension"];
   box.innerHTML = `<div class="card chat">
     <div class="msgs" id="msgs">${hist.length ? hist.map(msgHtml).join("") : `<div class="empty"><p>Pose une question : je réponds uniquement à partir de tes ${sources.filter((s) => s.enabled !== false).length} source(s), avec les passages cités.</p><div class="sugg">${sugg.map((s) => `<button class="chip">${esc(s)}</button>`).join("")}</div></div>`}</div>
-    <form id="ask" class="ask"><textarea id="q" rows="2" placeholder="Pose ta question sur ${esc(c.name)}…"></textarea><button class="btn primary">Envoyer</button></form>
+    <form id="ask" class="ask"><textarea id="q" data-draft="chat-${c.id}" rows="2" placeholder="Pose ta question sur ${esc(c.name)}…"></textarea><button class="btn primary">Envoyer</button></form>
     ${hist.length ? `<button class="link small" id="clearchat">Effacer la conversation</button>` : ""}</div>`;
   const msgs = $("#msgs", box);
   msgs.scrollTop = msgs.scrollHeight;
@@ -818,7 +924,7 @@ function viewNotes(scope = "general", noteId) {
         ${noteMode === "edit"
           ? `<textarea id="nbody" class="nbody" placeholder="- Une idée par ligne&#10;- [ ] Une chose à faire&#10;  - sous-point (2 espaces)">${esc(note.body)}</textarea>`
           : `<article class="md nprev">${md(note.body, true) || "<p class='muted'>Note vide.</p>"}</article>`}
-        <p class="muted small">Enregistré automatiquement · Entrée continue la liste · Tab / Maj+Tab pour indenter</p>`
+        <p class="muted small"><span id="nsaved">✓ Enregistré automatiquement à chaque frappe</span> · Entrée continue la liste · Tab / Maj+Tab pour indenter ${BK.supported() ? `· ${BK.status().dir ? `copie sur ton PC : « ${esc(BK.status().dir)} »` : `<a href="#/settings">copie automatique sur ton PC</a>`}` : ""}</p>`
       : `<div class="empty">Crée ta première note ${isCourse ? "pour ce cours" : ""} avec « + Nouvelle note ».</div>`}</div>
     </section>`);
   el.addEventListener("click", (e) => {
@@ -836,7 +942,10 @@ function viewNotes(scope = "general", noteId) {
     $$(".note-list li").forEach((li) => { li.style.display = li.textContent.toLowerCase().includes(q) ? "" : "none"; });
   };
   if (!note) return;
-  const saveNote = (patch) => S.update(() => { Object.assign(note, patch, { updatedAt: Date.now() }); });
+  const saveNote = (patch) => {
+    S.update(() => { Object.assign(note, patch, { updatedAt: Date.now() }); });
+    const sv = $("#nsaved"); if (sv) sv.textContent = "✓ Enregistré à " + new Date().toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  };
   $("#ntitle").oninput = (e) => saveNote({ title: e.target.value });
   $("#nview").onclick = () => { noteMode = noteMode === "edit" ? "view" : "edit"; route(); };
   $("#ndel").onclick = () => { if (confirm("Supprimer cette note ?")) { S.update((s) => { s.notes = s.notes.filter((n) => n.id !== note.id); }); go(`#/notes/${scope}`); } };
@@ -911,6 +1020,18 @@ function viewSettings() {
           <div class="row"><button class="btn primary">Enregistrer</button>${s.geminiKey ? `<button type="button" class="btn ghost" id="rmg">Retirer</button>` : ""}</div></form>
       </div>
       <div class="card">
+        <div class="card-h"><h2>🎓 Mes cours & examens</h2></div>
+        <p class="muted">Importe ton dossier d'études : l'IA y trouve tes cours, tes dates d'examen et transforme tes fichiers en sources pour chaque cours.</p>
+        <a class="btn primary" href="#/setup">📁 Personnaliser depuis mon dossier</a>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>💾 Sauvegarde automatique sur ton PC</h2></div>
+        <p class="muted">Tout est déjà enregistré dans ce navigateur à chaque frappe. En plus, choisis un dossier (ex. ton OneDrive) : chaque note y est copiée en fichier <b>.md</b>, avec une sauvegarde complète <b>.json</b>, automatiquement quelques secondes après chaque modification.</p>
+        ${BK.supported() ? `<p id="bkst" class="small">${BK.status().dir ? `Dossier : <b>${esc(BK.status().dir)}</b> → sous-dossier « Blocus Hub » ${BK.status().perm === "granted" ? "· ✓ actif" : "· ⚠️ à reconnecter"}${BK.status().lastWrite ? " · dernière copie " + new Date(BK.status().lastWrite).toLocaleTimeString("fr-BE") : ""}` : "Aucun dossier choisi."}</p>
+        <div class="row"><button class="btn primary" id="bkch">📁 ${BK.status().dir ? "Changer de dossier" : "Choisir un dossier"}</button>${BK.status().dir && BK.status().perm !== "granted" ? `<button class="btn" id="bkrc">Reconnecter</button>` : ""}${BK.status().dir ? `<button class="btn ghost" id="bkoff">Désactiver</button>` : ""}</div>`
+        : `<p class="banner soft">Ton navigateur ne permet pas cette copie automatique : utilise <b>Chrome</b> ou <b>Edge</b>, ou exporte régulièrement ci-dessous.</p>`}
+      </div>
+      <div class="card">
         <div class="card-h"><h2>Mes données</h2></div>
         <p class="muted">Tout est sauvegardé localement dans ce navigateur. Exporte régulièrement pour garder une copie (les fichiers PDF ne sont pas inclus dans l'export).</p>
         <div class="row"><button class="btn" id="exp">⬇️ Exporter</button><label class="btn">⬆️ Importer<input type="file" id="imp" accept=".json" hidden></label><button class="btn ghost" id="rst">Tout réinitialiser</button></div>
@@ -919,6 +1040,9 @@ function viewSettings() {
     <section class="card"><div class="card-h"><h2>Noms & couleurs des cours</h2></div>
       <form id="cf" class="form">${st().courses.map((c) => `<div class="row"><input type="color" name="col-${c.id}" value="${c.color}"><input name="name-${c.id}" value="${esc(c.name)}" style="flex:2"><input name="short-${c.id}" value="${esc(c.short)}" style="flex:1"></div>`).join("")}<button class="btn">Enregistrer</button></form></section>`);
   $("#kf").onsubmit = (e) => { e.preventDefault(); S.update((x) => { x.settings.apiKey = new FormData(e.target).get("k").trim(); }); toast("Clé enregistrée ✓", "ok"); route(); };
+  $("#bkch")?.addEventListener("click", () => BK.choose().then(route).catch((e) => e.name !== "AbortError" && toast(e.message, "err")));
+  $("#bkrc")?.addEventListener("click", () => BK.reconnect().then(route));
+  $("#bkoff")?.addEventListener("click", () => BK.forget().then(route));
   $("#gf").onsubmit = (e) => { e.preventDefault(); S.update((x) => { x.settings.geminiKey = new FormData(e.target).get("k").trim(); }); toast("Clé Gemini enregistrée ✓", "ok"); route(); };
   $("#rmg")?.addEventListener("click", () => { S.update((x) => { x.settings.geminiKey = ""; }); route(); });
   $("#rmk")?.addEventListener("click", () => { S.update((x) => { x.settings.apiKey = ""; }); route(); });
@@ -934,13 +1058,20 @@ function viewSettings() {
 }
 
 // ===================== Démarrage =====================
-sidebar();
-SV.setApi({ render, route, go, setPlanDate: (d) => { planDate = d; } });
-FI.setApi({ render, route, go });
-A.initAssistant({ go, route, activeSources });
-miniTimer();
-T.onTick(miniTimer);
-$("#mini").onclick = () => go("#/pomo");
-$("#menu").onclick = () => document.body.classList.toggle("nav-open");
-document.addEventListener("click", (e) => { if (!e.target.closest(".side, #menu")) document.body.classList.remove("nav-open"); });
-route();
+S.init().then(() => {
+  BK.init().then(() => backupBanner());
+  BK.onStatus(backupBanner);
+  sidebar();
+  SV.setApi({ render, route, go, setPlanDate: (d) => { planDate = d; } });
+  FI.setApi({ render, route, go });
+  SU.setApi({ render, route, go, sidebar });
+  Q.setApi({ render, route, go, activeSources, ask: (t) => A.ask(t) });
+  A.initAssistant({ go, route, activeSources });
+  miniTimer();
+  T.onTick(miniTimer);
+  T.setLogExtras((id) => FC.sessionStats(id));
+  $("#mini").onclick = () => go("#/pomo");
+  $("#menu").onclick = () => document.body.classList.toggle("nav-open");
+  document.addEventListener("click", (e) => { if (!e.target.closest(".side, #menu")) document.body.classList.remove("nav-open"); });
+  route();
+});

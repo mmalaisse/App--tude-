@@ -98,3 +98,15 @@ function lev(a, b) {
     m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return m[a.length][b.length];
 }
+
+// Brouillons : tout champ avec data-draft="clé" est gardé pendant que tu écris (même si tu changes de page).
+export function drafts(root = document) {
+  root.querySelectorAll("[data-draft]").forEach((el) => {
+    const k = "draft:" + el.dataset.draft;
+    const v = localStorage.getItem(k);
+    if (v && !el.value) el.value = v;
+    const keep = () => (el.value ? localStorage.setItem(k, el.value) : localStorage.removeItem(k));
+    el.addEventListener("input", keep);
+    el.form?.addEventListener("submit", () => setTimeout(keep, 0));
+  });
+}

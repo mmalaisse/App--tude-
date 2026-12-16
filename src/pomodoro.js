@@ -25,6 +25,8 @@ export function start(opts = {}) {
     const t = { ...timer(), ...opts };
     if (opts.courseId || opts.task !== undefined) { t.phase = "work"; t.remaining = dur("work"); }
     t.running = true;
+    if (t.phase === "work" && !t.workId) t.workId = Date.now();
+    if (t.countDate !== todayISO()) { t.count = 0; t.countDate = todayISO(); }
     t.endsAt = Date.now() + t.remaining * 1000;
     s.timer = t;
   });
@@ -34,27 +36,32 @@ export function pause() {
   update((s) => { const t = timer(); t.remaining = remaining(); t.running = false; s.timer = t; });
 }
 export function reset() {
-  update((s) => { const t = timer(); t.running = false; t.remaining = dur(t.phase); s.timer = t; });
+  update((s) => { const t = timer(); t.running = false; t.remaining = dur(t.phase); t.workId = null; s.timer = t; });
 }
 export function setPhase(phase) {
-  update((s) => { const t = timer(); t.phase = phase; t.running = false; t.remaining = dur(phase); s.timer = t; });
+  update((s) => { const t = timer(); t.phase = phase; t.running = false; t.remaining = dur(phase); t.workId = null; s.timer = t; });
 }
 export function setMeta(meta) {
   update((s) => { s.timer = { ...timer(), ...meta }; });
 }
 export function skip() { complete(true); }
+let extras = () => null;
+export const setLogExtras = (f) => { extras = f; };
+// Sessions terminées aujourd'hui / un jour donné
+export const sessions = (date = todayISO()) => get().pomodoroLog.filter((l) => l.date === date);
+export const cyclePos = () => { const t = timer(); return t.countDate === todayISO() ? t.count % get().settings.pomodoro.longEvery : 0; };
 
 function complete(skipped = false) {
   const t = timer();
   const p = get().settings.pomodoro;
   update((s) => {
     if (t.phase === "work" && !skipped) {
-      s.pomodoroLog.push({ date: todayISO(), courseId: t.courseId, minutes: p.work, task: t.task, at: Date.now() });
+      s.pomodoroLog.push({ date: todayISO(), courseId: t.courseId, minutes: p.work, task: t.task, at: Date.now(), ...(extras(t.workId) || {}) });
     }
     let next, count = t.count;
-    if (t.phase === "work") { count++; next = count % p.longEvery === 0 ? "long" : "short"; }
+    if (t.phase === "work") { if (!skipped) count++; next = !skipped && count % p.longEvery === 0 ? "long" : "short"; }
     else next = "work";
-    s.timer = { ...t, phase: next, count, running: !skipped && next !== "work" ? true : false, remaining: dur(next) };
+    s.timer = { ...t, workId: null, phase: next, count, running: !skipped && next !== "work" ? true : false, remaining: dur(next) };
     if (s.timer.running) s.timer.endsAt = Date.now() + s.timer.remaining * 1000;
   });
   if (!skipped) {

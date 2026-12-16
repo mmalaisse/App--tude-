@@ -3,7 +3,7 @@ import * as S from "./store.js";
 import * as AI from "./ai.js";
 import * as P from "./planner.js";
 import * as T from "./pomodoro.js";
-import { esc, md, toast } from "./ui.js";
+import { esc, md, toast, drafts } from "./ui.js";
 import * as SV from "./suivi.js";
 
 let api; // { go, route, activeSources }
@@ -344,12 +344,13 @@ export function initAssistant(a) {
       <header class="ahead"><b>✦ Assistant</b><span class="grow"></span>
         <button class="icon" id="anew" title="Nouvelle conversation">⟲</button><button class="icon" id="aclose" title="Fermer">×</button></header>
       <div id="amsgs" class="amsgs"></div>
-      <form id="aform" class="aform"><textarea id="aq" rows="2" placeholder="Ex. « j'ai 3h ce soir, je fais quoi ? »"></textarea><button class="btn primary" id="asend">↑</button></form>
+      <form id="aform" class="aform"><textarea id="aq" data-draft="assistant" rows="2" placeholder="Ex. « j'ai 3h ce soir, je fais quoi ? »"></textarea><button class="btn primary" id="asend">↑</button></form>
     </aside>`);
+  drafts($("#apanel"));
   $("#afab").onclick = () => (document.body.classList.contains("ai-open") ? close() : open());
   $("#aclose").onclick = close;
   $("#anew").onclick = () => { if (busy) return; S.update((s) => { s.assistant = { messages: [], view: [] }; }); draw(); };
-  $("#aform").onsubmit = (e) => { e.preventDefault(); const q = $("#aq"); const t = q.value; q.value = ""; send(t); };
+  $("#aform").onsubmit = (e) => { e.preventDefault(); const q = $("#aq"); const t = q.value; q.value = ""; localStorage.removeItem("draft:assistant"); send(t); };
   $("#aq").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#aform").requestSubmit(); } };
   $("#amsgs").addEventListener("click", (e) => {
     const chip = e.target.closest(".chip"); if (chip) send(chip.textContent);

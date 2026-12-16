@@ -21,7 +21,7 @@ function fresh() {
       dayEnd: "20:30",
       lunch: "12:30",
       dinner: "19:00",
-      pomodoro: { work: 25, short: 5, long: 15, longEvery: 4 },
+      pomodoro: { work: 25, short: 5, long: 15, longEvery: 4, goal: 8 },
     },
     courses: DEFAULT_COURSES.map((c) => ({ ...c, chapters: [], chat: [], generated: [] })),
     decks: [],
@@ -34,6 +34,7 @@ function fresh() {
     pomodoroLog: [],
     plans: {},
     quizResults: [],
+    qcms: [],
     timer: null,
   };
 }
@@ -44,37 +45,73 @@ function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return fresh();
-    const s = JSON.parse(raw);
+    return migrate(JSON.parse(raw));
+  } catch {
+    return fresh();
+  }
+}
+function migrate(s) {
+  {
     const base = fresh();
     const OLD = { "#e4572e": "#b4553f", "#2e86ab": "#3f6f95", "#7a9e3b": "#5f7f48" };
     (s.courses || []).forEach((c) => { if (OLD[c.color]) c.color = OLD[c.color]; });
     return { ...base, ...s, settings: { ...base.settings, ...s.settings, pomodoro: { ...base.settings.pomodoro, ...(s.settings?.pomodoro || {}) } } };
-  } catch {
-    return fresh();
   }
 }
 
 const listeners = new Set();
 export const get = () => state;
+// Sauvegarde : à chaque modification, dans localStorage ET dans IndexedDB (pas de limite de 5 Mo).
+let lastSaved = 0, idbTimer = null, saveErr = false;
 export function save() {
-  localStorage.setItem(KEY, JSON.stringify(state));
+  state.savedAt = Date.now();
+  const raw = JSON.stringify(state);
+  try { localStorage.setItem(KEY, raw); saveErr = false; }
+  catch (e) {
+    // localStorage plein : on garde quand même tout dans IndexedDB, et un marqueur pour savoir qu'il faut le lire
+    try { localStorage.setItem(KEY + "-ptr", String(state.savedAt)); } catch {}
+    if (!saveErr) console.warn("localStorage plein, sauvegarde dans IndexedDB", e);
+    saveErr = true;
+  }
+  clearTimeout(idbTimer);
+  idbTimer = setTimeout(() => flush(raw), 250);
+  lastSaved = state.savedAt;
   listeners.forEach((f) => f());
+}
+function flush(raw = JSON.stringify(state)) {
+  clearTimeout(idbTimer);
+  return tx("readwrite", (st) => st.put({ id: "__state__", raw }), "state").catch((e) => console.error("Sauvegarde IndexedDB impossible", e));
+}
+export const savedAt = () => lastSaved;
+addEventListener("pagehide", () => flush());
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
+// Au démarrage : si IndexedDB contient une version plus récente (localStorage plein), on la reprend.
+export async function init() {
+  try { navigator.storage?.persist?.(); } catch {}
+  try {
+    const rec = await tx("readonly", (st) => st.get("__state__"), "state");
+    if (rec?.raw) {
+      const s = JSON.parse(rec.raw);
+      if ((s.savedAt || 0) > (state.savedAt || 0)) state = migrate(s);
+    }
+  } catch (e) { console.warn(e); }
 }
 export function update(fn) { fn(state); save(); }
 export const onChange = (f) => listeners.add(f);
 export const course = (id) => state.courses.find((c) => c.id === id);
 
 export function exportAll() { return JSON.stringify(state, null, 1); }
-export function importAll(json) { state = { ...fresh(), ...JSON.parse(json) }; save(); }
+export function importAll(json) { state = migrate(JSON.parse(json)); save(); }
 export function resetAll() { state = fresh(); save(); }
 
 // ---------- IndexedDB pour les sources ----------
 let dbp;
 function db() {
   if (!dbp) dbp = new Promise((res, rej) => {
-    const r = indexedDB.open("blocus-hub-sources", 2);
+    const r = indexedDB.open("blocus-hub-sources", 3);
     r.onupgradeneeded = () => {
       if (!r.result.objectStoreNames.contains("sources")) r.result.createObjectStore("sources", { keyPath: "id" });
+      if (!r.result.objectStoreNames.contains("state")) r.result.createObjectStore("state", { keyPath: "id" });
       if (!r.result.objectStoreNames.contains("fiches")) r.result.createObjectStore("fiches", { keyPath: "id" });
     };
     r.onsuccess = () => res(r.result);
