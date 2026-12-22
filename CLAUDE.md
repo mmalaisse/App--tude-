@@ -24,9 +24,16 @@ The repository is public. Never commit mails, agenda entries, second-brain notes
 | Budget Erasmus | `vie/budget` | 54aee7ad-dddd-42ed-b68a-c38a4d7f3b43 |
 | Banque d'histoires (entretiens) | `vie/entretiens` | 7d61a734-f139-4dbc-861e-3de9444fb620 |
 
-Shared code: `vie/commun/store.js` uses the artifact database when there is one and falls back to localStorage. Each page sets `data-app` on `<html>`. Pages load `store.js` (and `parole.js`/`parole.css` for the speaking apps) **from their own folder**: each artifact is flat.
+### Standalone first (no Claude needed)
+The apps run as a PWA on GitHub Pages (`/vie/hub/` is the entry). Data lives in the browser's localStorage under `vie:<data-app>:<collection>`; all apps share one origin, so the hub reads and writes the other apps' data (`Store.peek` / `Store.poke`).
+- `vie/commun/store.js`: storage (artifact database when inside Claude, else localStorage), `Reglages`, `askIA` (Claude sample inside Claude, else free Gemini with the user's own key), "← Ma vie" link, service worker registration.
+- `vie/commun/google.js`: Google sign-in (user's own OAuth client ID), Calendar, Gmail, Drive appData sync (`ma-vie.json`), export/import JSON.
+- `vie/hub/moteur.js`: the in-app daily engine (weather via Open-Meteo, stats, habits, syntheses, pistes, recap).
+- Keys (Gemini, OAuth client ID) are typed by the user in Ma vie → Réglages, stay in localStorage, and are stripped from the sync. Never commit them.
+- Pages load shared files from `../commun/`. Apps without a slug (italien, repas, focus, voyages, journal, style) exist only in the PWA.
 
-To update an app: edit its `index.html`, then republish it with `publish_files`. Send `index.html` plus each file from `vie/commun/` that it loads, all at the artifact root. Keep the capabilities already declared (db, sample, mcp, assets, speech).
+### Republishing a Claude artifact
+Artifacts are flat: copy the app's `index.html` and the `vie/commun/` files it loads into a temp folder, rewrite `../commun/x` to `x` (sed), then `publish_files` all of them at the root. Keep the capabilities already declared (db, sample, mcp, assets, speech).
 
 ## Protocol for every conversation
 1. At the start, read the second brain (`db_list` on `notes`, slug 4c662aee-…) for context.
