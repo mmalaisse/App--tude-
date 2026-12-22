@@ -203,6 +203,10 @@ label{font-size:13px;color:var(--mute);display:block}
       <li>« Écran de consentement OAuth » : type Externe, nom « Ma vie », ton e-mail ; dans « Utilisateurs test », ajoute ton adresse Gmail.</li>
       <li>« Identifiants » → « Créer des identifiants » → « ID client OAuth » → Application Web. Dans « Origines JavaScript autorisées », mets <code id="origin"></code>.</li>
       <li>Copie l'ID client (finit par .apps.googleusercontent.com) et colle-le ici. Google affichera « application non validée » : clique « Continuer », c'est ton app.</li></ol></div>
+    <h3 style="margin:18px 0 6px;font:600 16px Inter">Sécurité</h3>
+    <p class="status" id="lockSt"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center" id="lockBox"></div>
+    <p class="status" style="margin-top:6px">Le verrou cache tes apps dès que le téléphone reste 5 minutes sans toi. Tes données restent sur ton téléphone et dans ton Google Drive. Ta clé Gemini et ton ID Google ne sont jamais synchronisés.</p>
     <h3 style="margin:18px 0 6px;font:600 16px Inter">Sauvegarde et synchronisation</h3>
     <p class="status" id="syncSt"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g" id="sync">Synchroniser avec Google Drive</button><button class="btn ghost" id="exp">Télécharger une sauvegarde</button><label class="btn ghost" style="font-size:14px;color:inherit">Importer un fichier<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
@@ -460,6 +464,19 @@ async function load(){
   renderTasks();renderHabits();renderSynth();renderKpis();renderPistes();renderTodos();renderRaps();renderMode();syncSt();chips();
   $('st').textContent=Store.live?'Synchronisé · privé':Google.connected?'Connecté à Google':'Sur cet appareil';
 }
+
+// ---------- verrou ----------
+async function renderLock(){const b=$('lockBox');if(!b)return;
+  if(Store.inClaude){$('lockSt').textContent='Dans Claude, ton compte protège déjà tes apps.';b.innerHTML='';return}
+  if(!Verrou.actif){$('lockSt').textContent='Aucun verrou pour l\'instant.';b.innerHTML='<input id="pin1" type="password" inputmode="numeric" placeholder="Choisis un code (4 à 8 chiffres)" aria-label="Nouveau code" style="max-width:260px"><button class="btn" id="pinOn">Activer le verrou</button>';
+    $('pinOn').onclick=async()=>{try{await Verrou.activer($('pin1').value.trim());toast('Verrou activé 🔒');renderLock()}catch(e){toast(e.message)}};return}
+  const bio=await Verrou.bioDispo();
+  $('lockSt').textContent='🔒 Verrou activé'+(Verrou.bio?' avec Face ID / empreinte.':'.');
+  b.innerHTML=`<button class="btn ghost" id="pinNow">Verrouiller maintenant</button>${bio&&!Verrou.bio?'<button class="btn" id="pinBio">Ajouter Face ID / empreinte</button>':''}<input id="pin2" type="password" inputmode="numeric" placeholder="Code actuel" aria-label="Code actuel" style="max-width:150px"><button class="btn ghost" id="pinOff">Retirer le verrou</button>`;
+  $('pinNow').onclick=()=>Verrou.verrouiller();
+  if($('pinBio'))$('pinBio').onclick=async()=>{try{await Verrou.ajouterBio();toast('Face ID / empreinte ajouté');renderLock()}catch(e){toast('Pas possible sur cet appareil')}};
+  $('pinOff').onclick=async()=>{if(await Verrou.desactiver($('pin2').value.trim())){toast('Verrou retiré');renderLock()}else toast('Code incorrect')}}
+renderLock();
 renderApps();hello();
 load().then(async()=>{
   await weather();

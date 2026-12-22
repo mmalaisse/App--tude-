@@ -50,16 +50,19 @@ dialog::backdrop{background:#0008}
 input[type=text],input[type=date],input:not([type]),select,textarea{font:16px Inter;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 textarea{resize:vertical}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.fi{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.fi .t{width:38px;height:38px;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-size:18px;flex:none;overflow:hidden}.fi .t img{width:100%;height:100%;object-fit:cover}.fi span{flex:1;overflow-wrap:anywhere}.fi small{color:var(--mute);display:block}
+.addf{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.addf label{cursor:pointer}
+.mask{filter:blur(5px);cursor:pointer;transition:filter .2s}.mask:hover{filter:blur(3px)}
 .out{background:var(--soft);border-radius:12px;padding:12px;white-space:pre-wrap;font-size:15px}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:18px;padding:22px;text-align:center;color:var(--mute)}
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.seg button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 13px;font:600 14px Inter;cursor:pointer;min-height:38px}.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-@media(max-width:560px){.kpis{gap:8px}.kpi{padding:10px}.kpi b{font-size:20px}.grid{grid-template-columns:minmax(0,1fr)}dialog{width:100vw;max-height:100vh;height:100%;border-radius:0}}
+@media(max-width:560px){.fi{flex-wrap:wrap}.fi span:not(.t){flex:1 1 calc(100% - 90px)}.fi [data-fl]{margin-left:48px}#fT input[name=t]{flex:1 1 100%}.kpis{gap:8px}.kpi{padding:10px}.kpi b{font-size:20px}.grid{grid-template-columns:minmax(0,1fr)}dialog{width:100vw;max-height:100vh;height:100%;border-radius:0}}
 </style>
 </head>
 <body>
 <main class="wrap">
   <h1>Mes dossiers</h1>
-  <p class="sub">Tout ce qui est en cours, au même endroit : une liste de choses à faire, les contacts et les textes prêts.</p>
+  <p class="sub">Tout ce qui est en cours, au même endroit : choses à faire, fichiers, contacts et textes prêts.</p>
   <div class="kpis"><div class="kpi"><small>Dossiers</small><b id="kO">0</b></div><div class="kpi"><small>À faire</small><b id="kT">0</b></div><div class="kpi"><small>À récupérer</small><b id="kM">0 €</b></div></div>
   <section class="next" id="next" hidden><h2>À faire en premier</h2><div id="nxl"></div></section>
   <div class="seg" id="seg"><button aria-pressed="true" data-f="ouverts">En cours</button><button aria-pressed="false" data-f="tous">Tous</button><button aria-pressed="false" data-f="clos">Terminés</button></div>
@@ -103,7 +106,9 @@ function render(){
 
 function openD(id){cur=id;const d=D[id];$('dIc').textContent=d.emoji||'📁';$('dIc').style.background=d.couleur||COUL[0];$('dT').textContent=d.titre;
   const T=(d.taches||[]).map((t,i)=>`<div class="task${t.ok?' ok':''}"><input type="checkbox" data-t="${i}" ${t.ok?'checked':''} aria-label="${esc(t.t)}"><span>${t.prio?'⭐ ':''}${esc(t.t)}</span>${t.date?`<small>${fmtD(t.date)}</small>`:''}<button class="x" data-dt="${i}" aria-label="Retirer">×</button></div>`).join('');
-  const C=(d.contacts||[]).map((c,i)=>`<div class="ct"><b>${esc(c.n)}</b><span>${esc(c.v)} <button class="x" data-dc="${i}" aria-label="Retirer">×</button></span></div>`).join('');
+  const C=(d.contacts||[]).map((c,i)=>`<div class="ct"><b>${esc(c.n)}</b><span><span class="mask" data-show tabindex="0" title="Touche pour afficher">${esc(c.v)}</span> <button class="x" data-dc="${i}" aria-label="Retirer">×</button></span></div>`).join('');
+  const ico=t=>/pdf/.test(t)?'📕':/image/.test(t)?'🖼️':/word|doc/.test(t)?'📘':/sheet|excel|csv/.test(t)?'📗':'📄';
+  const F=(d.fichiers||[]).map((f,i)=>`<div class="fi"><span class="t" data-th="${f.id}">${ico(f.type)}</span><span><button class="x" style="all:unset;cursor:pointer;font-weight:600;color:var(--ink)" data-fo="${i}">${esc(f.n)}</button><small>${Fichiers.taille(f.size)} · ${fmtD(f.date)}</small></span>${Fichiers.lisible(f.type)?`<button class="btn sm ghost" data-fl="${i}" title="Gemini lit le fichier et en tire les tâches">✨ Lire</button><button class="btn sm ghost" data-fq="${i}" title="Quiz pour réviser">🧠 Quiz</button>`:''}<button class="x" data-fd="${i}" aria-label="Supprimer le fichier">×</button></div>`).join('');
   const P=(d.textes||[]).map((x,i)=>`<div class="tpl"><header><span>${esc(x.n)}</span><span class="row"><button class="btn sm ghost" data-cp="${i}">Copier</button><button class="x" data-dx="${i}" aria-label="Retirer">×</button></span></header>${esc(x.v)}</div>`).join('');
   $('dB').innerHTML=`
   <div class="sec"><div class="row"><select id="st" aria-label="Statut" style="width:auto"><option value="cours">En cours</option><option value="attente">En attente d'une réponse</option><option value="termine">Terminé</option></select>
@@ -111,6 +116,8 @@ function openD(id){cur=id;const d=D[id];$('dIc').textContent=d.emoji||'📁';$('
     <textarea id="rs" rows="2" placeholder="En une phrase : où ça en est" style="margin-top:8px">${esc(d.resume||'')}</textarea></div>
   <div class="sec"><h4>À faire (${restant(d)})</h4>${T||'<p class="sub" style="margin:0">Rien pour l\'instant.</p>'}
     <form class="row" id="fT" style="margin-top:8px"><input name="t" placeholder="Nouvelle chose à faire" aria-label="Nouvelle tâche" style="flex:3"><input name="d" type="date" aria-label="Pour quand" style="flex:1;min-width:130px"><button class="btn sm">Ajouter</button></form></div>
+  <div class="sec"><h4>Fichiers (${(d.fichiers||[]).length})</h4><div id="fl">${F||'<p class="sub" style="margin:0">PDF, Word, photos de documents, captures… Ils restent sur ce téléphone.</p>'}</div>
+    <div class="addf"><label class="btn sm"><input type="file" id="fAdd" multiple hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.md,image/*,application/pdf">📎 Ajouter un fichier</label><label class="btn sm ghost"><input type="file" id="fCam" accept="image/*" capture="environment" hidden>📷 Photographier un papier</label></div><div id="fO"></div></div>
   <div class="sec"><h4>Prochaine étape</h4><div class="row"><button class="btn ghost sm" id="ia">✨ Que faire maintenant ?</button><button class="btn ghost sm" id="iam">✉️ Rédiger un message</button></div><div id="iaO"></div></div>
   <div class="sec"><h4>Contacts et numéros</h4>${C||'<p class="sub" style="margin:0">Aucun.</p>'}
     <form class="row" id="fC" style="margin-top:8px"><input name="n" placeholder="Qui / quoi" aria-label="Nom" style="flex:1"><input name="v" placeholder="E-mail, téléphone, numéro de dossier" aria-label="Valeur" style="flex:2"><button class="btn sm ghost">+</button></form></div>
@@ -119,10 +126,13 @@ function openD(id){cur=id;const d=D[id];$('dIc').textContent=d.emoji||'📁';$('
   <div class="sec"><h4>Notes</h4><textarea id="nt" rows="5" placeholder="Tout le reste">${esc(d.notes||'')}</textarea></div>
   <div class="row"><button class="btn ghost sm" id="del" style="color:#b91c1c">Supprimer ce dossier</button></div>`;
   $('st').value=d.statut||'cours';
+  for(const el of $('dB').querySelectorAll('[data-th]')){const f=(d.fichiers||[]).find(x=>x.id===el.dataset.th);if(f&&/image/.test(f.type))Fichiers.get(f.id).then(o=>{if(o&&cur){el.innerHTML='<img alt="">';const u=URL.createObjectURL(o.blob);el.firstChild.src=u}})}
   if(!$('dlg').open)$('dlg').showModal();
 }
 async function save(){if(!cur)return;D[cur].maj=Date.now();await Store.put('dossiers',cur,D[cur]);render()}
 $('dB').addEventListener('change',async e=>{const d=D[cur],t=e.target;
+  if(t.id==='fAdd'||t.id==='fCam'){const l=[...t.files];if(!l.length)return;$('fO').innerHTML='<p class="sub">Enregistrement…</p>';
+    for(const f of l){try{d.fichiers=[...(d.fichiers||[]),await Fichiers.add(f)]}catch(e){$('fO').innerHTML=`<p class="sub">${esc(e.message)}</p>`;}}await save();openD(cur);return}
   if(t.dataset.t!=null){d.taches[+t.dataset.t].ok=t.checked;await save();openD(cur);return}
   if(t.id==='st'){d.statut=t.value;await save()}
   if(t.id==='at'){d.attente=num(t.value);await save()}
@@ -133,10 +143,22 @@ $('dB').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,
   if(f.id==='fC'){if(!f.n.value.trim())return;d.contacts=[...(d.contacts||[]),{n:f.n.value.trim(),v:f.v.value.trim()}]}
   if(f.id==='fX'){if(!f.v.value.trim())return;d.textes=[...(d.textes||[]),{n:f.n.value.trim()||'Texte',v:f.v.value.trim()}]}
   await save();openD(cur)});
-$('dB').addEventListener('click',async e=>{const d=D[cur],b=e.target.closest('button');if(!b)return;
+$('dB').addEventListener('click',async e=>{const m=e.target.closest('[data-show]');if(m){m.classList.toggle('mask');return}const d=D[cur],b=e.target.closest('button');if(!b)return;
   for(const [k,f] of [['dt','taches'],['dc','contacts'],['dx','textes']])if(b.dataset[k]!=null){d[f].splice(+b.dataset[k],1);await save();openD(cur);return}
+  if(b.dataset.fo!=null){if(!await Fichiers.ouvrir(d.fichiers[+b.dataset.fo].id))$('fO').innerHTML='<p class="sub">Ce fichier n\'est pas sur ce téléphone (les fichiers ne sont pas synchronisés).</p>';return}
+  if(b.dataset.fd!=null){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Supprimer ?';return}const f=d.fichiers.splice(+b.dataset.fd,1)[0];await Fichiers.del(f.id).catch(()=>{});await save();openD(cur);return}
+  if(b.dataset.fl!=null||b.dataset.fq!=null){const quiz=b.dataset.fq!=null,f=d.fichiers[+(quiz?b.dataset.fq:b.dataset.fl)];
+    if(!iaDispo()){$('fO').innerHTML='<p class="sub">Ajoute ta clé Gemini gratuite dans Ma vie → Réglages.</p>';return}
+    const u=await Fichiers.dataURL(f.id);if(!u){$('fO').innerHTML='<p class="sub">Fichier absent de ce téléphone ou trop lourd pour Gemini (15 Mo).</p>';return}
+    b.disabled=true;$('fO').innerHTML='<p class="sub">Gemini lit « '+esc(f.n)+' »…</p>';
+    if(quiz){const r=await askIA(`Voici un document de cours. Fais un quiz de révision en ${/[àéèç]/.test(f.n)?'français':'la langue du document'} : 8 questions courtes, de la plus simple à la plus dure, avec la réponse juste en dessous de chaque question précédée de « → ». Teste la compréhension, pas le par cœur. Pas de markdown.`,{images:[u],maxTokens:2500});b.disabled=false;
+      $('fO').innerHTML=`<div class="out">${esc(r||iaErreur)}</div>`;return}
+    const r=await askIA(`Tu aides Matteo, étudiant belge en Erasmus à Milan, à suivre son dossier « ${d.titre} ». Lis ce document. Réponds en JSON : {"resume":"ce que dit le document en 2 phrases, en français","taches":["chose concrète à faire suite à ce document"],"dates":["date importante et ce qu'elle concerne"],"montant":nombre en euros attendu ou réclamé, sinon null}. N'invente rien : si le document ne demande rien, taches est vide.`,{images:[u],json:true,maxTokens:1500});b.disabled=false;
+    const j=jsonDe(r);if(!j){$('fO').innerHTML=`<p class="sub">${esc(iaErreur||'Je n\'ai pas réussi à lire ce fichier.')}</p>`;return}
+    $('fO').innerHTML=`<div class="out"><b>${esc(f.n)}</b>\n${esc(j.resume||'')}${(j.dates||[]).length?'\n\n📅 '+j.dates.map(esc).join('\n📅 '):''}${(j.taches||[]).length?'\n\nÀ faire :\n• '+j.taches.map(esc).join('\n• '):''}</div>${(j.taches||[]).length?'<button class="btn sm" id="addT" style="margin-top:6px">Ajouter ces tâches au dossier</button>':''}`;
+    if($('addT'))$('addT').onclick=async()=>{d.taches=[...(d.taches||[]),...j.taches.map(t=>({t,date:'',ok:false}))];f.resume=j.resume;await save();openD(cur)};return}
   if(b.dataset.cp!=null){await navigator.clipboard.writeText(d.textes[+b.dataset.cp].v).catch(()=>{});b.textContent='Copié ✓';return}
-  if(b.id==='del'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer la suppression ?';return}delete D[cur];await Store.del('dossiers',cur);$('dlg').close();cur=null;render();return}
+  if(b.id==='del'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer la suppression ?';return}for(const f of D[cur].fichiers||[])Fichiers.del(f.id).catch(()=>{});delete D[cur];await Store.del('dossiers',cur);$('dlg').close();cur=null;render();return}
   if(b.id==='ia'||b.id==='iam'){if(!iaDispo()){$('iaO').innerHTML='<p class="sub">Ajoute ta clé Gemini gratuite dans Ma vie → Réglages.</p>';return}
     b.disabled=true;$('iaO').innerHTML='<p class="sub">Je réfléchis…</p>';
     const ctx=`Dossier « ${d.titre} ». Où ça en est : ${d.resume||'—'}. À faire : ${(d.taches||[]).filter(t=>!t.ok).map(t=>t.t).join(' ; ')||'rien'}. Déjà fait : ${(d.taches||[]).filter(t=>t.ok).map(t=>t.t).join(' ; ')||'rien'}. Notes : ${(d.notes||'').slice(0,1500)}`;

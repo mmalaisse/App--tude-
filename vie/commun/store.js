@@ -147,6 +147,75 @@
     };
   })();
 
+  // ---------- Fichiers (PDF, Word, images…) gardés sur l'appareil, jamais synchronisés ----------
+  window.Fichiers = {
+    MAX: 25 * 1024 * 1024,
+    async add(file) {
+      if (file.size > this.MAX) throw new Error('Fichier trop lourd (25 Mo maximum).');
+      const id = 'fi' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const d = await new Promise((res, rej) => { const r = indexedDB.open('vie-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      await new Promise((res, rej) => { const t = d.transaction('p', 'readwrite'); t.objectStore('p').put({ blob: file, n: file.name, type: file.type || 'application/octet-stream' }, id); t.oncomplete = res; t.onerror = () => rej(t.error); });
+      try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { }
+      return { id, n: file.name, type: file.type || '', size: file.size, date: new Date().toLocaleDateString('sv-SE') };
+    },
+    async get(id) {
+      const d = await new Promise((res, rej) => { const r = indexedDB.open('vie-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      return new Promise(res => { const q = d.transaction('p').objectStore('p').get(id); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); });
+    },
+    del(id) { return Photos.del(id); },
+    async ouvrir(id) { const f = await this.get(id); if (!f) return false; const u = URL.createObjectURL(f.blob); const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; if (!/^(image\/|application\/pdf|text\/)/.test(f.type)) a.download = f.n; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); return true; },
+    // Gemini lit les PDF, les images et le texte (pas les .docx)
+    lisible: t => /^(image\/|application\/pdf|text\/)/.test(t || ''),
+    async dataURL(id) { const f = await this.get(id); if (!f) return null; if (f.blob.size > 15 * 1024 * 1024) return null; return new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result).replace(/^data:[^;]*;/, 'data:' + (f.type || 'application/pdf') + ';')); r.readAsDataURL(f.blob); }); },
+    taille: n => n > 1048576 ? (n / 1048576).toFixed(1) + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko'
+  };
+
+  // ---------- Verrou : code (et Face ID / empreinte si le téléphone le permet) ----------
+  window.Verrou = (() => {
+    const K = 'vie:_gverrou', OK = 'vie:_ok', DELAI = 5 * 60 * 1000;
+    const conf = () => { try { return JSON.parse(localStorage.getItem(K) || 'null'); } catch { return null; } };
+    const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+    async function hash(code, sel) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(sel), iterations: 150000, hash: 'SHA-256' }, k, 256)); }
+    const ouvert = () => { const t = +sessionStorage.getItem(OK) || 0; return Date.now() - t < DELAI; };
+    const touche = () => sessionStorage.setItem(OK, Date.now());
+    async function bioDispo() { try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; } }
+    async function bioCreer() {
+      const c = await navigator.credentials.create({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Ma vie' }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'moi', displayName: 'Ma vie' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' }, timeout: 60000 } });
+      return btoa(String.fromCharCode(...new Uint8Array(c.rawId)));
+    }
+    async function bioTester(idb64) {
+      const id = Uint8Array.from(atob(idb64), c => c.charCodeAt(0));
+      const a = await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id }], userVerification: 'required', timeout: 60000 } });
+      return !!(a && a.response && (new Uint8Array(a.response.authenticatorData)[32] & 4));
+    }
+    function ecran() {
+      const c = conf(); if (!c || document.getElementById('vie-verrou')) return;
+      const d = document.createElement('div'); d.id = 'vie-verrou'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Ma vie est verrouillée');
+      d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0f1115;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:16px/1.5 Inter,system-ui,sans-serif;padding:24px';
+      d.innerHTML = '<div style="font-size:42px">🔒</div><b style="font-size:22px">Ma vie est verrouillée</b><form style="display:flex;gap:8px"><input type="password" inputmode="numeric" autocomplete="off" aria-label="Ton code" placeholder="Code" style="font:22px Inter,sans-serif;letter-spacing:.3em;text-align:center;width:170px;padding:12px;border-radius:14px;border:1px solid #333;background:#1b1e24;color:#fff"><button style="border:0;border-radius:14px;padding:0 18px;background:#fff;color:#111;font:600 16px Inter,sans-serif;cursor:pointer">OK</button></form>' + (c.bio ? '<button id="vie-bio" style="border:1px solid #444;background:none;color:#fff;border-radius:14px;padding:11px 18px;font:600 15px Inter,sans-serif;cursor:pointer">Face ID / empreinte</button>' : '') + '<small id="vie-err" style="color:#f87171;min-height:22px" aria-live="polite"></small>';
+      (document.body || document.documentElement).appendChild(d);
+      document.documentElement.style.overflow = 'hidden';
+      const fin = () => { touche(); d.remove(); document.documentElement.style.overflow = ''; };
+      let essais = 0;
+      d.querySelector('form').onsubmit = async e => { e.preventDefault(); const i = d.querySelector('input'); if (await hash(i.value, c.sel) === c.h) return fin(); essais++; i.value = ''; d.querySelector('#vie-err').textContent = essais >= 5 ? 'Trop d\'essais. Attends 30 secondes.' : 'Code incorrect.'; if (essais >= 5) { i.disabled = true; setTimeout(() => { i.disabled = false; essais = 0; }, 30000); } };
+      const b = d.querySelector('#vie-bio'); if (b) { const go = async () => { try { if (await bioTester(c.bio)) fin(); } catch { d.querySelector('#vie-err').textContent = 'Utilise ton code.'; } }; b.onclick = go; go(); }
+      else setTimeout(() => d.querySelector('input').focus(), 50);
+    }
+    if (!inClaude) {
+      const go = () => { if (conf() && !ouvert()) ecran(); };
+      if (document.body) go(); else addEventListener('DOMContentLoaded', go);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!document.getElementById('vie-verrou') && conf()) touche(); } else go(); });
+      ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { if (conf() && !document.getElementById('vie-verrou')) touche(); }, { passive: true }));
+    }
+    return {
+      get actif() { return !!conf(); }, get bio() { return !!(conf() || {}).bio; }, bioDispo,
+      async activer(code) { if (!/^\d{4,8}$/.test(code)) throw new Error('Le code doit faire 4 à 8 chiffres.'); const sel = hex(crypto.getRandomValues(new Uint8Array(16))); localStorage.setItem(K, JSON.stringify({ h: await hash(code, sel), sel })); touche(); },
+      async ajouterBio() { const c = conf(); if (!c) throw new Error('Mets d\'abord un code.'); c.bio = await bioCreer(); localStorage.setItem(K, JSON.stringify(c)); },
+      async desactiver(code) { const c = conf(); if (!c) return true; if (await hash(code, c.sel) !== c.h) return false; localStorage.removeItem(K); return true; },
+      verrouiller() { sessionStorage.removeItem(OK); ecran(); }
+    };
+  })();
+
   // extrait un objet/tableau JSON d'une réponse texte
   window.jsonDe = t => { if (!t) return null; try { const a = t.search(/[\[{]/), b = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']')); return JSON.parse(t.slice(a, b + 1)); } catch { return null; } };
 

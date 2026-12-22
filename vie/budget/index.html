@@ -81,7 +81,7 @@ input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var
 
     <section class="card" aria-labelledby="h-add">
       <h2 id="h-add">Ajouter une dépense</h2>
-      <label class="btn scan"><input type="file" id="scanIn" accept="image/*" multiple hidden>📷 Photo du ticket ou capture de ta banque</label>
+      <label class="btn scan"><input type="file" id="scanIn" accept="image/*,application/pdf" multiple hidden>📷 Ticket, capture ou relevé PDF</label>
       <p class="sub" id="scanSt" style="margin:6px 0 12px">L'IA lit le montant, le magasin et la catégorie. Plusieurs photos d'un coup, c'est possible.</p>
       <input class="amount" id="amt" inputmode="decimal" placeholder="0,00 €" aria-label="Montant en euros">
       <div class="chips" id="cats" role="group" aria-label="Catégorie"></div>
@@ -182,12 +182,12 @@ function render(){
 }
 // ---- tickets en photo : l'IA lit le montant ----
 $('scanIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let n=0,tot=0;
-  for(const f of fs){$('scanSt').textContent='Lecture du ticket…';let ph;try{ph=await Photos.add(f,{max:1400,q:.8})}catch{$('scanSt').textContent='Photo illisible';continue}
+  for(const f of fs){$('scanSt').textContent='Lecture du ticket…';let ph;try{if(f.type==='application/pdf'){const fi=await Fichiers.add(f);ph={id:'',url:await Fichiers.dataURL(fi.id)};Fichiers.del(fi.id);if(!ph.url)throw 0}else ph=await Photos.add(f,{max:1400,q:.8})}catch{$('scanSt').textContent='Fichier illisible ou trop lourd';continue}
     if(!iaDispo()){const id=Store.id();D[id]={montant:0,categorie:'autre',note:'Ticket à lire',date:today(),t:Date.now(),photo:ph.id};await Store.put('depenses',id,D[id]);$('scanSt').textContent='Photo gardée. Ajoute ta clé Gemini (Ma vie → Réglages) pour lire les montants.';continue}
-    const t=await askIA(`Lis ce ticket de caisse, cette facture ou cette capture d'appli bancaire d'un étudiant en Erasmus à Milan. Aujourd'hui : ${today()}. Liste chaque dépense (si c'est un ticket de caisse, UNE seule dépense avec le total payé). Catégories possibles : ${CATS.map(c=>c[0]).join(', ')}. Réponds en JSON uniquement : [{"montant":nombre en euros,"categorie":"...","note":"magasin ou objet, court","date":"AAAA-MM-JJ"}]. Ignore les remboursements et les virements reçus.`,{json:true,images:[ph.url],maxTokens:1500});
+    const t=await askIA(`Lis ce ticket de caisse, cette facture, ce relevé bancaire ou cette capture d'appli bancaire d'un étudiant en Erasmus à Milan. Aujourd'hui : ${today()}. Liste chaque dépense (si c'est un ticket de caisse, UNE seule dépense avec le total payé). Catégories possibles : ${CATS.map(c=>c[0]).join(', ')}. Réponds en JSON uniquement : [{"montant":nombre en euros,"categorie":"...","note":"magasin ou objet, court","date":"AAAA-MM-JJ"}]. Ignore les remboursements et les virements reçus.`,{json:true,images:[ph.url],maxTokens:1500});
     let l=jsonDe(t);if(l&&!Array.isArray(l))l=[l];
-    if(!l||!l.length){$('scanSt').textContent=iaErreur||'Je n\'ai pas réussi à lire ce ticket.';Photos.del(ph.id);continue}
-    for(const x of l){const m=num(x.montant);if(!m)continue;const id=Store.id();const dt=/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')&&x.date<=today()?x.date:today();D[id]={montant:Math.abs(m),categorie:CL[x.categorie]?x.categorie:'autre',note:String(x.note||'').slice(0,60),date:dt,t:Date.now(),photo:ph.id};await Store.put('depenses',id,D[id]);n++;tot+=Math.abs(m)}}
+    if(!l||!l.length){$('scanSt').textContent=iaErreur||'Je n\'ai pas réussi à lire ce ticket.';if(ph.id)Photos.del(ph.id);continue}
+    for(const x of l){const m=num(x.montant);if(!m)continue;const id=Store.id();const dt=/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')&&x.date<=today()?x.date:today();D[id]={montant:Math.abs(m),categorie:CL[x.categorie]?x.categorie:'autre',note:String(x.note||'').slice(0,60),date:dt,t:Date.now(),photo:ph.id||undefined};await Store.put('depenses',id,D[id]);n++;tot+=Math.abs(m)}}
   render();if(n){$('scanSt').textContent=`${n} dépense(s) ajoutée(s) : ${eur(tot)} ✓ (vérifie la liste ci-dessous)`;toast('Ajouté : '+eur(tot))}};
 async function saveS(){await Store.put('reglages','budget',S)}
 $('add').onclick=async()=>{const m=num($('amt').value);if(!m){$('amt').focus();return}
