@@ -223,6 +223,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTi
 // ---------- apps ----------
 const APPS=[
  ['annee','#4338ca','🗓️','Mon année 2027','Vision, objectifs, jour, semaine, mois'],
+ ['dossiers','#0e7490','🗂️','Mes dossiers','Démarches, BNP, jobs, LinkedIn, à faire'],
  ['sport','#c2410c','🥊','Athlete OS','Forme du jour, séances, plan · bêta'],
  ['italien','#15803d','🇮🇹','Italiano','Italien pour Milan : 10 min par jour'],
  ['budget','#0f766e','💶','Budget Erasmus','Reste à dépenser par jour, cagnotte'],
@@ -258,7 +259,7 @@ function renderKpis(){if(!S)return;const k=[];const e=S.exams[0];
   k.push({t:'Sommeil (7 j)',v:S.sommeil!=null?S.sommeil+' h':'—',s:S.seancesSem+' séance(s) cette semaine',u:L('sport'),a:S.sommeil!=null&&S.sommeil<7});
   const st=Math.max(S.pfr.serie,S.pen.serie);k.push({t:'Série d\'oral',v:st+' j',s:(S.pfr.aujourdhui||S.pen.aujourdhui)?'fait aujourd\'hui ✓':'pas encore aujourd\'hui',u:L('parolefr')});
   $('kpis').innerHTML=k.map(x=>`<a class="kpi${x.a?' alerte':''}" href="${x.u}"${x.u.startsWith('http')?' target="_blank" rel="noopener"':''}><small>${esc(x.t)}</small><b>${esc(x.v)}</b><span>${esc(x.s)}</span></a>`).join('');
-  renderApps({italien:S.itaDues?S.itaDues+' à réviser':'',budget:S.budget.inc?Math.round(S.budget.parJour)+' €':'',blocus:e?'J-'+e.j:'',bilan:S.bilanAuj?'':'ce soir',entretiens:S.histoiresIncompletes?S.histoiresIncompletes+' à finir':''});
+  renderApps({italien:S.itaDues?S.itaDues+' à réviser':'',budget:S.budget.inc?Math.round(S.budget.parJour)+' €':'',blocus:e?'J-'+e.j:'',bilan:S.bilanAuj?'':'ce soir',entretiens:S.histoiresIncompletes?S.histoiresIncompletes+' à finir':'',dossiers:(()=>{const n=Object.values(Store.peek('dossiers','dossiers')||{}).filter(d=>d.statut!=='termine').reduce((a,d)=>a+(d.taches||[]).filter(t=>!t.ok).length,0);return n?n+' à faire':''})()});
 }
 
 // ---------- tâches ----------
@@ -322,7 +323,7 @@ $('redo').onclick=async()=>{await weather(true);if(!Store.inClaude&&Google.ready
 $('listen').onclick=()=>{if(!window.speechSynthesis){toast('Lecture vocale non disponible ici');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance($('recap').textContent.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,''));u.lang='fr-FR';u.rate=1.05;speechSynthesis.speak(u)};
 
 // ---------- habitudes (cochées automatiquement quand une app le prouve) ----------
-const HAB_ALL=[['sport','Bouger (séance ou 8 000 pas)','sport'],['parole','5 min d\'oral','parolefr'],['italien','10 min d\'italien','italien'],['lecture','Lire 10 pages','biblio'],['ecran','Moins de 1 h 20 d\'écran perso','focus'],['etude','Un bloc d\'étude sans téléphone','blocus'],['bilan','Bilan du soir','bilan']];
+const HAB_ALL=[['reveil','Réveil à heure fixe + 20 min de marche','annee'],['sport','Bouger (séance ou 8 000 pas)','sport'],['parole','5 min d\'oral','parolefr'],['italien','10 min d\'italien','italien'],['lecture','Lire 10 pages','biblio'],['ecran','Moins de 1 h 20 d\'écran perso','focus'],['etude','Un bloc d\'étude sans téléphone','blocus'],['bilan','Bilan du soir','bilan']];
 const HAB_VAC=[['sport','Bouger un peu (marche, nage, vélo)','sport'],['journal','Une photo et 3 lignes de journal','journal'],['lecture','Lire 10 pages','biblio']];
 let HAB_DEF=HAB_ALL;
 let H={},PI={},pf='tout',AUTO={};

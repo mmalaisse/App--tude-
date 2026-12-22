@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="dossiers">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mes dossiers</title>
+<meta name="theme-color" content="#0e7490">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f7,#0f1314);--card:light-dark(#fff,#181e20);--line:light-dark(#e1e6e8,#2a3336);--ink:light-dark(#152024,#e8eff1);--mute:light-dark(#607177,#97a8ae);--acc:#0e7490;--soft:light-dark(#e6f4f7,#14313a);--ok:#15803d;--warn:#b45309}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:22px 16px calc(90px + env(safe-area-inset-bottom))}
+h1{font:800 clamp(30px,6vw,42px)/1.05 Inter;letter-spacing:-.03em;margin:0}
+h2{font:700 19px Inter;margin:0}
+.sub{color:var(--mute);margin:6px 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}.kpi small{color:var(--mute);font-size:13px}.kpi b{display:block;font-size:24px;letter-spacing:-.02em}
+.next{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:18px}
+.next h2{font-size:15px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.nx{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.nx:first-of-type{border-top:0}
+.nx i{font-style:normal;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--c,var(--soft));color:#fff;flex:none;font-size:15px}
+.nx span{flex:1}.nx small{color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.dos{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0;overflow:hidden;display:flex;flex-direction:column}
+.dos>button{all:unset;cursor:pointer;display:flex;gap:12px;align-items:center;padding:14px 16px}
+.dos>button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.dos .ic{width:44px;height:44px;border-radius:13px;background:var(--c);display:grid;place-items:center;font-size:22px;flex:none}
+.dos h3{margin:0;font:700 17px Inter}.dos p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin:0 16px 14px}.bar i{display:block;height:100%;background:var(--c)}
+.pill{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;background:var(--soft);color:var(--acc);white-space:nowrap}
+.pill.done{background:#dcfce7;color:var(--ok)}.pill.wait{background:#fef3c7;color:var(--warn)}
+dialog{border:0;border-radius:22px;padding:0;width:min(720px,100vw - 20px);max-height:92vh;background:var(--card);color:var(--ink);box-shadow:0 30px 80px #0006}
+dialog::backdrop{background:#0008}
+.dh{position:sticky;top:0;background:var(--card);padding:16px 18px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;z-index:2}
+.dh h2{flex:1;font-size:20px}
+.db{padding:16px 18px 22px;display:grid;gap:18px}
+.sec h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.task{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.task input{width:22px;height:22px;accent-color:var(--acc);flex:none;margin-top:1px}
+.task span{flex:1}.task.ok span{text-decoration:line-through;color:var(--mute)}.task small{color:var(--warn);font-weight:600;white-space:nowrap}
+.x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:18px;min-width:32px;min-height:32px}
+.ct{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}.ct b{font-weight:600}.ct span{color:var(--mute);text-align:right;overflow-wrap:anywhere}
+.tpl{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px;white-space:pre-wrap}
+.tpl header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;margin-bottom:4px;white-space:normal}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:10px 16px;font:600 15px Inter;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn.sm{min-height:34px;padding:5px 11px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=text],input[type=date],input:not([type]),select,textarea{font:16px Inter;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{resize:vertical}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.out{background:var(--soft);border-radius:12px;padding:12px;white-space:pre-wrap;font-size:15px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:18px;padding:22px;text-align:center;color:var(--mute)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.seg button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 13px;font:600 14px Inter;cursor:pointer;min-height:38px}.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+@media(max-width:560px){.kpis{gap:8px}.kpi{padding:10px}.kpi b{font-size:20px}.grid{grid-template-columns:minmax(0,1fr)}dialog{width:100vw;max-height:100vh;height:100%;border-radius:0}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Mes dossiers</h1>
+  <p class="sub">Tout ce qui est en cours, au même endroit : une liste de choses à faire, les contacts et les textes prêts.</p>
+  <div class="kpis"><div class="kpi"><small>Dossiers</small><b id="kO">0</b></div><div class="kpi"><small>À faire</small><b id="kT">0</b></div><div class="kpi"><small>À récupérer</small><b id="kM">0 €</b></div></div>
+  <section class="next" id="next" hidden><h2>À faire en premier</h2><div id="nxl"></div></section>
+  <div class="seg" id="seg"><button aria-pressed="true" data-f="ouverts">En cours</button><button aria-pressed="false" data-f="tous">Tous</button><button aria-pressed="false" data-f="clos">Terminés</button></div>
+  <div class="grid" id="grid"></div>
+  <div class="row" style="margin-top:16px"><button class="btn" id="add">+ Nouveau dossier</button><label class="btn ghost" style="display:inline-flex;align-items:center">Importer mes dossiers<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+</main>
+
+<dialog id="dlg"><div class="dh"><span class="ic" id="dIc" style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px"></span><h2 id="dT"></h2><button class="x" id="close" aria-label="Fermer">✕</button></div>
+<div class="db" id="dB"></div></dialog>
+
+<script src="../commun/store.js"></script>
+<script src="../commun/google.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ds=new Date().toLocaleDateString('sv-SE');
+const num=v=>parseFloat(String(v||0).replace(',','.'))||0;
+const eur=v=>v.toLocaleString('fr-BE',{maximumFractionDigits:2})+' €';
+const COUL=['#0e7490','#b91c1c','#4338ca','#15803d','#b45309','#7c3aed','#be185d','#334155'];
+let D={},filtre='ouverts',cur=null;
+const restant=d=>(d.taches||[]).filter(t=>!t.ok).length;
+const clos=d=>d.statut==='termine';
+function fmtD(d){return d?new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):''}
+
+function render(){
+  const all=Object.entries(D);
+  const ouverts=all.filter(([,d])=>!clos(d));
+  $('kO').textContent=ouverts.length;
+  $('kT').textContent=ouverts.reduce((a,[,d])=>a+restant(d),0);
+  $('kM').textContent=eur(ouverts.reduce((a,[,d])=>a+num(d.attente),0));
+  // à faire en premier : tâches datées puis prioritaires
+  const nx=[];ouverts.forEach(([id,d])=>(d.taches||[]).forEach((t,i)=>{if(!t.ok)nx.push({id,i,d,t})}));
+  nx.sort((a,b)=>(b.t.prio?1:0)-(a.t.prio?1:0)||(a.t.date||'9').localeCompare(b.t.date||'9'));
+  $('next').hidden=!nx.length;
+  $('nxl').innerHTML=nx.slice(0,4).map(({id,i,d,t})=>`<div class="nx"><i style="--c:${d.couleur||COUL[0]}">${esc(d.emoji||'📁')}</i><span>${esc(t.t)}<br><small>${esc(d.titre)}${t.date?' · '+fmtD(t.date):''}</small></span><button class="btn sm ghost" data-done="${id}|${i}">Fait</button></div>`).join('');
+  const l=all.filter(([,d])=>filtre==='tous'||(filtre==='clos'?clos(d):!clos(d))).sort((a,b)=>(a[1].ordre||99)-(b[1].ordre||99));
+  $('grid').innerHTML=l.map(([id,d])=>{const n=(d.taches||[]).length,ok=n-restant(d);const p=clos(d)?'<span class="pill done">Terminé</span>':d.statut==='attente'?'<span class="pill wait">En attente</span>':`<span class="pill">${restant(d)} à faire</span>`;
+    return `<article class="dos" style="--c:${d.couleur||COUL[0]}"><button data-open="${id}"><span class="ic">${esc(d.emoji||'📁')}</span><span style="flex:1"><h3>${esc(d.titre)}</h3><p>${esc(d.resume||'')}</p></span>${p}</button>${n?`<div class="bar"><i style="width:${ok/n*100}%"></i></div>`:''}</article>`}).join('')
+    ||`<div class="empty">${filtre==='clos'?'Aucun dossier terminé pour l\'instant.':'Aucun dossier. Crée-en un, ou importe le fichier « ma-vie-dossiers.json » depuis ton Drive.'}</div>`;
+}
+
+function openD(id){cur=id;const d=D[id];$('dIc').textContent=d.emoji||'📁';$('dIc').style.background=d.couleur||COUL[0];$('dT').textContent=d.titre;
+  const T=(d.taches||[]).map((t,i)=>`<div class="task${t.ok?' ok':''}"><input type="checkbox" data-t="${i}" ${t.ok?'checked':''} aria-label="${esc(t.t)}"><span>${t.prio?'⭐ ':''}${esc(t.t)}</span>${t.date?`<small>${fmtD(t.date)}</small>`:''}<button class="x" data-dt="${i}" aria-label="Retirer">×</button></div>`).join('');
+  const C=(d.contacts||[]).map((c,i)=>`<div class="ct"><b>${esc(c.n)}</b><span>${esc(c.v)} <button class="x" data-dc="${i}" aria-label="Retirer">×</button></span></div>`).join('');
+  const P=(d.textes||[]).map((x,i)=>`<div class="tpl"><header><span>${esc(x.n)}</span><span class="row"><button class="btn sm ghost" data-cp="${i}">Copier</button><button class="x" data-dx="${i}" aria-label="Retirer">×</button></span></header>${esc(x.v)}</div>`).join('');
+  $('dB').innerHTML=`
+  <div class="sec"><div class="row"><select id="st" aria-label="Statut" style="width:auto"><option value="cours">En cours</option><option value="attente">En attente d'une réponse</option><option value="termine">Terminé</option></select>
+    <label style="display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)">Argent en attente <input id="at" inputmode="decimal" value="${d.attente||''}" placeholder="0" style="width:110px"> €</label></div>
+    <textarea id="rs" rows="2" placeholder="En une phrase : où ça en est" style="margin-top:8px">${esc(d.resume||'')}</textarea></div>
+  <div class="sec"><h4>À faire (${restant(d)})</h4>${T||'<p class="sub" style="margin:0">Rien pour l\'instant.</p>'}
+    <form class="row" id="fT" style="margin-top:8px"><input name="t" placeholder="Nouvelle chose à faire" aria-label="Nouvelle tâche" style="flex:3"><input name="d" type="date" aria-label="Pour quand" style="flex:1;min-width:130px"><button class="btn sm">Ajouter</button></form></div>
+  <div class="sec"><h4>Prochaine étape</h4><div class="row"><button class="btn ghost sm" id="ia">✨ Que faire maintenant ?</button><button class="btn ghost sm" id="iam">✉️ Rédiger un message</button></div><div id="iaO"></div></div>
+  <div class="sec"><h4>Contacts et numéros</h4>${C||'<p class="sub" style="margin:0">Aucun.</p>'}
+    <form class="row" id="fC" style="margin-top:8px"><input name="n" placeholder="Qui / quoi" aria-label="Nom" style="flex:1"><input name="v" placeholder="E-mail, téléphone, numéro de dossier" aria-label="Valeur" style="flex:2"><button class="btn sm ghost">+</button></form></div>
+  <div class="sec"><h4>Textes prêts</h4>${P||'<p class="sub" style="margin:0">Aucun.</p>'}
+    <details><summary style="cursor:pointer;color:var(--acc);font-weight:600">Ajouter un texte</summary><form id="fX" style="display:grid;gap:8px;margin-top:8px"><input name="n" placeholder="Titre (ex. Réponse babysitting)"><textarea name="v" rows="4" placeholder="Le texte"></textarea><button class="btn sm" style="justify-self:start">Ajouter</button></form></details></div>
+  <div class="sec"><h4>Notes</h4><textarea id="nt" rows="5" placeholder="Tout le reste">${esc(d.notes||'')}</textarea></div>
+  <div class="row"><button class="btn ghost sm" id="del" style="color:#b91c1c">Supprimer ce dossier</button></div>`;
+  $('st').value=d.statut||'cours';
+  if(!$('dlg').open)$('dlg').showModal();
+}
+async function save(){if(!cur)return;D[cur].maj=Date.now();await Store.put('dossiers',cur,D[cur]);render()}
+$('dB').addEventListener('change',async e=>{const d=D[cur],t=e.target;
+  if(t.dataset.t!=null){d.taches[+t.dataset.t].ok=t.checked;await save();openD(cur);return}
+  if(t.id==='st'){d.statut=t.value;await save()}
+  if(t.id==='at'){d.attente=num(t.value);await save()}
+  if(t.id==='rs'){d.resume=t.value.trim();await save()}
+  if(t.id==='nt'){d.notes=t.value;await save()}});
+$('dB').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,d=D[cur];
+  if(f.id==='fT'){const t=f.t.value.trim();if(!t)return;d.taches=[...(d.taches||[]),{t,date:f.d.value||'',ok:false}]}
+  if(f.id==='fC'){if(!f.n.value.trim())return;d.contacts=[...(d.contacts||[]),{n:f.n.value.trim(),v:f.v.value.trim()}]}
+  if(f.id==='fX'){if(!f.v.value.trim())return;d.textes=[...(d.textes||[]),{n:f.n.value.trim()||'Texte',v:f.v.value.trim()}]}
+  await save();openD(cur)});
+$('dB').addEventListener('click',async e=>{const d=D[cur],b=e.target.closest('button');if(!b)return;
+  for(const [k,f] of [['dt','taches'],['dc','contacts'],['dx','textes']])if(b.dataset[k]!=null){d[f].splice(+b.dataset[k],1);await save();openD(cur);return}
+  if(b.dataset.cp!=null){await navigator.clipboard.writeText(d.textes[+b.dataset.cp].v).catch(()=>{});b.textContent='Copié ✓';return}
+  if(b.id==='del'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer la suppression ?';return}delete D[cur];await Store.del('dossiers',cur);$('dlg').close();cur=null;render();return}
+  if(b.id==='ia'||b.id==='iam'){if(!iaDispo()){$('iaO').innerHTML='<p class="sub">Ajoute ta clé Gemini gratuite dans Ma vie → Réglages.</p>';return}
+    b.disabled=true;$('iaO').innerHTML='<p class="sub">Je réfléchis…</p>';
+    const ctx=`Dossier « ${d.titre} ». Où ça en est : ${d.resume||'—'}. À faire : ${(d.taches||[]).filter(t=>!t.ok).map(t=>t.t).join(' ; ')||'rien'}. Déjà fait : ${(d.taches||[]).filter(t=>t.ok).map(t=>t.t).join(' ; ')||'rien'}. Notes : ${(d.notes||'').slice(0,1500)}`;
+    const p=b.id==='ia'
+      ?`Tu aides Matteo, étudiant belge de 20 ans en Erasmus à Milan. ${ctx}\nDis-lui en français, de façon directe et courte, sans markdown : la seule chose à faire aujourd'hui (une étape exécutable), pourquoi, et la suivante. 5 lignes maximum. N'invente aucun fait.`
+      :`Tu aides Matteo, étudiant belge de 20 ans en Erasmus à Milan. ${ctx}\nRédige le message le plus utile à envoyer maintenant pour faire avancer ce dossier. Style : simple, naturel, poli, court, phrases fluides. Langue : celle du destinataire (italien simple en précisant qu'il débute en italien, anglais ou français). Signature « Matteo ». N'invente aucun fait, laisse [à compléter] s'il manque une info. Donne seulement le message, sans markdown.`;
+    const r=await askIA(p,{maxTokens:900});b.disabled=false;
+    $('iaO').innerHTML=`<div class="out">${esc(r||iaErreur)}</div>${r&&b.id==='iam'?'<div class="row" style="margin-top:6px"><button class="btn sm ghost" id="cpo">Copier</button><button class="btn sm ghost" id="kpo">Garder dans les textes prêts</button></div>':''}`;
+    if(r&&b.id==='iam'){$('cpo').onclick=()=>navigator.clipboard.writeText(r);$('kpo').onclick=async()=>{d.textes=[...(d.textes||[]),{n:'Brouillon du '+fmtD(ds),v:r}];await save();openD(cur)}}}});
+$('close').onclick=()=>$('dlg').close();
+$('dlg').addEventListener('close',()=>{cur=null});
+$('grid').onclick=e=>{const b=e.target.closest('[data-open]');if(b)openD(b.dataset.open)};
+$('nxl').onclick=async e=>{const b=e.target.closest('[data-done]');if(!b)return;const [id,i]=b.dataset.done.split('|');D[id].taches[+i].ok=true;cur=id;await save();cur=null};
+$('seg').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filtre=b.dataset.f;$('seg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()};
+$('add').onclick=async()=>{const id=Store.id();const n=Object.keys(D).length;D[id]={titre:'Nouveau dossier',emoji:'📁',couleur:COUL[n%COUL.length],statut:'cours',taches:[],contacts:[],textes:[],ordre:50};await Store.put('dossiers',id,D[id]);render();openD(id);
+  setTimeout(()=>{const h=$('dT');h.contentEditable=true;h.focus();document.execCommand&&document.execCommand('selectAll');h.onblur=async()=>{h.contentEditable=false;if(cur){D[cur].titre=h.textContent.trim()||'Dossier';await save()}}},50)};
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const n=await Google.importer(f);await load();alert(n+' collection(s) importée(s).')}catch(err){alert('Fichier illisible.')}e.target.value=''};
+async function load(){D=await Store.list('dossiers');render()}
+(async()=>{await load();Store.onLive&&Store.onLive(load);if(location.hash.length>1&&D[location.hash.slice(1)])openD(location.hash.slice(1))})();
+</script>
+</body>
+</html>

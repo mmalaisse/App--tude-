@@ -17,7 +17,7 @@ The repository is public. Never commit mails, agenda entries, second-brain notes
 | Mon année 2027 | `vie/annee-2027` | 3e6e38c1-3394-48f3-a29e-59dfdbf14b0e |
 | Athlete OS (beta) | `vie/sport` | 4395f918-e0db-402b-982f-9a51f1d3af98 |
 | Bilan jour & semaine | `vie/bilan` | 5f53b2fb-a355-4248-a35d-734930669713 |
-| Kit de marque | `vie/marque` | 24e17e91-c58e-4c47-a5c1-992655869772 |
+| Kit de marque (retiré du hub) | `vie/marque` | 24e17e91-c58e-4c47-a5c1-992655869772 |
 | Bibliothèque | `vie/bibliotheque` | 67a473b5-46ca-46a4-a336-c80d4ed054f9 |
 | Parole (oral FR) | `vie/parole-fr` + `vie/commun/parole.*` | a655fe9d-7a25-488a-a2a3-370129c6f2ab |
 | Speak English | `vie/parole-en` + `vie/commun/parole.*` | a30603cd-fd84-41ae-8a1e-bcec1acc7b5e |
@@ -30,7 +30,8 @@ The apps run as a PWA on GitHub Pages (`/vie/hub/` is the entry). Data lives in 
 - `vie/commun/google.js`: Google sign-in (user's own OAuth client ID), Calendar, Gmail, Drive appData sync (`ma-vie.json`), export/import JSON.
 - `vie/hub/moteur.js`: the in-app daily engine (weather via Open-Meteo, stats, habits, syntheses, pistes, recap).
 - Keys (Gemini, OAuth client ID) are typed by the user in Ma vie → Réglages, stay in localStorage, and are stripped from the sync. Never commit them.
-- Pages load shared files from `../commun/`. Apps without a slug (italien, repas, focus, voyages, journal, style) exist only in the PWA.
+- Pages load shared files from `../commun/`. Apps without a slug (italien, repas, focus, voyages, journal, style, dossiers) exist only in the PWA.
+- `vie/dossiers`: open files (démarches, bank claim, jobs, associations, LinkedIn, lead gen, courses). Its content is personal: it comes only from the private import file `ma-vie-dossiers.json` on the user's Drive, never from this repository.
 
 ### Republishing a Claude artifact
 Artifacts are flat: copy the app's `index.html` and the `vie/commun/` files it loads into a temp folder, rewrite `../commun/x` to `x` (sed), then `publish_files` all of them at the root. Keep the capabilities already declared (db, sample, mcp, assets, speech).

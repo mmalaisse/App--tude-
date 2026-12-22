@@ -89,7 +89,7 @@ const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite
 const CHAL=['Joue 20 min de guitare','Une partie d\'échecs sur un vrai plateau','Sors courir 30 min sans musique','Cuisine une nouvelle recette','Prends 10 photos à l\'argentique (ou sans écran)','Mixe 30 min (DJ)','Lis 20 pages','Appelle un ami au lieu de lui écrire','Balade à pied dans un quartier de Milan que tu ne connais pas','Range ton bureau et ton setup','Écris une page dans ton journal','Va au marché acheter des fruits','Dessine ou fais un plan sur papier','Médite 10 min'];
 let S={},E={},U={},dur=25,end=null,tick=null,wake=null,label='';
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
-$('presets').innerHTML=[25,50,90].map(m=>`<button class="chip" data-m="${m}" aria-pressed="${m===dur}">${m} min</button>`).join('');
+$('presets').innerHTML=[25,50,90].map(m=>`<button class="chip" data-m="${m}" aria-pressed="${m===dur}">${m} min${m===50?' + 10 de pause':''}</button>`).join('');
 $('presets').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||end)return;dur=+b.dataset.m;[...$('presets').children].forEach(c=>c.setAttribute('aria-pressed',c===b));$('timer').textContent=fmt(dur*60)};
 async function start(){label=$('label').value.trim();end=Date.now()+dur*60e3;localStorage.setItem('vie:focus:encours',JSON.stringify({end,dur,label}));
   $('start').hidden=true;$('stop').hidden=false;$('full').hidden=false;$('fLabel').textContent=label||'Concentration';
@@ -115,7 +115,7 @@ function render(){const g=goal();$('goalTxt').textContent=Math.floor(g/60)+' h '
   const days=[];for(let i=13;i>=0;i--)days.push(addDays(ds,-i));const vals=days.map(d=>E[d]?.minutes);const mx=Math.max(g*1.5,...vals.filter(Boolean));
   $('bars').innerHTML=`<span class="goal" style="bottom:${g/mx*100}%" title="objectif"></span>`+days.map((d,i)=>`<div title="${d}: ${vals[i]??'—'} min"><i class="${vals[i]>g?'over':''}" style="height:${vals[i]?vals[i]/mx*100+'%':'0;min-height:0'}"></i><small>${new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'narrow'})}</small></div>`).join('');
   const v7=vals.slice(-7).filter(Boolean);$('avg').innerHTML=v7.length?Math.round(v7.reduce((a,b)=>a+b,0)/v7.length)+' min<small> en moyenne sur 7 jours</small>':'—<small> pas encore de donnée</small>';
-  const tod=Object.values(S).filter(s=>s.date===ds);const tm=tod.reduce((a,s)=>a+s.minutes,0);$('today').textContent=tod.length?`Aujourd'hui : ${tod.length} bloc(s), ${tm} min de concentration.`:'Aucun bloc aujourd\'hui. Commence par 25 min.';
+  const tod=Object.values(S).filter(s=>s.date===ds);const tm=tod.reduce((a,s)=>a+s.minutes,0);$('today').textContent=tod.length?`Aujourd'hui : ${tod.length} bloc(s), ${tm} min de concentration.`:'Aucun bloc aujourd\'hui. Le bon rythme : 50 min intenses, téléphone en mode avion, puis 10 min de vraie pause. 4 à 5 blocs par jour maximum.';
   $('urgeTxt').textContent=U[ds]?.n?`${U[ds].n} envie(s) notée(s) aujourd'hui, et tu as résisté.`:'';
   const l=Object.values(S).sort((a,b)=>b.t-a.t).slice(0,10);$('log').innerHTML=l.map(s=>`<div class="l"><span>${esc(s.label||'Bloc')} <small style="color:var(--mute)">${new Date(s.t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</small></span><b>${s.minutes} min${s.complet?' ✓':''}</b></div>`).join('')||'<p class="sub">Tes blocs apparaîtront ici.</p>'}
 (async()=>{const load=async()=>{[S,E,U]=await Promise.all([Store.list('sessions'),Store.list('ecran'),Store.list('envies')]);render()};await load();newChal();

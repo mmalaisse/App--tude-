@@ -16,7 +16,7 @@
     paroleen: 'https://claude.ai/artifact/M8b8ikzj3v44QbmQeS5dho', budget: 'https://claude.ai/artifact/BTWW2wgVwT2k76cF2V54uG', entretiens: 'https://claude.ai/artifact/GUzbFk5ZiFB2opZN94Dtaj',
     marque: 'https://claude.ai/artifact/5Z9LfcnuHgNicHHRoHfBV3'
   };
-  const DIR = { annee: 'annee-2027', sport: 'sport', cerveau: 'cerveau', bilan: 'bilan', biblio: 'bibliotheque', parolefr: 'parole-fr', paroleen: 'parole-en', budget: 'budget', entretiens: 'entretiens', marque: 'marque', italien: 'italien', repas: 'repas', voyages: 'voyages', focus: 'focus', journal: 'journal', style: 'style' };
+  const DIR = { annee: 'annee-2027', sport: 'sport', cerveau: 'cerveau', bilan: 'bilan', biblio: 'bibliotheque', parolefr: 'parole-fr', paroleen: 'parole-en', budget: 'budget', entretiens: 'entretiens', marque: 'marque', italien: 'italien', repas: 'repas', voyages: 'voyages', focus: 'focus', journal: 'journal', style: 'style', dossiers: 'dossiers' };
   const link = k => (Store.inClaude && ART[k]) ? ART[k] : '../' + DIR[k] + '/';
   const BLOCUS = 'https://mmalaisse.github.io/App--tude-/';
 

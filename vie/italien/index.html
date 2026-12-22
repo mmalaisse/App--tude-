@@ -69,6 +69,7 @@ input,select,textarea{font:16px Inter;color:var(--ink);background:var(--bg);bord
     <button role="tab" data-v="mots" aria-selected="false">Mes mots</button>
   </div>
 
+  <section class="card" id="mission" style="margin-bottom:14px"></section>
   <section id="v-rev">
     <div class="card">
       <div class="chips" id="themes"></div>
@@ -183,6 +184,9 @@ function renderStats(){const all=Object.values(C);const learned=all.filter(c=>c.
   $('stats').innerHTML=[['À réviser',due],['Série',streak()+' j'],['Mots maîtrisés',learned],['Aujourd\'hui',(SS[ds]?.n||0)+' cartes']].map(([a,b])=>`<div class="stat"><small>${a}</small><b>${b}</b></div>`).join('');
   const th=['Tout',...new Set(all.map(c=>c.theme))];$('themes').innerHTML=th.map(t=>`<button class="chip" data-th="${esc(t)}" aria-pressed="${t===theme}">${esc(t)}</button>`).join('')}
 $('themes').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;theme=b.dataset.th;renderStats();renderCard()};
+const MISSIONS=[['Prononciation, 20 phrases de survie, essere et avere','Commande un caffè al banco, entièrement en italien.'],['Nombres, heure, se déplacer, andare','Demande un prix, puis ton chemin.'],['Verbes en -are, nourriture, commander au restaurant','Fais un repas entier en italien.'],['Passé composé, participes irréguliers','Demande à quelqu\'un : « Cosa hai fatto nel weekend ? »'],['Futur, modaux, vie étudiante et administration','Propose quelque chose avec « Ti va di… ? »'],['Pronoms, fusions de l\'oral, italien parlé','Dis « Come ? » au lieu de hocher la tête.']];
+function renderMission(){const i=Math.floor(new Date(ds).getTime()/864e5)%MISSIONS.length,[c,m]=MISSIONS[i];
+  $('mission').innerHTML=`<small style="color:var(--mute)">Mission du jour · séance ${i+1} sur 6</small><div style="font-size:19px;font-weight:600;margin:4px 0">${esc(m)}</div><p style="margin:0;color:var(--mute);font-size:14px">Révise : ${esc(c)}. Tes points faibles : les terminaisons en -are, l'heure, potere / dovere. Écoute aussi 3 min de vidéo en italien, sans sous-titres français.</p>`}
 function renderDay(){const l=BASE.filter(b=>b[3]);const b=l[Math.floor(new Date(ds).getTime()/864e5)%l.length];$('day').innerHTML=`<small>Phrase du jour · ${esc(b[0])}</small><div class="it">${esc(b[3])}</div><small>${esc(b[1])} = ${esc(b[2])}</small><br><button class="btn ghost sm" id="dSay" style="color:#fff;border-color:#fff8;margin-top:8px">🔊 Écouter</button>`;$('dSay').onclick=()=>speak(b[3])}
 
 // ---- onglets ----
@@ -224,7 +228,7 @@ $('gen').onclick=async()=>{const th=$('genT').value.trim();if(!th)return;if(!iaD
   for(const x of j.slice(0,15)){const id=Store.id();C[id]={it:String(x.it),fr:String(x.fr),ex:String(x.ex||''),theme:th[0].toUpperCase()+th.slice(1),due:null,int:0,ease:2.5,reps:0,t:Date.now()};await Store.put('cartes',id,C[id])}
   $('genSt').textContent=j.length+' mots ajoutés dans le thème « '+th+' ».';renderList();renderStats()};
 
-(async()=>{await seed();SS=await Store.list('sessions');renderStats();renderDay();renderCard();
+(async()=>{await seed();SS=await Store.list('sessions');renderStats();renderDay();renderMission();renderCard();
   Store.onLive(async()=>{C=await Store.list('cartes');SS=await Store.list('sessions');renderStats();renderCard()})})();
 </script>
 </body>
