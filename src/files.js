@@ -51,17 +51,47 @@ export async function pptxText(buf) {
     return `--- Slide ${num(n)} ---\n${xmlText(strFromU8(z[n]))}${notes ? "\n[Notes de l'orateur] " + xmlText(strFromU8(notes)).replace(/^\d+$/m, "") : ""}`;
   }).join("\n\n");
 }
+// PDF → texte (pdf.js), pour l'aperçu des fichiers et quand un PDF est trop lourd pour être envoyé tel quel
+let pdfjsP;
+export function pdfjs() {
+  return (pdfjsP ||= import(/* @vite-ignore */ vendor("pdf.min.mjs")).then((m) => { m.GlobalWorkerOptions.workerSrc = vendor("pdf.worker.min.mjs"); return m; }));
+}
+export async function pdfText(buf, maxPages = 400) {
+  const lib = await pdfjs();
+  const doc = await lib.getDocument({ data: new Uint8Array(buf).slice(0) }).promise;
+  const out = [];
+  for (let i = 1; i <= Math.min(doc.numPages, maxPages); i++) {
+    const tc = await (await doc.getPage(i)).getTextContent();
+    out.push(`--- Page ${i} ---\n` + tc.items.map((it) => it.str + (it.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+/g, " ").trim());
+  }
+  return out.join("\n\n");
+}
+export async function pdfTextFromBase64(b64s) {
+  const bin = atob(b64s), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return pdfText(u.buffer);
+}
 export async function docxText(buf) {
   await loadScript("mammoth.browser.min.js");
   return (await window.mammoth.extractRawText({ arrayBuffer: buf })).value;
 }
 
+// Texte d'un fichier (pour l'aperçu envoyé à l'IA)
+export async function fileText(file) {
+  const e = ext(file.name), buf = await file.arrayBuffer();
+  if (e === "pdf") return pdfText(buf);
+  if (e === "docx") return docxText(buf);
+  if (e === "pptx") return pptxText(buf);
+  if (e === "xlsx") return xlsxText(buf);
+  return new TextDecoder().decode(buf);
+}
 // Transforme un fichier en source (sans l'enregistrer)
-export async function toSource(file, courseId, name) {
+export async function toSource(file, courseId, name, known = {}) {
   if (file.size > MAX) throw new Error(`${file.name} : trop lourd (max 30 Mo)`);
   const e = ext(file.name), buf = await file.arrayBuffer();
   const s = { id: S.uid(), courseId, name: name || file.name.replace(/\.[^.]+$/, ""), size: file.size, addedAt: Date.now(), enabled: true };
-  if (e === "pdf" || file.type === "application/pdf") return { ...s, kind: "pdf", base64: b64(buf) };
+  if (e === "pdf" || file.type === "application/pdf") return { ...s, kind: "pdf", base64: b64(buf), text: known.text ?? (await pdfText(buf).catch(() => "")) };
+  if (known.text != null) return { ...s, kind: "text", text: known.text };
   if (e === "docx") return { ...s, kind: "text", text: await docxText(buf) };
   if (e === "pptx") return { ...s, kind: "text", text: await pptxText(buf) };
   if (e === "xlsx") return { ...s, kind: "text", text: await xlsxText(buf) };

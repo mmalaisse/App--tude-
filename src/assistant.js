@@ -8,7 +8,7 @@ import * as SV from "./suivi.js";
 
 let api; // { go, route, activeSources }
 const st = () => S.get();
-const key = () => st().settings.apiKey;
+const key = () => S.aiKey();
 const $ = (s, r = document) => r.querySelector(s);
 
 const SYSTEM = `Tu es l'assistant personnel d'un étudiant universitaire belge pendant son blocus (session d'examens de janvier).
@@ -246,7 +246,7 @@ let busy = false;
 
 async function send(text) {
   if (busy || !text.trim()) return;
-  if (!key()) { toast("Ajoute ta clé API Claude dans Réglages pour utiliser l'assistant.", "err"); return; }
+  if (!key()) { toast("Ajoute ta clé IA gratuite (Gemini) dans Réglages pour utiliser l'assistant.", "err"); return; }
   busy = true;
   const c = conv();
   const snap = await snapshot();

@@ -15,7 +15,7 @@ import * as SU from "./setup.js";
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const st = () => S.get();
-const key = () => st().settings.apiKey;
+const key = () => S.aiKey();
 const main = () => $("#main");
 const TYPE_ICON = { apprendre: "📖", reviser: "🔁", quiz: "❓", flashcards: "🃏", exercices: "✏️", pause: "☕", repas: "🍽️", examen: "🎓", bilan: "✅" };
 
@@ -27,6 +27,7 @@ function route() {
   const [name = "home", ...args] = location.hash.replace(/^#\/?/, "").split("/");
   (routes[name] || viewHome)(...args.map(decodeURIComponent));
   $$(".nav a").forEach((a) => a.classList.toggle("active", location.hash.startsWith(a.getAttribute("href")) || (!location.hash && a.getAttribute("href") === "#/home")));
+  $("#setupbtn")?.classList.toggle("active", location.hash.startsWith("#/setup"));
   main().scrollTop = 0;
 }
 const go = (h) => { if (location.hash === h) route(); else location.hash = h; };
@@ -42,7 +43,7 @@ function render(html) {
 }
 const color = (id) => S.course(id)?.color || "var(--ink-3)";
 const busy = (btn, on, label) => { if (!btn) return; btn.disabled = on; if (on) { btn.dataset.l = btn.innerHTML; btn.innerHTML = `<span class="spin"></span> ${label || "L'IA travaille…"}`; } else btn.innerHTML = btn.dataset.l; };
-function aiGuard() { if (!key()) { toast("Ajoute ta clé API Claude dans Réglages pour utiliser l'IA.", "err"); return false; } return true; }
+function aiGuard() { if (!key()) { toast("Ajoute ta clé IA gratuite (Gemini) dans Réglages pour utiliser l'IA.", "err"); return false; } return true; }
 
 // ===================== Sidebar =====================
 function sidebar() {
@@ -682,7 +683,7 @@ async function viewCourse(id, tab = "sources", itemId) {
     <nav class="tabs">${tabs.map(([t, l]) => `<a href="${t === "notes" ? `#/notes/${id}` : `#/course/${id}/${t}`}" class="${t === tab ? "on" : ""}">${l}</a>`).join("")}</nav>
     <section id="tab"></section>`);
   const box = $("#tab", el);
-  if (!key() && tab !== "chapters") box.insertAdjacentHTML("beforebegin", `<div class="banner soft">Pour discuter avec tes sources et générer quiz/fiches, ajoute ta clé API Claude dans <a href="#/settings">Réglages</a>.</div>`);
+  if (!key() && tab !== "chapters") box.insertAdjacentHTML("beforebegin", `<div class="banner soft">Pour discuter avec tes sources et générer quiz/fiches, ajoute ta clé IA gratuite (Gemini) dans <a href="#/settings">Réglages</a>.</div>`);
   ({ sources: tabSources, chat: tabChat, studio: tabStudio, chapters: tabChapters }[tab] || tabSources)(box, c, sources, itemId);
 }
 
@@ -1006,18 +1007,22 @@ function viewSettings() {
   const el = render(`
     <header class="page-h"><div><p class="eyebrow">Réglages</p><h1>Configuration</h1></div></header>
     <section class="two">
-      <div class="card">
-        <div class="card-h"><h2>Clé API Claude</h2></div>
-        <p class="muted">Nécessaire pour l'IA (discussion avec les sources, quiz, fiches, planning IA). Crée une clé sur <b>console.anthropic.com</b> → API Keys.
-        Elle reste <b>uniquement dans ce navigateur</b> et est envoyée directement à l'API d'Anthropic. N'utilise ce site que sur ton propre appareil.</p>
-        <form id="kf" class="form"><input type="password" name="k" value="${esc(s.apiKey)}" placeholder="sk-ant-…" autocomplete="off">
-          <div class="row"><button class="btn primary">Enregistrer</button><button type="button" class="btn" id="test">Tester</button>${s.apiKey ? `<button type="button" class="btn ghost" id="rmk">Retirer</button>` : ""}</div></form>
-      </div>
-      <div class="card">
-        <div class="card-h"><h2>Clé API Gemini <span class="muted small">(optionnel)</span></h2></div>
-        <p class="muted">Sert uniquement à transcrire l'audio de tes cours dans <a href="#/fiches">Fiches annotées</a>. Crée-la sur <b>aistudio.google.com</b> → Get API key. Elle reste dans ce navigateur.</p>
+      <div class="card keycard">
+        <div class="card-h"><h2>🔑 Clé IA gratuite (Gemini)</h2>${s.geminiKey ? `<span class="pill ok">active</span>` : `<span class="pill warn">à ajouter</span>`}</div>
+        <p class="muted">Toute l'IA du site (assistant, QCM, Quizlet, fiches, planning, personnalisation) fonctionne avec une clé <b>gratuite</b> de Google. Il te faut juste un compte Google (ton Gmail).</p>
+        <ol class="steps small">
+          <li>Va sur <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener"><b>aistudio.google.com/apikey</b></a> et connecte-toi avec ton compte Google.</li>
+          <li>Clique sur <b>« Create API key »</b> (accepte les conditions si on te les demande).</li>
+          <li>Copie la clé (elle commence par <code>AIza</code>) et colle-la ci-dessous, puis <b>Enregistrer</b>.</li>
+        </ol>
         <form id="gf" class="form"><input type="password" name="k" value="${esc(s.geminiKey || "")}" placeholder="AIza…" autocomplete="off">
-          <div class="row"><button class="btn primary">Enregistrer</button>${s.geminiKey ? `<button type="button" class="btn ghost" id="rmg">Retirer</button>` : ""}</div></form>
+          <div class="row"><button class="btn primary">Enregistrer</button><button type="button" class="btn" id="gtest">Tester</button>${s.geminiKey ? `<button type="button" class="btn ghost" id="rmg">Retirer</button>` : ""}</div></form>
+        <p class="muted small">Gratuit, avec des limites par minute et par jour : si tu les atteins, le site attend et réessaie tout seul. La clé reste <b>uniquement dans ce navigateur</b>. Avec la version gratuite, Google peut utiliser ce que tu envoies pour améliorer ses modèles : n'y mets rien de confidentiel.</p>
+        <details class="small mt"><summary>Option avancée : clé Claude (payante)</summary>
+          <p class="muted">Si tu as une clé Claude (console.anthropic.com), elle n'est utilisée que si aucune clé Gemini n'est enregistrée.</p>
+          <form id="kf" class="form"><input type="password" name="k" value="${esc(s.apiKey)}" placeholder="sk-ant-…" autocomplete="off">
+            <div class="row"><button class="btn">Enregistrer</button><button type="button" class="btn" id="test">Tester</button>${s.apiKey ? `<button type="button" class="btn ghost" id="rmk">Retirer</button>` : ""}</div></form>
+        </details>
       </div>
       <div class="card">
         <div class="card-h"><h2>🎓 Mes cours & examens</h2></div>
@@ -1043,12 +1048,18 @@ function viewSettings() {
   $("#bkch")?.addEventListener("click", () => BK.choose().then(route).catch((e) => e.name !== "AbortError" && toast(e.message, "err")));
   $("#bkrc")?.addEventListener("click", () => BK.reconnect().then(route));
   $("#bkoff")?.addEventListener("click", () => BK.forget().then(route));
-  $("#gf").onsubmit = (e) => { e.preventDefault(); S.update((x) => { x.settings.geminiKey = new FormData(e.target).get("k").trim(); }); toast("Clé Gemini enregistrée ✓", "ok"); route(); };
+  $("#gf").onsubmit = (e) => { e.preventDefault(); S.update((x) => { x.settings.geminiKey = new FormData(e.target).get("k").trim(); }); toast(st().settings.geminiKey ? "Clé enregistrée ✓ — l'IA est prête" : "Clé retirée", "ok"); route(); };
   $("#rmg")?.addEventListener("click", () => { S.update((x) => { x.settings.geminiKey = ""; }); route(); });
   $("#rmk")?.addEventListener("click", () => { S.update((x) => { x.settings.apiKey = ""; }); route(); });
   $("#test").onclick = async (e) => {
     const k = $("#kf input").value.trim(); busy(e.target, true, "Test…");
-    try { await AI.testKey(k); toast("La clé fonctionne ✓", "ok"); } catch (err) { toast("Échec : " + err.message, "err"); }
+    try { await AI.testKey(k, "claude"); toast("La clé fonctionne ✓", "ok"); } catch (err) { toast("Échec : " + err.message, "err"); }
+    busy(e.target, false);
+  };
+  $("#gtest").onclick = async (e) => {
+    const k = $("#gf input").value.trim(); if (!k) return toast("Colle d'abord ta clé.", "err");
+    busy(e.target, true, "Test…");
+    try { await AI.testKey(k, "gemini"); toast("La clé Gemini fonctionne ✓", "ok"); } catch (err) { toast("Échec : " + err.message, "err"); }
     busy(e.target, false);
   };
   $("#exp").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([S.exportAll()], { type: "application/json" })); a.download = `blocus-hub-${P.todayISO()}.json`; a.click(); };
@@ -1059,6 +1070,8 @@ function viewSettings() {
 
 // ===================== Démarrage =====================
 S.init().then(() => {
+  AI.setKeys(() => ({ gemini: st().settings.geminiKey || "", claude: st().settings.apiKey || "" }));
+  AI.setNotice((m) => toast(m));
   BK.init().then(() => backupBanner());
   BK.onStatus(backupBanner);
   sidebar();

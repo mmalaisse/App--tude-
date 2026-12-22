@@ -1,36 +1,189 @@
-// Couche IA : toutes les fonctions qui appellent Claude.
+// Couche IA : toutes les fonctions qui appellent l'IA.
+// Deux fournisseurs possibles : Gemini (clé GRATUITE sur aistudio.google.com, utilisée en priorité) ou Claude (clé payante).
 // Chaque appel n'utilise QUE les sources du cours (comme NotebookLM).
 import Anthropic from "@anthropic-ai/sdk";
+import { pdfTextFromBase64 } from "./files.js";
 
 const MODEL = "claude-opus-5-5";
+const GEMINI_MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
+const GEMINI = "https://generativelanguage.googleapis.com/v1beta";
 
-function client(apiKey) {
-  if (!apiKey) throw new Error("Ajoute ta clé API Claude dans Réglages pour utiliser l'IA.");
-  // Clé stockée uniquement dans ce navigateur (localStorage) et envoyée directement à l'API Anthropic.
-  return new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+// Les clés viennent des réglages (branché par main.js)
+let keysFn = () => ({ claude: "", gemini: "" });
+export const setKeys = (f) => { keysFn = f; };
+export const provider = () => { const k = keysFn(); return k.gemini ? "gemini" : k.claude ? "claude" : null; };
+let notice = () => {};
+export const setNotice = (f) => { notice = f; };
+const NOKEY = "Ajoute ta clé IA gratuite (Gemini) dans Réglages pour utiliser l'IA.";
+
+function client() {
+  const k = keysFn().claude;
+  if (!k) throw new Error(NOKEY);
+  // Clé stockée uniquement dans ce navigateur (localStorage) et envoyée directement à l'API d'Anthropic.
+  return new Anthropic({ apiKey: k, dangerouslyAllowBrowser: true });
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- Requête unique, quel que soit le fournisseur. Renvoie un message au format Claude. ----------
+async function request({ system, messages, schema, tools, maxTokens = 32000, effort = "medium", onText }) {
+  const p = provider();
+  if (!p) throw new Error(NOKEY);
+  if (p === "gemini") return gemini({ system, messages, schema, tools, maxTokens, onText });
+  const c = client();
+  const strip = (ms) => ms.map((m) => (Array.isArray(m.content) ? { ...m, content: m.content.map(({ _sig, _text, ...b }) => b) } : m));
+  const stream = c.beta.messages.stream({
+    model: MODEL,
+    max_tokens: maxTokens,
+    output_config: { effort, ...(schema ? { format: { type: "json_schema", schema } } : {}) },
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    ...(tools ? { tools, cache_control: { type: "ephemeral" } } : {}),
+    system,
+    messages: strip(messages),
+  });
+  if (onText) stream.on("text", (d) => onText(d));
+  const msg = await stream.finalMessage();
+  if (msg.stop_reason === "refusal") throw new Error("L'IA a refusé cette demande." + (msg.stop_details?.explanation ? " " + msg.stop_details.explanation : ""));
+  if (msg.stop_reason === "max_tokens" && !tools) throw new Error("Réponse trop longue, coupée. Réessaie avec moins de sources actives.");
+  return msg;
+}
+
+// ---------- Gemini (API REST, depuis le navigateur) ----------
+const INLINE_MAX = 14 * 1024 * 1024; // au-delà, les PDF sont envoyés en texte (limite de la requête Gemini)
+const pdfTextCache = new Map();
+async function pdfAsText(b) {
+  const k = b.source.data.length + ":" + b.source.data.slice(0, 64) + b.source.data.slice(-64);
+  if (!pdfTextCache.has(k)) pdfTextCache.set(k, pdfTextFromBase64(b.source.data).catch(() => "(PDF illisible)"));
+  return pdfTextCache.get(k);
+}
+async function toContents(messages) {
+  const names = {};
+  let inline = 0;
+  const contents = [];
+  for (const m of messages) {
+    const parts = [];
+    const arr = typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content;
+    for (const b of arr) {
+      if (b.type === "text") { if (b.text) parts.push({ text: b.text, ...(b._sig ? { thoughtSignature: b._sig } : {}) }); }
+      else if (b.type === "document" && b.source?.type === "base64") {
+        const size = b.source.data.length * 0.75;
+        if (inline + size <= INLINE_MAX) { inline += size; parts.push({ text: `=== Document : ${b.title || "PDF"} ===` }, { inlineData: { mimeType: b.source.media_type, data: b.source.data } }); }
+        else parts.push({ text: `=== Document : ${b.title || "PDF"} (texte extrait) ===\n${b._text || (await pdfAsText(b))}` });
+      } else if (b.type === "document") parts.push({ text: `=== Document : ${b.title || "texte"} ===\n${b.source?.data || ""}` });
+      else if (b.type === "image") {
+        const size = b.source.data.length * 0.75;
+        if (inline + size <= INLINE_MAX) { inline += size; parts.push({ inlineData: { mimeType: b.source.media_type, data: b.source.data } }); }
+      } else if (b.type === "tool_use") { names[b.id] = b.name; parts.push({ functionCall: { name: b.name, args: b.input || {} }, ...(b._sig ? { thoughtSignature: b._sig } : {}) }); }
+      else if (b.type === "tool_result") {
+        const out = typeof b.content === "string" ? b.content : JSON.stringify(b.content);
+        parts.push({ functionResponse: { name: names[b.tool_use_id] || "outil", response: b.is_error ? { error: out } : { result: out } } });
+      }
+    }
+    if (parts.length) contents.push({ role: m.role === "assistant" ? "model" : "user", parts });
+  }
+  return contents;
+}
+let modelIdx = 0;
+async function gemini({ system, messages, schema, tools, maxTokens, onText }) {
+  const key = keysFn().gemini;
+  const contents = await toContents(messages);
+  const sys = Array.isArray(system) ? system.map((s) => s.text || "").join("\n") : system || "";
+  let useSchema = !!schema;
+  let tries429 = 0;
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const model = GEMINI_MODELS[modelIdx % GEMINI_MODELS.length];
+    const body = {
+      contents,
+      ...(sys || (schema && !useSchema) ? { systemInstruction: { parts: [{ text: sys + (schema && !useSchema ? `\n\nRéponds UNIQUEMENT avec un objet JSON valide (sans texte autour) qui respecte ce schéma JSON :\n${JSON.stringify(schema)}` : "") }] } } : {}),
+      generationConfig: { maxOutputTokens: Math.min(maxTokens, 65536), ...(schema ? { responseMimeType: "application/json", ...(useSchema ? { responseJsonSchema: schema } : {}) } : {}) },
+      ...(tools ? { tools: [{ functionDeclarations: tools.map((t) => ({ name: t.name, description: t.description, parametersJsonSchema: t.input_schema })) }] } : {}),
+    };
+    let r;
+    try {
+      r = await fetch(`${GEMINI}/models/${model}:streamGenerateContent?alt=sse`, { method: "POST", headers: { "x-goog-api-key": key, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    } catch (e) { if (attempt < 2) { await sleep(2000); continue; } throw new Error("Impossible de joindre Gemini (connexion internet ?)"); }
+    if (!r.ok) {
+      const raw = await r.text();
+      let err = {}; try { err = JSON.parse(raw).error || {}; } catch {}
+      const msg = err.message || raw.slice(0, 200);
+      if (r.status === 400 && /api key/i.test(msg)) throw new Error("Clé Gemini invalide : vérifie-la dans Réglages (aistudio.google.com → Get API key).");
+      if (r.status === 400 && useSchema && /schema|responseJsonSchema|response_json_schema|Unknown name/i.test(msg)) { useSchema = false; continue; }
+      if (r.status === 403) throw new Error("Clé Gemini refusée (" + msg.slice(0, 120) + ").");
+      if (r.status === 404) { modelIdx++; continue; }
+      if (r.status === 429) {
+        tries429++;
+        const daily = /per.?day|PerDay|daily/i.test(msg);
+        if (daily) { if (modelIdx < GEMINI_MODELS.length - 1) { modelIdx++; continue; } throw new Error("Limite gratuite du jour atteinte sur Gemini. Réessaie demain (ou plus tard dans la journée)."); }
+        if (tries429 > 4) throw new Error("Trop de contenu pour la version gratuite de Gemini en une fois : décoche quelques sources (ou des fichiers très longs) et réessaie.");
+        const delay = (err.details || []).find((d) => d.retryDelay)?.retryDelay;
+        const secs = Math.min(70, Math.max(5, parseFloat(delay) || 20 * tries429));
+        notice(`Limite gratuite de Gemini atteinte : je réessaie dans ${Math.round(secs)} s…`);
+        await sleep(secs * 1000); continue;
+      }
+      if (r.status >= 500) { notice("Gemini est surchargé, je réessaie…"); await sleep(3000 * (attempt + 1)); if (attempt % 2) modelIdx++; continue; }
+      throw new Error(`Erreur Gemini ${r.status} : ${msg}`);
+    }
+    // Lecture du flux SSE
+    const blocks = []; let finish = "", blocked = "";
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    const handle = (d) => {
+      if (d.promptFeedback?.blockReason) blocked = d.promptFeedback.blockReason;
+      const cand = d.candidates?.[0];
+      if (!cand) return;
+      if (cand.finishReason) finish = cand.finishReason;
+      for (const p of cand.content?.parts || []) {
+        if (p.thought) continue;
+        if (p.functionCall) blocks.push({ type: "tool_use", id: "g" + Math.random().toString(36).slice(2, 10), name: p.functionCall.name, input: p.functionCall.args || {}, ...(p.thoughtSignature ? { _sig: p.thoughtSignature } : {}) });
+        else if (typeof p.text === "string") {
+          const last = blocks[blocks.length - 1];
+          if (last?.type === "text") last.text += p.text; else blocks.push({ type: "text", text: p.text });
+          if (p.thoughtSignature) blocks[blocks.length - 1]._sig = p.thoughtSignature;
+          if (onText && p.text) onText(p.text);
+        } else if (p.thoughtSignature && blocks.length) blocks[blocks.length - 1]._sig = p.thoughtSignature;
+      }
+    };
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (line.startsWith("data:")) { try { handle(JSON.parse(line.slice(5))); } catch {} }
+      }
+    }
+    if (buf.trim().startsWith("data:")) { try { handle(JSON.parse(buf.trim().slice(5))); } catch {} }
+    if (blocked || /SAFETY|PROHIBITED|BLOCKLIST|SPII/.test(finish)) throw new Error("Gemini a refusé cette demande (" + (blocked || finish) + ").");
+    if (finish === "MAX_TOKENS" && !tools) throw new Error("Réponse trop longue, coupée. Réessaie avec moins de sources ou moins de contenu.");
+    if (!blocks.length && attempt < 2) continue; // réponse vide : on retente
+    const hasTool = blocks.some((b) => b.type === "tool_use");
+    return { role: "assistant", content: blocks, stop_reason: hasTool ? "tool_use" : finish === "MAX_TOKENS" ? "max_tokens" : "end_turn" };
+  }
+  throw new Error("Gemini ne répond pas pour l'instant, réessaie dans une minute.");
+}
+
+// Lecture robuste d'une réponse JSON
+function parseJSON(text) {
+  const t = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+  try { return JSON.parse(t); } catch {}
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a >= 0 && b > a) return JSON.parse(t.slice(a, b + 1));
+  throw new Error("Réponse de l'IA illisible, réessaie.");
 }
 
 // Construit les blocs "document" à partir des sources actives d'un cours.
 function sourceBlocks(sources, { citations = false } = {}) {
+  const cite = citations && provider() === "claude";
   const blocks = [];
   for (const s of sources) {
     if (s.kind === "pdf") {
-      blocks.push({
-        type: "document",
-        title: s.name,
-        source: { type: "base64", media_type: "application/pdf", data: s.base64 },
-        ...(citations ? { citations: { enabled: true } } : {}),
-      });
+      blocks.push({ type: "document", title: s.name, source: { type: "base64", media_type: "application/pdf", data: s.base64 }, ...(s.text ? { _text: s.text } : {}), ...(cite ? { citations: { enabled: true } } : {}) });
     } else if (s.text && s.text.trim()) {
-      blocks.push({
-        type: "document",
-        title: s.name,
-        source: { type: "text", media_type: "text/plain", data: s.text },
-        ...(citations ? { citations: { enabled: true } } : {}),
-      });
+      blocks.push({ type: "document", title: s.name, source: { type: "text", media_type: "text/plain", data: s.text }, ...(cite ? { citations: { enabled: true } } : {}) });
     }
   }
-  if (blocks.length) blocks[blocks.length - 1].cache_control = { type: "ephemeral" };
+  if (blocks.length && provider() === "claude") blocks[blocks.length - 1].cache_control = { type: "ephemeral" };
   return blocks;
 }
 
@@ -41,24 +194,7 @@ Si une information n'est pas dans les sources, dis-le clairement (« Ce point n'
 Réponds en français, de façon claire et pédagogique, avec des exemples tirés des sources quand c'est possible.`;
 
 async function call(apiKey, params) {
-  const c = client(apiKey);
-  const stream = c.beta.messages.stream({
-    model: MODEL,
-    max_tokens: 32000,
-    output_config: { effort: "medium", ...(params.output_config || {}) },
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    system: params.system,
-    messages: params.messages,
-  });
-  const msg = await stream.finalMessage();
-  if (msg.stop_reason === "refusal") {
-    throw new Error("Claude a refusé cette demande." + (msg.stop_details?.explanation ? " " + msg.stop_details.explanation : ""));
-  }
-  if (msg.stop_reason === "max_tokens") {
-    throw new Error("Réponse trop longue, coupée. Réessaie avec moins de sources actives.");
-  }
-  return msg;
+  return request({ system: params.system, messages: params.messages, schema: params.output_config?.format?.schema, maxTokens: params.max_tokens || 32000, effort: params.output_config?.effort || "medium" });
 }
 
 function textOf(msg) {
@@ -67,12 +203,8 @@ function textOf(msg) {
 
 async function json(apiKey, { system, sources, prompt, schema }) {
   const content = [...sourceBlocks(sources), { type: "text", text: prompt }];
-  const msg = await call(apiKey, {
-    system,
-    messages: [{ role: "user", content }],
-    output_config: { format: { type: "json_schema", schema } },
-  });
-  return JSON.parse(textOf(msg));
+  const msg = await request({ system, messages: [{ role: "user", content }], schema });
+  return parseJSON(textOf(msg));
 }
 
 function requireSources(sources) {
@@ -96,7 +228,8 @@ export async function askSources(apiKey, course, sources, history, question) {
     if (messages[0].role !== "user") messages.unshift({ role: "user", content: [...docs, { type: "text", text: "(début de la conversation)" }] }, { role: "assistant", content: "D'accord." });
     messages.push({ role: "user", content: question });
   }
-  const msg = await call(apiKey, { system: GROUNDING(course.name), messages });
+  const sys = GROUNDING(course.name) + (provider() === "gemini" ? "\nQuand tu t'appuies sur un document, cite-le à la fin de la phrase entre crochets avec son titre exact, par ex. (Source : Slides chapitre 2)." : "");
+  const msg = await call(apiKey, { system: sys, messages });
   let text = "";
   const cites = [];
   for (const b of msg.content) {
@@ -263,41 +396,48 @@ Pour chacun, estime la charge de travail en heures pour un étudiant (apprendre 
 }
 
 // ---------- Personnalisation depuis le dossier de l'étudiant ----------
-export async function personalize(apiKey, { tree, docs, courses, today }) {
+export async function personalize(apiKey, { tree, docs, digests, courses, today }) {
   const content = [];
   for (const d of docs) {
     if (d.kind === "pdf") content.push({ type: "document", title: d.path, source: { type: "base64", media_type: "application/pdf", data: d.base64 } });
     else if (d.kind === "image") content.push({ type: "text", text: `Image : ${d.path}` }, { type: "image", source: { type: "base64", media_type: d.mime, data: d.base64 } });
     else content.push({ type: "document", title: d.path, source: { type: "text", media_type: "text/plain", data: d.text.slice(0, 200000) || "(vide)" } });
   }
-  content.push({ type: "text", text: `Voici le contenu du dossier d'études de l'étudiant (étudiant Erasmus). Arborescence (chemin — taille) :
+  if (digests?.length) content.push({ type: "document", title: "Aperçu de tous les fichiers de cours", source: { type: "text", media_type: "text/plain", data: digests.map((d) => `##### ${d.path}\n${d.excerpt}`).join("\n\n") } });
+  content.push({ type: "text", text: `Voici le dossier d'études de l'étudiant (étudiant Erasmus). Arborescence complète (chemin — taille) :
 ${tree}
 
-Les cours actuellement dans le site (id — nom) : ${courses.map((c) => `${c.id} — ${c.name}`).join(" ; ")}.
+Tu as reçu : les documents qui ressemblent à un calendrier / une liste d'examens (en entier), et un aperçu du début de CHAQUE fichier de cours.
+Les cours actuellement dans le site (id — nom) : ${courses.map((c) => `${c.id} — ${c.name}`).join(" ; ") || "aucun"}.
 Nous sommes le ${today}.
 
-À partir des documents fournis (calendrier / horaire / liste des examens…) et des noms de dossiers :
-1. Liste ses cours : chaque sous-dossier de cours correspond normalement à un cours. Donne le nom complet officiel (tel qu'il apparaît dans les documents ou le dossier), un nom court (≤ 16 caractères), le dossier correspondant (chemin exact du sous-dossier, ou "" s'il n'y en a pas).
-2. Pour chaque cours, la date (AAAA-MM-JJ) et l'heure (HH:MM) de l'examen si elles sont dans les documents, sinon "" ; le type d'examen, le lieu / la salle, le poids ou les infos utiles (matériel autorisé, oral/écrit, QCM…) si mentionnés. Si plusieurs sessions/dates sont possibles, prends la première session et cite les autres dans info.
-3. replaces : l'id du cours du site que ce cours remplace (s'il correspond clairement au même cours, même si le nom diffère), sinon "new". N'utilise chaque id qu'une fois.
-4. other_dates : autres échéances trouvées (remises de travaux, présentations, partiels…) avec date, heure éventuelle et texte court.
-5. summary : 2 à 4 phrases en français qui résument ce que tu as trouvé, et ce qui manque ou est incertain.
-N'invente aucune date : si elle n'est pas écrite dans les documents, laisse "".` });
-  return (async () => {
-    const msg = await call(apiKey, {
-      system: "Tu aides un étudiant à configurer son site d'études à partir de ses propres fichiers. Tu es précis et tu n'inventes rien. Réponds en français.",
-      messages: [{ role: "user", content }],
-      output_config: { format: { type: "json_schema", schema: {
-        type: "object", additionalProperties: false, required: ["courses", "other_dates", "summary"],
-        properties: {
-          courses: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "short", "folder", "exam_date", "exam_time", "exam_type", "room", "info", "replaces"],
-            properties: { name: { type: "string" }, short: { type: "string" }, folder: { type: "string" }, exam_date: { type: "string" }, exam_time: { type: "string" }, exam_type: { type: "string" }, room: { type: "string" }, info: { type: "string" }, replaces: { type: "string" } } } },
-          other_dates: { type: "array", items: { type: "object", additionalProperties: false, required: ["date", "time", "text"], properties: { date: { type: "string" }, time: { type: "string" }, text: { type: "string" } } } },
-          summary: { type: "string" },
-        } } } },
-    });
-    return JSON.parse(textOf(msg));
-  })();
+Configure tout son espace :
+1. courses : ses cours. En général un sous-dossier = un cours (ignore les dossiers qui ne sont pas des cours : administratif, logement, Erasmus, etc.).
+   - name : nom complet officiel (tel qu'il apparaît dans les fichiers ou le dossier) ; short : nom court (≤ 16 caractères) ; folder : chemin EXACT du sous-dossier ("" s'il n'y en a pas).
+   - exam_date (AAAA-MM-JJ) et exam_time (HH:MM) si c'est écrit dans les documents, sinon "" ; exam_type (écrit, oral, QCM, projet…), room, info (poids, matériel autorisé, autres sessions…).
+   - replaces : l'id du cours du site qui correspond clairement au même cours, sinon "new". Chaque id au plus une fois.
+   - chapters : les chapitres / thèmes à étudier, dans l'ordre du cours, déduits des fichiers (titres des slides, plan du syllabus…), 4 à 15 par cours ; hours = estimation du travail (apprendre + réviser) de 1 à 8 ; files = chemins des fichiers qui couvrent ce chapitre.
+   - workload : charge totale estimée en heures pour bien préparer l'examen.
+2. other_dates : autres échéances trouvées (remises de travaux, présentations, partiels, inscriptions aux examens…) avec date AAAA-MM-JJ, heure éventuelle et texte court.
+3. summary : 3 à 5 phrases en français : ce que tu as trouvé, ce qui manque ou est incertain (dates absentes, fichiers illisibles…).
+N'invente AUCUNE date : si elle n'est pas écrite dans les documents, laisse "".` });
+  const S = (t) => ({ type: t });
+  const schema = {
+    type: "object", additionalProperties: false, required: ["courses", "other_dates", "summary"],
+    properties: {
+      courses: { type: "array", items: { type: "object", additionalProperties: false,
+        required: ["name", "short", "folder", "exam_date", "exam_time", "exam_type", "room", "info", "replaces", "chapters", "workload"],
+        properties: { name: S("string"), short: S("string"), folder: S("string"), exam_date: S("string"), exam_time: S("string"), exam_type: S("string"), room: S("string"), info: S("string"), replaces: S("string"), workload: S("number"),
+          chapters: { type: "array", items: { type: "object", additionalProperties: false, required: ["title", "hours", "files"], properties: { title: S("string"), hours: S("number"), files: { type: "array", items: S("string") } } } } } } },
+      other_dates: { type: "array", items: { type: "object", additionalProperties: false, required: ["date", "time", "text"], properties: { date: S("string"), time: S("string"), text: S("string") } } },
+      summary: S("string"),
+    },
+  };
+  const msg = await request({
+    system: "Tu aides un étudiant à configurer son site d'études à partir de ses propres fichiers. Tu es précis et tu n'inventes rien. Réponds en français.",
+    messages: [{ role: "user", content }], schema, maxTokens: 32000,
+  });
+  return parseJSON(textOf(msg));
 }
 
 // ---------- Planning IA de la journée ----------
@@ -325,11 +465,16 @@ jamais de nouvelle matière la veille d'un examen, garder du temps pour les cart
         tips: { type: "array", items: { type: "string" } },
       } } } },
   });
-  return JSON.parse(textOf(msg));
+  return parseJSON(textOf(msg));
 }
 
-export async function testKey(apiKey) {
-  const c = client(apiKey);
+export async function testKey(apiKey, kind = "claude") {
+  if (kind === "gemini") {
+    const r = await fetch(`${GEMINI}/models?pageSize=50`, { headers: { "x-goog-api-key": apiKey } });
+    if (!r.ok) { const t = await r.text(); throw new Error(r.status === 400 ? "clé invalide" : `${r.status} ${t.slice(0, 120)}`); }
+    return true;
+  }
+  const c = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
   await c.models.retrieve(MODEL);
   return true;
 }
@@ -337,24 +482,7 @@ export async function testKey(apiKey) {
 // ---------- Assistant (agent avec outils exécutés dans le navigateur) ----------
 // Un tour de modèle : renvoie le message complet ; onText reçoit le texte au fil de l'eau.
 export async function assistantStep(apiKey, { system, messages, tools, onText }) {
-  const c = client(apiKey);
-  const stream = c.beta.messages.stream({
-    model: MODEL,
-    max_tokens: 32000,
-    output_config: { effort: "medium" },
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    cache_control: { type: "ephemeral" },
-    system,
-    tools,
-    messages,
-  });
-  if (onText) stream.on("text", (delta) => onText(delta));
-  const msg = await stream.finalMessage();
-  if (msg.stop_reason === "refusal") {
-    throw new Error("Claude a refusé cette demande." + (msg.stop_details?.explanation ? " " + msg.stop_details.explanation : ""));
-  }
-  return msg;
+  return request({ system, messages, tools, onText, maxTokens: 32000 });
 }
 
 // ---------- Fiches annotées (méthode de prise de notes de Matteo) ----------
@@ -451,58 +579,39 @@ const FICHE_SCHEMA = S_OBJ({
 });
 
 export async function ficheChunk(apiKey, { pdfBase64, from, to, total, extraText, external, courseName, onProgress }) {
-  const c = client(apiKey);
   const content = [
-    { type: "document", title: "Slides", source: { type: "base64", media_type: "application/pdf", data: pdfBase64 }, cache_control: { type: "ephemeral" } },
+    { type: "document", title: "Slides", source: { type: "base64", media_type: "application/pdf", data: pdfBase64 }, ...(provider() === "claude" ? { cache_control: { type: "ephemeral" } } : {}) },
   ];
   if (extraText) content.push({ type: "text", text: extraText });
   content.push({ type: "text", text: `Cours : ${courseName}. Le PDF a ${total} pages.${external ? " C'est une présentation externe : résumé concis." : ""}
 Traite UNIQUEMENT les slides ${from} à ${to} (numéros de page du PDF), une entrée par slide, dans l'ordre. Pour les champs sans contenu, mets une chaîne vide ou une liste vide.` });
-  const stream = c.beta.messages.stream({
-    model: MODEL, max_tokens: 64000,
-    output_config: { effort: "high", format: { type: "json_schema", schema: FICHE_SCHEMA } },
-    betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
-    system: FICHE_METHOD,
-    messages: [{ role: "user", content }],
-  });
   let n = 0;
-  if (onProgress) stream.on("text", (d) => { n += d.length; onProgress(n); });
-  const msg = await stream.finalMessage();
-  if (msg.stop_reason === "refusal") throw new Error("Claude a refusé cette demande.");
-  if (msg.stop_reason === "max_tokens") throw new Error("Réponse coupée (trop longue). Réessaie : les slides seront traitées par plus petits paquets.");
-  return JSON.parse(textOf(msg)).slides;
+  const msg = await request({ system: FICHE_METHOD, messages: [{ role: "user", content }], schema: FICHE_SCHEMA, maxTokens: 64000, effort: "high", onText: onProgress ? (d) => { n += d.length; onProgress(n); } : null });
+  return parseJSON(textOf(msg)).slides;
 }
 
 // Découpage en chapitres pour le Word par chapitre
 export async function ficheChapters(apiKey, { courseName, slides }) {
-  const c = client(apiKey);
-  const stream = c.beta.messages.stream({
-    model: MODEL, max_tokens: 16000,
-    output_config: { effort: "medium", format: { type: "json_schema", schema: S_OBJ({ chapters: S_ARR(S_OBJ({ title: S_STR, from: { type: "integer" }, to: { type: "integer" }, overview: S_STR, key_points: S_ARR(S_STR), exam_tips: S_ARR(S_STR) })) }) } },
-    betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
-    system: FICHE_METHOD,
+  const msg = await request({
+    system: FICHE_METHOD, maxTokens: 16000,
+    schema: S_OBJ({ chapters: S_ARR(S_OBJ({ title: S_STR, from: { type: "integer" }, to: { type: "integer" }, overview: S_STR, key_points: S_ARR(S_STR), exam_tips: S_ARR(S_STR) })) }),
     messages: [{ role: "user", content: `Cours : ${courseName}\nNotes par slide (JSON) :\n${JSON.stringify(slides)}\n\nDécoupe le cours en chapitres (plages de slides contiguës qui couvrent toutes les slides, dans l'ordre). Pour chacun, en anglais simple : un titre, une introduction (overview, 3 à 6 phrases qui expliquent le chapitre de bout en bout), les points clés et des conseils pour l'examen (pièges inclus).` }],
   });
-  const msg = await stream.finalMessage();
-  if (msg.stop_reason === "refusal") throw new Error("Claude a refusé cette demande.");
-  return JSON.parse(textOf(msg));
+  return parseJSON(textOf(msg));
 }
 
 export async function ficheSummary(apiKey, { courseName, notes }) {
-  const c = client(apiKey);
-  const stream = c.beta.messages.stream({
-    model: MODEL, max_tokens: 16000,
-    output_config: { effort: "medium", format: { type: "json_schema", schema: S_OBJ({ points: S_ARR(S_STR), key_idea: S_STR }) } },
-    betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+  const msg = await request({
     system: "Tu écris la dernière page « Final Summary · Easy English · Final Review » d'un cours, en anglais simple avec le vocabulaire technique. Uniquement à partir des notes fournies.",
+    maxTokens: 16000, schema: S_OBJ({ points: S_ARR(S_STR), key_idea: S_STR }),
     messages: [{ role: "user", content: `Cours : ${courseName}\nNotes par slide (JSON) :\n${JSON.stringify(notes)}\n\nDonne les points clés du cours (8 à 15, une phrase chacun) et une KEY IDEA en une phrase.` }],
   });
-  const msg = await stream.finalMessage();
-  return JSON.parse(textOf(msg));
+  return parseJSON(textOf(msg));
 }
 
 // Transcription d'un audio de cours via Gemini (Claude ne lit pas l'audio).
 export async function transcribeGemini(geminiKey, base64, mime) {
+  geminiKey ||= keysFn().gemini;
   if (!geminiKey) throw new Error("Ajoute une clé Gemini dans Réglages pour transcrire un audio.");
   const body = { contents: [{ parts: [{ inline_data: { mime_type: mime, data: base64 } }, { text: "Transcris mot à mot ce cours enregistré, dans sa langue d'origine, avec des timecodes [mm:ss] toutes les ~30 secondes. Écris [inaudible] quand on n'entend pas. N'invente rien." }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 60000 } };
   let last;

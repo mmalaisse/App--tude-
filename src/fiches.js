@@ -30,8 +30,8 @@ export async function process(id) {
   const job = (jobs[id] = { status: "running", done: f.slides.length, total: f.pages, msg: "Préparation…" });
   const tick = () => document.dispatchEvent(new CustomEvent("fiche-progress", { detail: id }));
   try {
-    const key = st().settings.apiKey;
-    if (!key) throw new Error("Ajoute ta clé API Claude dans Réglages.");
+    const key = S.aiKey();
+    if (!key) throw new Error("Ajoute ta clé IA gratuite (Gemini) dans Réglages.");
     const pdfBase64 = b64(f.pdf);
     const course = S.course(f.courseId);
     const have = new Set(f.slides.map((s) => s.page));
@@ -93,7 +93,7 @@ export async function viewFiches(id) {
     </section>`);
   $("#nf", el).onsubmit = async (e) => {
     e.preventDefault();
-    if (!st().settings.apiKey) return toast("Ajoute ta clé API Claude dans Réglages.", "err");
+    if (!S.aiKey()) return toast("Ajoute ta clé IA gratuite (Gemini) dans Réglages.", "err");
     const btn = e.target.querySelector("button.primary");
     const fd = new FormData(e.target);
     const pdfFile = fd.get("pdf");
@@ -641,12 +641,12 @@ const norm = (t) => String(t).toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g
 
 // ---------- Word par chapitre ----------
 async function wordModal(f) {
-  const key = st().settings.apiKey;
+  const key = S.aiKey();
   const close = modal(`<h2>📘 Word par chapitre</h2><div id="wbody"><p><span class="spin"></span> ${f.chapters ? "" : "L'IA découpe le cours en chapitres…"}</p></div>`);
   const body = document.querySelector("#wbody");
   try {
     if (!f.chapters) {
-      if (!key) throw new Error("Ajoute ta clé API Claude dans Réglages.");
+      if (!key) throw new Error("Ajoute ta clé IA gratuite (Gemini) dans Réglages.");
       const r = await AI.ficheChapters(key, { courseName: S.course(f.courseId)?.name || "", slides: f.slides.map((s) => ({ page: s.page, title: s.slide_title, points: s.claude_points.map(plain) })) });
       f.chapters = r.chapters; await S.putFiche(f);
     }

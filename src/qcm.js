@@ -64,7 +64,7 @@ async function home() {
   $("#qx").onchange = (e) => { extra = [...e.target.files]; $("#qxn").textContent = extra.map((f) => f.name).join(", "); };
   $("#qf").onsubmit = async (e) => {
     e.preventDefault();
-    if (!st().settings.apiKey) return toast("Ajoute ta clé API Claude dans Réglages.", "err");
+    if (!S.aiKey()) return toast("Ajoute ta clé IA gratuite (Gemini) dans Réglages.", "err");
     const f = new FormData(e.target);
     const chosen = f.getAll("src").map((i) => sources[+i]);
     try {
@@ -79,7 +79,7 @@ async function generate(c, sources, opts, mode) {
   job = `Création de ${opts.count} questions sur ${c.short}… (≈ 1 min)`;
   api.route();
   try {
-    const r = await AI.genQCM(st().settings.apiKey, c, sources, opts);
+    const r = await AI.genQCM(S.aiKey(), c, sources, opts);
     const qs = r.questions.filter((q) => q.choices.length >= 2 && q.answer >= 0 && q.answer < q.choices.length);
     if (!qs.length) throw new Error("Aucune question valide générée, réessaie.");
     const q = { id: S.uid(), courseId: c.id, title: r.title || "QCM " + c.short, createdAt: Date.now(), opts, mode, questions: qs, runs: [] };

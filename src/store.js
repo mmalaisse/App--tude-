@@ -98,6 +98,8 @@ export async function init() {
 }
 export function update(fn) { fn(state); save(); }
 export const onChange = (f) => listeners.add(f);
+// Clé IA utilisable : Gemini (gratuite) en priorité, sinon Claude
+export const aiKey = () => state.settings.geminiKey || state.settings.apiKey || "";
 export const course = (id) => state.courses.find((c) => c.id === id);
 
 export function exportAll() { return JSON.stringify(state, null, 1); }

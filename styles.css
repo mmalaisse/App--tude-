@@ -560,3 +560,12 @@ mark[class^="hl-"] { color: inherit; padding: 0 2px; border-radius: 3px; }
 .setupban { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 900px) { .ptable, .ptable tbody, .ptable tr, .ptable td { display: block; width: 100%; } .ptable tr:first-child { display: none; } .ptable tr { border: 1px solid var(--line, #eee); border-radius: 8px; margin-bottom: 8px; padding: 6px; } }
 .ptable label { display: flex; flex-direction: row !important; align-items: center; gap: 6px; font-weight: 400; margin-bottom: 4px; } .ptable label input { width: auto !important; min-width: 0; }
+
+/* Bouton Personnaliser en bas de la barre latérale */
+.setupbtn { display: block; text-align: center; padding: 11px 12px; border-radius: var(--r); border: 1.5px dashed var(--ink-3); text-decoration: none; color: var(--ink); font-weight: 700; background: var(--paper); }
+.setupbtn:hover, .setupbtn.active { background: var(--ink); color: var(--paper); border-style: solid; border-color: var(--ink); }
+.keycard .steps { margin: 6px 0 10px; padding-left: 20px; line-height: 1.6; }
+.keycard details summary { cursor: pointer; color: var(--ink-2); }
+.pill.warn { background: #f6e3c6; color: #7a4a00; }
+.ptable details summary { cursor: pointer; list-style: none; }
+.ptable ol { margin: 4px 0 6px; padding-left: 18px; }
