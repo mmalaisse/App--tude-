@@ -39,6 +39,17 @@ label{font-size:13px;color:var(--mute);display:block}
 .out{white-space:pre-wrap;background:var(--soft);border-radius:12px;padding:12px;margin-top:8px}
 .done{opacity:.55}
 [hidden]{display:none!important}
+.board{columns:4 220px;column-gap:12px}
+.pin{break-inside:avoid;margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative}
+.pin img{display:block;width:100%;height:auto;min-height:60px;background:var(--soft)}
+.pin .cap{display:flex;gap:6px;align-items:center;padding:8px}
+.pin .cap input{border:0;background:transparent;padding:4px;font-size:14px}
+.pin .del{position:absolute;top:8px;right:8px;background:#000a;color:#fff;border:0;border-radius:99px;width:32px;height:32px;cursor:pointer;font-size:16px}
+.pin.note{padding:16px 44px 16px 16px;font:600 18px Archivo;background:var(--soft)}
+.drop{border:2px dashed var(--line);border-radius:18px;padding:20px;text-align:center;margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+.drop.on{border-color:var(--acc);background:var(--soft)}
+.thumb{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--soft)}
+.saved{font-size:13px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -46,11 +57,16 @@ label{font-size:13px;color:var(--mute);display:block}
   <h1>Style & envies</h1>
   <p class="sub">« Act like the person you want to become. » Ta liste d'envies, ta garde-robe et tes parfums, au même endroit.</p>
   <div class="card ootd"><div><small class="prio">Tenue du jour</small><div class="w" id="w">—</div><p class="sub" id="wTxt" style="margin:0"></p></div><div><p id="ootd" style="margin:0;font-size:17px"></p><div class="row" style="margin-top:10px"><button class="btn sm ghost" id="ootdNew">Une autre idée</button><button class="btn sm ghost" id="ootdIA">✨ Avec l’IA</button></div></div></div>
-  <div class="tabs" role="tablist"><button role="tab" data-v="envies" aria-selected="true">Envies</button><button role="tab" data-v="garde" aria-selected="false">Garde-robe</button><button role="tab" data-v="parfums" aria-selected="false">Parfums</button></div>
+  <div class="tabs" role="tablist"><button role="tab" data-v="board" aria-selected="true">Mon tableau</button><button role="tab" data-v="envies" aria-selected="false">Envies</button><button role="tab" data-v="garde" aria-selected="false">Garde-robe</button><button role="tab" data-v="parfums" aria-selected="false">Parfums</button></div>
 
-  <section id="v-envies">
+  <section id="v-board">
+    <div class="drop" id="drop"><label class="btn" style="cursor:pointer">📷 Ajouter des photos<input type="file" id="bFile" accept="image/*" multiple hidden></label><form class="row" id="bNoteF" style="flex:1;min-width:220px;max-width:520px"><input id="bNote" placeholder="Ou écris un truc que tu veux (ex. veste en daim camel)" aria-label="Un truc que tu veux" style="flex:1"><button class="btn ghost">Ajouter</button></form><span class="saved" id="bSt">Tout s'enregistre tout seul.</span></div>
+    <p class="sub" style="margin-top:0">Ce que tu aimes, ce que tu veux : outfits, objets, ambiances. Prends une photo, choisis-en dans ta galerie, glisse-les ou colle-les ici. Elles restent enregistrées sur cet appareil.</p>
+    <div class="board" id="board"></div>
+  </section>
+  <section id="v-envies" hidden>
     <div class="tot" id="eTot"></div>
-    <form class="form" id="eF"><label>Envie<input id="eN" required placeholder="Contrôleur DJ, Rode, vélo…"></label><label>Prix (€)<input id="eP" inputmode="decimal"></label><label>Priorité<select id="eR"><option value="1">Haute</option><option value="2" selected>Moyenne</option><option value="3">Un jour</option></select></label><label>Lien<input id="eL" type="url" placeholder="https://…"></label><button class="btn">Ajouter</button></form>
+    <form class="form" id="eF"><label>Envie<input id="eN" required placeholder="Contrôleur DJ, Rode, vélo…"></label><label>Prix (€)<input id="eP" inputmode="decimal"></label><label>Priorité<select id="eR"><option value="1">Haute</option><option value="2" selected>Moyenne</option><option value="3">Un jour</option></select></label><label>Lien<input id="eL" type="url" placeholder="https://…"></label><label>Photo<input id="eF2" type="file" accept="image/*"></label><button class="btn">Ajouter</button></form>
     <div class="grid" id="envies"></div>
   </section>
   <section id="v-garde" hidden>
@@ -74,11 +90,11 @@ let E={},G={},PF={},oIdx=0,meteo=null;
 async function seed(){E=await Store.list('envies');if(Object.keys(E).length||localStorage.getItem('vie:style:seeded'))return;localStorage.setItem('vie:style:seeded','1');for(const [i,[n,p,r,c]] of SEED.entries()){const id='s'+i;E[id]={nom:n,prix:p,prio:r,cat:c,epargne:0,fait:false};await Store.put('envies',id,E[id])}}
 function renderEnvies(){const l=Object.entries(E).sort((a,b)=>(a[1].fait-b[1].fait)||(a[1].prio-b[1].prio)||(a[1].prix-b[1].prix));const tot=l.filter(([,e])=>!e.fait).reduce((a,[,e])=>a+num(e.prix),0);const sav=l.filter(([,e])=>!e.fait).reduce((a,[,e])=>a+num(e.epargne),0);
   const B=Store.peek('budget','reglages').budget||{};$('eTot').innerHTML=`<div><small>Total des envies</small><b>${Math.round(tot)} €</b></div><div><small>Déjà mis de côté</small><b>${Math.round(sav)} €</b></div>${num(B.epargne)?`<div><small>À ton rythme d'épargne</small><b>${Math.ceil((tot-sav)/num(B.epargne))} mois</b></div>`:''}`;
-  $('envies').innerHTML=l.map(([id,e])=>`<article class="item${e.fait?' done':''}"><span class="prio">${['','Priorité haute','Priorité moyenne','Un jour'][e.prio]||''}${e.cat?' · '+esc(e.cat):''}</span><h3>${esc(e.nom)}</h3><p>${num(e.prix)?num(e.prix)+' €':'prix ?'}${num(e.epargne)?' · '+num(e.epargne)+' € de côté':''}</p>${num(e.prix)?`<div class="bar"><i style="width:${Math.min(100,num(e.epargne)/num(e.prix)*100)}%"></i></div>`:''}
-    <div class="row" style="margin-top:auto">${e.fait?'<span class="sub" style="margin:0">Obtenu ✓</span>':`<button class="btn sm ghost" data-sv="${id}">+20 € de côté</button><button class="btn sm ghost" data-ok="${id}">Obtenu</button>`}${e.lien&&/^https?:\/\//.test(e.lien)?`<a class="btn sm ghost" href="${esc(e.lien)}" target="_blank" rel="noopener">Lien</a>`:''}<button class="btn sm ghost" data-ed="${id}" aria-label="Supprimer">×</button></div></article>`).join('')}
-$('eF').onsubmit=async e=>{e.preventDefault();const id=Store.id();E[id]={nom:$('eN').value.trim(),prix:num($('eP').value),prio:+$('eR').value,lien:$('eL').value.trim(),epargne:0,fait:false};e.target.reset();renderEnvies();await Store.put('envies',id,E[id])};
+  $('envies').innerHTML=l.map(([id,e])=>`<article class="item${e.fait?' done':''}">${e.photo?`<img class="thumb" data-ph="${esc(e.photo)}" alt="${esc(e.nom)}">`:''}<span class="prio">${['','Priorité haute','Priorité moyenne','Un jour'][e.prio]||''}${e.cat?' · '+esc(e.cat):''}</span><h3>${esc(e.nom)}</h3><p>${num(e.prix)?num(e.prix)+' €':'prix ?'}${num(e.epargne)?' · '+num(e.epargne)+' € de côté':''}</p>${num(e.prix)?`<div class="bar"><i style="width:${Math.min(100,num(e.epargne)/num(e.prix)*100)}%"></i></div>`:''}
+    <div class="row" style="margin-top:auto">${e.fait?'<span class="sub" style="margin:0">Obtenu ✓</span>':`<button class="btn sm ghost" data-sv="${id}">+20 € de côté</button><button class="btn sm ghost" data-ok="${id}">Obtenu</button>`}${e.lien&&/^https?:\/\//.test(e.lien)?`<a class="btn sm ghost" href="${esc(e.lien)}" target="_blank" rel="noopener">Lien</a>`:''}<button class="btn sm ghost" data-ed="${id}" aria-label="Supprimer">×</button></div></article>`).join('');Photos.hydrate($('envies'))}
+$('eF').onsubmit=async e=>{e.preventDefault();const id=Store.id();const f=$('eF2').files[0];let ph=null;if(f){try{ph=(await Photos.add(f,{max:900})).id}catch{}}E[id]={nom:$('eN').value.trim(),prix:num($('eP').value),prio:+$('eR').value,lien:$('eL').value.trim(),epargne:0,fait:false,photo:ph};e.target.reset();renderEnvies();await Store.put('envies',id,E[id])};
 $('envies').onclick=async e=>{const sv=e.target.closest('[data-sv]'),ok=e.target.closest('[data-ok]'),ed=e.target.closest('[data-ed]');const id=(sv||ok||ed)?.dataset.sv||(sv||ok||ed)?.dataset.ok||(sv||ok||ed)?.dataset.ed;if(!id)return;
-  if(ed){delete E[id];renderEnvies();await Store.del('envies',id);return}if(sv)E[id].epargne=num(E[id].epargne)+20;if(ok)E[id].fait=true;renderEnvies();await Store.put('envies',id,E[id])};
+  if(ed){if(E[id].photo)Photos.del(E[id].photo);delete E[id];renderEnvies();await Store.del('envies',id);return}if(sv)E[id].epargne=num(E[id].epargne)+20;if(ok)E[id].fait=true;renderEnvies();await Store.put('envies',id,E[id])};
 // garde-robe
 function renderGarde(){const l=Object.entries(G);const by={};l.forEach(([,g])=>by[g.type]=(by[g.type]||0)+1);$('gStat').textContent=l.length?Object.entries(by).map(([k,v])=>v+' '+k.toLowerCase()+(v>1?'s':'')).join(' · '):'Ajoute tes pièces principales (10 à 30 suffisent) : l\'app te proposera une tenue chaque jour selon la météo.';
   $('garde').innerHTML=l.map(([id,g])=>`<article class="item"><span class="prio">${esc(g.type)} · ${esc(g.saison)}</span><h3><span class="sw" style="background:${esc(g.couleur)}"></span> ${esc(g.nom)}</h3><div class="row"><span class="sub" style="margin:0">Porté ${g.porte||0} fois</span><button class="btn sm ghost" data-gd="${id}" aria-label="Supprimer">×</button></div></article>`).join('')}
@@ -97,9 +113,23 @@ function ootd(){const m=meteo;const cold=m?m.max<14:new Date().getMonth()<3||new
 $('ootdNew').onclick=()=>{oIdx++;ootd()};
 $('ootdIA').onclick=async()=>{if(!iaDispo()){$('ootd').textContent='Ajoute ta clé Gemini dans Ma vie → Réglages.';return}$('ootd').textContent='…';
   const t=await askIA(`Tu es styliste. Météo à Milan aujourd'hui : ${meteo?JSON.stringify({temp:meteo.temp,min:meteo.min,max:meteo.max,ciel:meteo.ciel,pluie:meteo.pluie}):'inconnue (hiver)'}. Garde-robe d'un étudiant de 21 ans au style sobre et soigné : ${Object.values(G).map(g=>g.type+': '+g.nom).join(' ; ')||'basiques'}. Propose UNE tenue avec ses pièces (sinon des basiques), en 3 lignes, et un conseil de style. Français, sans markdown.`);$('ootd').textContent=t||iaErreur};
-document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[role=tab]');if(!b)return;document.querySelectorAll('[role=tab]').forEach(t=>t.setAttribute('aria-selected',t===b));['envies','garde','parfums'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v)};
+// ---------- Mon tableau ----------
+let BO={};
+function renderBoard(){const l=Object.entries(BO).sort((a,b)=>b[1].t-a[1].t);
+  $('board').innerHTML=l.map(([id,p])=>p.photo?`<figure class="pin"><img data-ph="${esc(p.photo)}" alt="${esc(p.legende||'Photo du tableau')}"><div class="cap"><input data-cap="${id}" value="${esc(p.legende||'')}" placeholder="Légende, prix, lien…" aria-label="Légende"></div><button class="del" data-bd="${id}" aria-label="Retirer">×</button></figure>`:`<div class="pin note">${esc(p.legende)}<button class="del" data-bd="${id}" aria-label="Retirer">×</button></div>`).join('')||'<p class="sub">Ton tableau est vide. Ajoute ta première photo.</p>';
+  Photos.hydrate($('board'))}
+async function addPhotos(files){const l=[...files].filter(f=>f.type.startsWith('image/')||!f.type);if(!l.length)return;$('bSt').textContent='Enregistrement…';let n=0;
+  for(const f of l){try{const {id:ph}=await Photos.add(f);const id=Store.id();BO[id]={photo:ph,legende:'',t:Date.now()};await Store.put('tableau',id,BO[id]);n++}catch{}}
+  renderBoard();$('bSt').textContent=n===l.length?n+' photo(s) enregistrée(s) ✓':'Certaines photos n\'ont pas pu être lues.'}
+$('bFile').onchange=e=>{addPhotos(e.target.files);e.target.value=''};
+const dr=$('drop');['dragenter','dragover'].forEach(t=>dr.addEventListener(t,e=>{e.preventDefault();dr.classList.add('on')}));['dragleave','drop'].forEach(t=>dr.addEventListener(t,e=>{e.preventDefault();dr.classList.remove('on')}));dr.addEventListener('drop',e=>addPhotos(e.dataTransfer.files));
+addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])];if(f.length)addPhotos(f)});
+$('bNoteF').onsubmit=async e=>{e.preventDefault();const v=$('bNote').value.trim();if(!v)return;const id=Store.id();BO[id]={legende:v,t:Date.now()};$('bNote').value='';renderBoard();await Store.put('tableau',id,BO[id]);$('bSt').textContent='Enregistré ✓'};
+let capT;$('board').addEventListener('input',e=>{const id=e.target.dataset.cap;if(!id)return;BO[id].legende=e.target.value;clearTimeout(capT);capT=setTimeout(async()=>{await Store.put('tableau',id,BO[id]);$('bSt').textContent='Enregistré ✓'},500)});
+$('board').addEventListener('click',async e=>{const b=e.target.closest('[data-bd]');if(!b)return;const id=b.dataset.bd;if(BO[id].photo)Photos.del(BO[id].photo);delete BO[id];renderBoard();await Store.del('tableau',id)});
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[role=tab]');if(!b)return;document.querySelectorAll('[role=tab]').forEach(t=>t.setAttribute('aria-selected',t===b));['board','envies','garde','parfums'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v)};
 (async()=>{await seed();const mm=Store.peek('hub','meteo');const k=Object.keys(mm).filter(k=>k.startsWith(ds)).pop();meteo=k?mm[k]:null;
-  const load=async()=>{[G,PF]=await Promise.all([Store.list('garde'),Store.list('parfums')]);E=await Store.list('envies');renderEnvies();renderGarde();renderParfums();ootd()};await load();Store.onLive(load)})();
+  const load=async()=>{[G,PF,BO]=await Promise.all([Store.list('garde'),Store.list('parfums'),Store.list('tableau')]);renderBoard();E=await Store.list('envies');renderEnvies();renderGarde();renderParfums();ootd()};await load();Store.onLive(load)})();
 </script>
 </body>
 </html>

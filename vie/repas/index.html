@@ -2,7 +2,7 @@
 <html lang="fr" data-app="repas">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Repas & courses</title>
 <meta name="theme-color" content="#2f6b3a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,12 +57,27 @@ dialog::backdrop{background:#0006}
 .pick{max-height:50vh;overflow:auto}.pick button{display:flex;justify-content:space-between;width:100%;padding:10px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;font:15px Inter;text-align:left}
 .pick button:hover{background:var(--soft)}
 [hidden]{display:none!important}
+.shoot{display:grid;grid-template-columns:minmax(0,1.4fr) auto;gap:12px;align-items:center}.shoot input,.shoot #phSt{grid-column:1/-1}
+@media(max-width:620px){.shoot{grid-template-columns:minmax(0,1fr)}}
+.big-btn{font-size:17px;min-height:56px;padding:12px 22px;border-radius:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.macros{display:grid;gap:8px;margin-top:14px}.mac{display:grid;grid-template-columns:118px minmax(0,1fr) 96px;gap:8px;align-items:center;font-size:14px}.mac b{text-align:right;font-weight:600}.mac small{color:var(--mute);font-weight:400}
+.mb{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}.mb i{display:block;height:100%;background:var(--accbg);border-radius:99px}
+.verdict{font-weight:600;margin:14px 0 8px}
+.obj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.obj label{font-size:13px;color:var(--mute)}
+summary{cursor:pointer;font-weight:600;color:var(--acc);min-height:32px}
+.mm{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.mm img,.mm .noph{width:88px;height:88px;object-fit:cover;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:30px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.chips span{font-size:12px;font-weight:600;background:var(--soft);border-radius:99px;padding:2px 8px}.chips .sc{background:var(--accbg);color:#fff}
+.al{font-size:13px;color:var(--mute);margin:0 0 4px}.tip{font-size:14px;margin:0 0 6px}
+.wbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.wb{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px}
+.wb .col{height:110px;width:100%;max-width:38px;background:var(--soft);border-radius:10px;position:relative;overflow:hidden;display:flex;align-items:flex-end}.wb .col i{display:block;width:100%;background:var(--accbg);border-radius:10px}
+.wb .col em{position:absolute;left:0;right:0;border-top:2px dashed var(--mute)}.wb.cur small{color:var(--acc);font-weight:700}.wb span{color:var(--mute)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Repas & courses</h1>
-  <p class="sub">Manger assez de protéines, pas cher, sans réfléchir chaque soir à ce que tu vas cuisiner.</p>
+  <p class="sub">Une photo par repas : l'app compte les calories et les protéines et te dit ce qui manque.</p>
   <div class="tabs" role="tablist">
     <button role="tab" data-v="jour" aria-selected="true">Aujourd'hui</button>
     <button role="tab" data-v="menu" aria-selected="false">Menu de la semaine</button>
@@ -71,23 +86,36 @@ dialog::backdrop{background:#0006}
   </div>
 
   <section id="v-jour">
-    <div class="top">
+    <div class="shoot card">
+      <div><h2 style="margin:0">Qu'est-ce que tu manges ?</h2><p class="sub" style="margin:4px 0 0">Prends ton assiette en photo : l'IA estime les calories, les protéines et ce qui manque.</p></div>
+      <label class="btn big-btn"><input type="file" accept="image/*" id="phIn" multiple hidden>📷 Photo du repas</label>
+      <input id="phNote" placeholder="Précision (facultatif) : « 2 œufs, portion de pâtes moyenne »" aria-label="Précision sur le repas">
+      <p class="sub" id="phSt" style="margin:0"></p>
+    </div>
+    <div class="top" style="margin-top:14px">
       <div class="card">
-        <h2>Protéines du jour</h2>
-        <div class="ring"><svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--soft)" stroke-width="14"/><circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="var(--accbg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/></svg>
-          <div><div class="big" id="pTot">0 g</div><div class="sub" style="margin:4px 0 0" id="pObj"></div></div></div>
-        <div class="row" style="margin-top:12px"><label style="font-size:13px;color:var(--mute);flex:1">Ton poids (kg)<input id="kg" inputmode="decimal"></label><label style="font-size:13px;color:var(--mute);flex:1">Objectif g/kg<input id="gkg" inputmode="decimal" value="1.8"></label></div>
+        <h2>Ta journée</h2>
+        <div class="ring"><svg width="132" height="132" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--soft)" stroke-width="12"/><circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="var(--accbg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/></svg>
+          <div><div class="big" id="kTot">0</div><div class="sub" style="margin:4px 0 0" id="kObj"></div></div></div>
+        <div class="macros" id="macros"></div>
+        <p class="verdict" id="verdict"></p>
+        <button class="btn ghost sm" id="bilanJ">✨ Qu'est-ce qui me manque aujourd'hui ?</button>
+        <div class="out" id="bilanOut" hidden></div>
+        <details id="objD" style="margin-top:14px"><summary>Mes objectifs</summary>
+          <div class="obj"><label>Calories / jour<input id="kcalObj" inputmode="numeric" placeholder="à définir"></label><label>Poids (kg)<input id="kg" inputmode="decimal"></label><label>Protéines g/kg<input id="gkg" inputmode="decimal" value="1.8"></label></div>
+          <p class="sub" style="font-size:13px;margin:6px 0 0">Protéines visées : poids × g/kg. Fibres : 30 g. Fruits et légumes : 5 portions.</p></details>
       </div>
       <div class="card">
-        <h2>Ce que tu as mangé</h2>
+        <h2>Tes repas</h2>
         <div id="meals"></div>
-        <form class="row" id="mF" style="margin-top:8px"><input id="mN" placeholder="Repas (ex. 3 œufs + pain)" aria-label="Repas" style="flex:3 1 200px"><input id="mP" inputmode="numeric" placeholder="g prot." aria-label="Protéines en grammes" style="flex:1 1 80px"><button class="btn">Ajouter</button></form>
-        <div class="quick" id="quick"></div>
-        <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="fromMenu">+ Repas prévus au menu</button></div>
-        <form class="row" id="fridgeF" style="margin-top:8px"><input id="fridgeIn" placeholder="Dans mon frigo : œufs, riz, courgette…" aria-label="Ce que tu as dans ton frigo" style="flex:1"><button class="btn ghost sm" id="fridge">✨ Que cuisiner ?</button></form>
+        <details style="margin-top:10px"><summary>Ajouter sans photo</summary>
+          <form class="row" id="mF" style="margin-top:8px"><input id="mN" placeholder="Ex. 3 œufs + pain complet" aria-label="Repas" style="flex:1 1 200px"><button class="btn">Estimer</button></form>
+          <div class="quick" id="quick"></div></details>
+        <form class="row" id="fridgeF" style="margin-top:12px"><input id="fridgeIn" placeholder="Dans mon frigo : œufs, riz, courgette…" aria-label="Ce que tu as dans ton frigo" style="flex:1"><button class="btn ghost sm" id="fridge">✨ Que cuisiner ?</button></form>
         <div class="out" id="fridgeOut" hidden></div>
       </div>
     </div>
+    <div class="card" style="margin-top:14px"><h2>Ta semaine</h2><div class="wbars" id="wbars"></div><p class="sub" id="wSum" style="margin:8px 0 0"></p></div>
   </section>
 
   <section id="v-menu" hidden>
@@ -147,22 +175,48 @@ const allR=()=>Object.assign({},Object.fromEntries(R0.map(r=>[r.id,r])),R);
 const SLOTS=['midi','soir'];
 const JOURS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 
-// ---- aujourd'hui ----
+// ---- aujourd'hui : photos analysées par l'IA ----
+const prof=()=>JSON.parse(localStorage.getItem('vie:repas:profil')||'{}');
 function target(){return Math.round(num($('kg').value)*num($('gkg').value))||0}
-function renderDay(){const d=J[ds]||{repas:[]};const tot=d.repas.reduce((a,m)=>a+num(m.p),0);const tg=target();
-  $('pTot').innerHTML=Math.round(tot)+' g'+(tg?`<small> / ${tg} g</small>`:'');$('pObj').textContent=tg?(tot>=tg?'Objectif atteint 💪':`Encore ${Math.round(tg-tot)} g`):'Entre ton poids pour avoir ton objectif.';
-  $('arc').style.strokeDashoffset=314-314*Math.min(1,tg?tot/tg:0);
-  $('meals').innerHTML=d.repas.map((m,i)=>`<div class="meal"><span>${esc(m.n)}</span><b>${Math.round(num(m.p))} g</b><button class="x" data-md="${i}" aria-label="Retirer">×</button></div>`).join('')||'<p class="sub">Rien noté pour l\'instant.</p>';}
-const QUICK=[['3 œufs',18],['Yaourt grec 150 g',15],['Blanc de poulet 150 g',45],['Thon 1 boîte',25],['Shake whey',25],['Skyr 250 g',27],['Mozzarella 125 g',22],['Lentilles 1 assiette',18]];
-$('quick').innerHTML=QUICK.map(([n,p])=>`<button data-q="${esc(n)}" data-p="${p}">+ ${esc(n)} <small>${p} g</small></button>`).join('');
-async function addMeal(n,p){const d=J[ds]||{date:ds,repas:[]};d.repas=[...(d.repas||[]),{n,p:num(p)}];d.date=ds;d.proteines=d.repas.reduce((a,m)=>a+num(m.p),0);J[ds]=d;renderDay();await Store.put('jours',ds,d);
-  // partage avec Athlete OS (nutrition du jour)
-  const sj=Store.peek('sport','jours');Store.poke('sport','jours',ds,{...(sj[ds]||{}),proteines:d.proteines})}
-$('quick').onclick=e=>{const b=e.target.closest('[data-q]');if(b)addMeal(b.dataset.q,b.dataset.p)};
-$('mF').onsubmit=e=>{e.preventDefault();const n=$('mN').value.trim();if(!n)return;addMeal(n,$('mP').value);$('mN').value='';$('mP').value=''};
-$('meals').onclick=async e=>{const b=e.target.closest('[data-md]');if(!b)return;const d=J[ds];d.repas.splice(+b.dataset.md,1);d.proteines=d.repas.reduce((a,m)=>a+num(m.p),0);renderDay();await Store.put('jours',ds,d)};
-['kg','gkg'].forEach(i=>$(i).onchange=()=>{localStorage.setItem('vie:repas:profil',JSON.stringify({kg:$('kg').value,gkg:$('gkg').value}));renderDay()});
-$('fromMenu').onclick=()=>{const m=MENU[monday(ds)]||{};const idx=(new Date().getDay()+6)%7;const A=allR();let n=0;for(const s of SLOTS){const id=m[idx+'-'+s];if(id&&A[id]){addMeal(A[id].n,A[id].p);n++}}if(!n)alertMsg('Rien de prévu au menu aujourd\'hui.')};
+const sum=(l,k)=>l.reduce((a,m)=>a+num(m[k]),0);
+const ANALYSE=`Tu es diététicien du sport. Analyse ce repas d'un étudiant de 21 ans qui fait du kick boxing et de la course. Estime les quantités de façon réaliste d'après la taille de l'assiette. Réponds en JSON uniquement :
+{"plat":"nom court en français","aliments":["120 g pâtes cuites", "..."],"kcal":nombre,"proteines":g,"glucides":g,"lipides":g,"fibres":g,"legumes":portions de fruits et légumes (0-3),"score":note sur 10 pour un sportif,"conseil":"une phrase concrète pour améliorer ce repas"}`;
+async function analyser(m){const imgs=[];if(m.photo){const u=await Photos.get(m.photo);if(u)imgs.push(u)}
+  const t=await askIA(ANALYSE+(m.note?`\nPrécision de l'étudiant : ${m.note}`:'')+(imgs.length?'':`\nPas de photo, description : ${m.n}`),{json:true,images:imgs,maxTokens:1200});
+  const j=jsonDe(t);if(!j||!isFinite(+j.kcal))return false;
+  Object.assign(m,{n:String(j.plat||m.n||'Repas'),aliments:(j.aliments||[]).map(String).slice(0,8),kcal:num(j.kcal),p:num(j.proteines),g:num(j.glucides),l:num(j.lipides),f:num(j.fibres),v:num(j.legumes),score:num(j.score),conseil:String(j.conseil||''),ok:true});return true}
+async function saveDay(){const d=J[ds];d.date=ds;const r=d.repas||[];Object.assign(d,{proteines:sum(r,'p'),kcal:sum(r,'kcal'),glucides:sum(r,'g'),lipides:sum(r,'l'),fibres:sum(r,'f'),legumes:sum(r,'v')});renderDay();renderWeekBars();await Store.put('jours',ds,d);
+  const sj=Store.peek('sport','jours');Store.poke('sport','jours',ds,{...(sj[ds]||{}),proteines:d.proteines,kcal:d.kcal})}
+async function nouveauRepas(m){J[ds]=J[ds]||{date:ds,repas:[]};J[ds].repas=[...(J[ds].repas||[]),m];await saveDay();
+  if(!iaDispo()){$('phSt').textContent='Enregistré. Ajoute ta clé Gemini (Ma vie → Réglages) pour l\'analyse.';return}
+  $('phSt').textContent='Analyse en cours…';const ok=await analyser(m);$('phSt').textContent=ok?'Analysé ✓':(iaErreur||'Analyse impossible, réessaie avec « Analyser ».');await saveDay()}
+$('phIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const note=$('phNote').value.trim();$('phNote').value='';
+  for(const f of fs){$('phSt').textContent='Photo enregistrée…';let id;try{id=(await Photos.add(f,{max:1000})).id}catch{$('phSt').textContent='Photo illisible';continue}
+    await nouveauRepas({n:'Repas',photo:id,note,t:Date.now(),h:new Date().toTimeString().slice(0,5)})}};
+function renderDay(){const d=J[ds]||{repas:[]};const r=d.repas||[];const K=sum(r,'kcal'),P=sum(r,'p'),G=sum(r,'g'),L=sum(r,'l'),F=sum(r,'f'),V=sum(r,'v');const ko=num($('kcalObj').value),tg=target();
+  $('kTot').innerHTML=Math.round(K)+(ko?`<small> / ${ko} kcal</small>`:'<small> kcal</small>');
+  $('kObj').textContent=ko?(K>ko*1.08?`${Math.round(K-ko)} kcal au-dessus`:K>=ko*.92?'Dans ton objectif ✓':`Encore ${Math.round(ko-K)} kcal`):'Définis ton objectif de calories ci-dessous.';
+  $('arc').style.strokeDashoffset=314-314*Math.min(1,ko?K/ko:0);$('arc').style.stroke=ko&&K>ko*1.08?'#c2410c':'var(--accbg)';
+  const bar=(l,v,o,u)=>`<div class="mac"><span>${l}</span><div class="mb"><i style="width:${o?Math.min(100,v/o*100):0}%"></i></div><b>${Math.round(v)}${u}${o?` <small>/ ${o}${u}</small>`:''}</b></div>`;
+  $('macros').innerHTML=bar('Protéines',P,tg,' g')+bar('Glucides',G,ko?Math.round(ko*.5/4):0,' g')+bar('Lipides',L,ko?Math.round(ko*.28/9):0,' g')+bar('Fibres',F,30,' g')+bar('Fruits & légumes',V,5,'');
+  const manque=[];if(tg&&P<tg*.8)manque.push(`${Math.round(tg-P)} g de protéines`);if(V<3)manque.push('des légumes');if(F<20&&r.length>=2)manque.push('des fibres');
+  $('verdict').textContent=!r.length?'Aucun repas aujourd\'hui. Prends ton premier en photo.':manque.length?'Il te manque : '+manque.join(', ')+'.':'Belle journée, tout est là 💪';
+  $('meals').innerHTML=r.map((m,i)=>`<article class="mm">${m.photo?`<img data-ph="${esc(m.photo)}" alt="${esc(m.n)}">`:'<div class="noph">🍽️</div>'}<div><b>${esc(m.n)}</b> <small class="sub">${esc(m.h||'')}</small>
+    ${m.ok?`<div class="chips"><span>${Math.round(m.kcal)} kcal</span><span>P ${Math.round(m.p)} g</span><span>G ${Math.round(m.g)} g</span><span>L ${Math.round(m.l)} g</span>${m.score?`<span class="sc">${m.score}/10</span>`:''}</div>${m.aliments?.length?`<p class="al">${esc(m.aliments.join(' · '))}</p>`:''}${m.conseil?`<p class="tip">💡 ${esc(m.conseil)}</p>`:''}`:`<p class="sub" style="margin:4px 0">Pas encore analysé</p>`}
+    <div class="row"><button class="btn ghost sm" data-an="${i}">${m.ok?'Réanalyser':'Analyser'}</button><button class="btn ghost sm" data-md="${i}">Supprimer</button></div></div></article>`).join('')||'<p class="sub">Rien noté pour l\'instant.</p>';
+  Photos.hydrate($('meals'))}
+function renderWeekBars(){const m=monday(ds);const ko=num($('kcalObj').value);const days=[...Array(7)].map((_,i)=>addDays(m,i));const mx=Math.max(ko||0,...days.map(k=>J[k]?.kcal||0),1);
+  $('wbars').innerHTML=days.map((k,i)=>{const d=J[k]||{};return `<div class="wb${k===ds?' cur':''}"><div class="col">${ko?`<em style="bottom:${ko/mx*100}%"></em>`:''}<i style="height:${(d.kcal||0)/mx*100}%"></i></div><small>${JOURS[i]}</small><span>${d.kcal?Math.round(d.kcal):'–'}</span></div>`}).join('');
+  const ds_=days.filter(k=>J[k]?.kcal);$('wSum').textContent=ds_.length?`Moyenne : ${Math.round(ds_.reduce((a,k)=>a+J[k].kcal,0)/ds_.length)} kcal et ${Math.round(ds_.reduce((a,k)=>a+(J[k].proteines||0),0)/ds_.length)} g de protéines par jour (${ds_.length} jour(s) suivis).`:'Les barres se remplissent avec tes photos de repas.'}
+const QUICK=[['3 œufs',18,215],['Yaourt grec 150 g',15,140],['Blanc de poulet 150 g',45,240],['Thon 1 boîte',25,120],['Shake whey',25,130],['Skyr 250 g',27,160],['Mozzarella 125 g',22,280],['Banane',1,105]];
+$('quick').innerHTML=QUICK.map(([n,p])=>`<button data-q="${esc(n)}">+ ${esc(n)} <small>${p} g</small></button>`).join('');
+$('quick').onclick=async e=>{const b=e.target.closest('[data-q]');if(!b)return;const q=QUICK.find(x=>x[0]===b.dataset.q);J[ds]=J[ds]||{date:ds,repas:[]};J[ds].repas=[...(J[ds].repas||[]),{n:q[0],p:q[1],kcal:q[2],ok:true,t:Date.now(),h:new Date().toTimeString().slice(0,5)}];await saveDay()};
+$('mF').onsubmit=e=>{e.preventDefault();const n=$('mN').value.trim();if(!n)return;$('mN').value='';nouveauRepas({n,note:n,t:Date.now(),h:new Date().toTimeString().slice(0,5)})};
+$('meals').onclick=async e=>{const d=J[ds];const del=e.target.closest('[data-md]');if(del){if(del.dataset.c!=='1'){del.dataset.c='1';del.textContent='Confirmer ?';return}const [m]=d.repas.splice(+del.dataset.md,1);if(m?.photo)Photos.del(m.photo);await saveDay();return}
+  const an=e.target.closest('[data-an]');if(an){if(!iaDispo()){$('phSt').textContent='Ajoute ta clé Gemini dans Ma vie → Réglages.';return}an.textContent='Analyse…';an.disabled=true;const ok=await analyser(d.repas[+an.dataset.an]);if(!ok)$('phSt').textContent=iaErreur||'Analyse impossible.';await saveDay()}};
+['kg','gkg','kcalObj'].forEach(i=>$(i).onchange=()=>{localStorage.setItem('vie:repas:profil',JSON.stringify({...prof(),kg:$('kg').value,gkg:$('gkg').value,kcal:$('kcalObj').value}));renderDay();renderWeekBars()});
+$('bilanJ').onclick=async()=>{const o=$('bilanOut');o.hidden=false;if(!iaDispo()){o.textContent='Ajoute ta clé Gemini gratuite dans Ma vie → Réglages.';return}o.textContent='…';const d=J[ds]||{repas:[]};
+  const t=await askIA(`Étudiant sportif (kick boxing, course), objectif ${num($('kcalObj').value)||'non défini'} kcal et ${target()||'?'} g de protéines par jour. Il est ${new Date().getHours()} h. Il a mangé aujourd'hui : ${JSON.stringify(d.repas.map(m=>({plat:m.n,kcal:m.kcal,p:m.p,g:m.g,l:m.l,fibres:m.f,legumes:m.v})))}. En français, tutoiement, sans markdown, 4 lignes : ce qui va bien, ce qui manque, et quoi manger au prochain repas (simple, pas cher, supermarché italien).`);o.textContent=t||iaErreur};
 function alertMsg(t){$('fridgeOut').hidden=false;$('fridgeOut').textContent=t}
 $('fridgeF').onsubmit=async e=>{e.preventDefault();const f=$('fridgeIn').value.trim();if(!f)return;if(!iaDispo()){alertMsg('Ajoute ta clé Gemini gratuite dans Ma vie → Réglages.');return}alertMsg('Je cherche une idée…');
   const t=await askIA(`Un étudiant sportif (kick boxing, course) à Milan a dans sa cuisine : ${f}. Propose 2 recettes rapides (moins de 20 min), riches en protéines et pas chères, avec seulement ces ingrédients (+ sel, poivre, huile, épices). Pour chacune : nom, protéines estimées en g, étapes en 3 lignes. En français, sans markdown.`);alertMsg(t||iaErreur)};
@@ -215,8 +269,8 @@ document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[role=tab]
 
 (async()=>{wk=monday(ds);
   const pr=JSON.parse(localStorage.getItem('vie:repas:profil')||'{}');const sj=Store.peek('sport','jours');const lastKg=Object.keys(sj).sort().reverse().map(k=>sj[k].poids).find(Boolean);
-  $('kg').value=pr.kg||lastKg||'';if(pr.gkg)$('gkg').value=pr.gkg;
-  const load=async()=>{[R,MENU,J]=await Promise.all([Store.list('recettes'),Store.list('menu'),Store.list('jours')]);SHOP=(await Store.list('courses')).liste||{};renderDay();renderWeek();renderShop();renderRecipes()};
+  $('kg').value=pr.kg||lastKg||'';if(pr.gkg)$('gkg').value=pr.gkg;if(pr.kcal)$("kcalObj").value=pr.kcal;else $("objD").open=true;
+  const load=async()=>{[R,MENU,J]=await Promise.all([Store.list('recettes'),Store.list('menu'),Store.list('jours')]);SHOP=(await Store.list('courses')).liste||{};renderDay();renderWeekBars();renderWeek();renderShop();renderRecipes()};
   await load();Store.onLive(load)})();
 </script>
 </body>

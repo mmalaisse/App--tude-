@@ -1,5 +1,5 @@
 // Ma vie — fonctionne hors ligne : réseau d'abord, copie en cache si pas d'internet.
-const C = 'ma-vie-v1';
+const C = 'ma-vie-v2';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./hub/', './commun/store.js', './commun/google.js', './manifest.webmanifest', './icons/icon-192.png']).catch(() => {}))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

@@ -44,7 +44,7 @@ input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var
 .cat .t{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}.cat .t i{display:block;height:100%;background:var(--acc)}
 .cat span:last-child{text-align:right}
 .receipt{font-family:"JetBrains Mono",monospace;font-size:14px}
-.receipt .l{display:grid;grid-template-columns:52px minmax(0,1fr) auto 32px;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);align-items:center}
+.receipt{font-family:Inter,system-ui,sans-serif}.scan{width:100%;justify-content:center;min-height:52px;cursor:pointer;display:flex;align-items:center;gap:8px}.receipt .l img{width:40px;height:40px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:6px;cursor:zoom-in}.receipt .l{display:grid;grid-template-columns:52px minmax(0,1fr) auto 32px;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);align-items:center}
 .receipt .l small{color:var(--mute)}
 .x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:18px;min-height:32px}
 .fix{display:grid;grid-template-columns:minmax(0,1fr) 90px 32px;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:center}
@@ -81,6 +81,8 @@ input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var
 
     <section class="card" aria-labelledby="h-add">
       <h2 id="h-add">Ajouter une dépense</h2>
+      <label class="btn scan"><input type="file" id="scanIn" accept="image/*" multiple hidden>📷 Photo du ticket ou capture de ta banque</label>
+      <p class="sub" id="scanSt" style="margin:6px 0 12px">L'IA lit le montant, le magasin et la catégorie. Plusieurs photos d'un coup, c'est possible.</p>
       <input class="amount" id="amt" inputmode="decimal" placeholder="0,00 €" aria-label="Montant en euros">
       <div class="chips" id="cats" role="group" aria-label="Catégorie"></div>
       <div class="row">
@@ -97,7 +99,7 @@ input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var
       <div id="bycat"></div>
     </section>
     <section class="card" aria-labelledby="h-list">
-      <h2 id="h-list">Ticket du mois</h2>
+      <h2 id="h-list">Dépenses du mois</h2>
       <div class="receipt" id="list"></div>
     </section>
   </div>
@@ -165,7 +167,7 @@ function render(){
   const by={};list.forEach(([,d])=>by[d.categorie]=(by[d.categorie]||0)+num(d.montant));
   const mx=Math.max(1,...Object.values(by));
   $('bycat').innerHTML=Object.keys(by).length?Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="cat"><span>${esc(CL[k]||k)}</span><span class="t"><i style="width:${v/mx*100}%"></i></span><span class="num">${eur0(v)}</span></div>`).join(''):'<p class="empty">Pas encore de dépense ce mois-ci.</p>';
-  $('list').innerHTML=list.length?list.map(([id,d])=>`<div class="l"><small>${d.date.slice(8)}/${d.date.slice(5,7)}</small><span>${esc((CL[d.categorie]||'').split(' ')[0])} ${esc(d.note||CL[d.categorie]?.slice(2)||'')}</span><b>${eur(num(d.montant))}</b><button class="x" data-id="${id}" aria-label="Supprimer">×</button></div>`).join('')+`<div class="l"><small></small><b>TOTAL</b><b>${eur(spent)}</b><span></span></div>`:'<p class="empty">Le ticket est vide.</p>';
+  $('list').innerHTML=list.length?list.map(([id,d])=>`<div class="l"><small>${d.date.slice(8)}/${d.date.slice(5,7)}</small><span>${d.photo?`<img data-ph="${esc(d.photo)}" alt="Ticket">`:''}${esc((CL[d.categorie]||'').split(' ')[0])} ${esc(d.note||CL[d.categorie]?.slice(2)||'')}</span><b>${eur(num(d.montant))}</b><button class="x" data-id="${id}" aria-label="Supprimer">×</button></div>`).join('')+`<div class="l"><small></small><b>TOTAL</b><b>${eur(spent)}</b><span></span></div>`:'<p class="empty">Aucune dépense ce mois-ci.</p>';Photos.hydrate($('list'));
   $('fixes').innerHTML=Object.entries(F).map(([id,f])=>`<div class="fix"><span>${esc(f.nom)}</span><span class="num">${eur0(num(f.montant))}</span><button class="x" data-fx="${id}" aria-label="Supprimer ${esc(f.nom)}">×</button></div>`).join('')||'<p class="empty">Aucun frais fixe.</p>';
   // cagnotte
   const g=num(S.objectifMontant),saved=num(S.cagnotte);
@@ -178,12 +180,21 @@ function render(){
   if(document.activeElement!==$('gname'))$('gname').value=S.objectifNom||'';
   if(document.activeElement!==$('gamt'))$('gamt').value=S.objectifMontant||'';
 }
+// ---- tickets en photo : l'IA lit le montant ----
+$('scanIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let n=0,tot=0;
+  for(const f of fs){$('scanSt').textContent='Lecture du ticket…';let ph;try{ph=await Photos.add(f,{max:1400,q:.8})}catch{$('scanSt').textContent='Photo illisible';continue}
+    if(!iaDispo()){const id=Store.id();D[id]={montant:0,categorie:'autre',note:'Ticket à lire',date:today(),t:Date.now(),photo:ph.id};await Store.put('depenses',id,D[id]);$('scanSt').textContent='Photo gardée. Ajoute ta clé Gemini (Ma vie → Réglages) pour lire les montants.';continue}
+    const t=await askIA(`Lis ce ticket de caisse, cette facture ou cette capture d'appli bancaire d'un étudiant en Erasmus à Milan. Aujourd'hui : ${today()}. Liste chaque dépense (si c'est un ticket de caisse, UNE seule dépense avec le total payé). Catégories possibles : ${CATS.map(c=>c[0]).join(', ')}. Réponds en JSON uniquement : [{"montant":nombre en euros,"categorie":"...","note":"magasin ou objet, court","date":"AAAA-MM-JJ"}]. Ignore les remboursements et les virements reçus.`,{json:true,images:[ph.url],maxTokens:1500});
+    let l=jsonDe(t);if(l&&!Array.isArray(l))l=[l];
+    if(!l||!l.length){$('scanSt').textContent=iaErreur||'Je n\'ai pas réussi à lire ce ticket.';Photos.del(ph.id);continue}
+    for(const x of l){const m=num(x.montant);if(!m)continue;const id=Store.id();const dt=/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')&&x.date<=today()?x.date:today();D[id]={montant:Math.abs(m),categorie:CL[x.categorie]?x.categorie:'autre',note:String(x.note||'').slice(0,60),date:dt,t:Date.now(),photo:ph.id};await Store.put('depenses',id,D[id]);n++;tot+=Math.abs(m)}}
+  render();if(n){$('scanSt').textContent=`${n} dépense(s) ajoutée(s) : ${eur(tot)} ✓ (vérifie la liste ci-dessous)`;toast('Ajouté : '+eur(tot))}};
 async function saveS(){await Store.put('reglages','budget',S)}
 $('add').onclick=async()=>{const m=num($('amt').value);if(!m){$('amt').focus();return}
   const id=Store.id();D[id]={montant:m,categorie:cat,note:$('note').value.trim(),date:$('date').value||today(),t:Date.now()};
   $('amt').value='';$('note').value='';render();await Store.put('depenses',id,D[id]);toast('Ajouté : '+eur(m))};
 ['amt','note'].forEach(i=>$(i).addEventListener('keydown',e=>{if(e.key==='Enter')$('add').click()}));
-$('list').onclick=async e=>{const b=e.target.closest('[data-id]');if(!b)return;delete D[b.dataset.id];render();await Store.del('depenses',b.dataset.id)};
+$('list').onclick=async e=>{const im=e.target.closest('img[data-ph]');if(im){window.open().document.write(`<img src="${im.src}" style="max-width:100%">`);return}const b=e.target.closest('[data-id]');if(!b)return;if(D[b.dataset.id].photo&&!Object.entries(D).some(([k,x])=>k!==b.dataset.id&&x.photo===D[b.dataset.id].photo))Photos.del(D[b.dataset.id].photo);delete D[b.dataset.id];render();await Store.del('depenses',b.dataset.id)};
 $('fixes').onclick=async e=>{const b=e.target.closest('[data-fx]');if(!b)return;delete F[b.dataset.fx];render();await Store.del('fixes',b.dataset.fx)};
 $('fxadd').onclick=async()=>{const n=$('fxname').value.trim(),m=num($('fxamt').value);if(!n||!m)return;const id=Store.id();F[id]={nom:n,montant:m};$('fxname').value='';$('fxamt').value='';render();await Store.put('fixes',id,F[id])};
 $('income').onchange=()=>{S.revenus=num($('income').value);render();saveS()};

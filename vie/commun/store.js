@@ -92,7 +92,9 @@
     if (!key) { iaErreur = 'Ajoute ta clé Gemini gratuite dans les Réglages de Ma vie.'; return null; }
     let mi = 0, search = !!(opts && opts.webSearch);
     for (let a = 0; a < 6; a++) {
-      const body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: (opts && opts.maxTokens) || 4096 } };
+      const parts = [{ text: prompt }];
+      for (const im of (opts && opts.images) || []) { const m = /^data:([^;]+);base64,(.*)$/.exec(im); if (m) parts.push({ inline_data: { mime_type: m[1], data: m[2] } }); }
+      const body = { contents: [{ role: 'user', parts }], generationConfig: { maxOutputTokens: (opts && opts.maxTokens) || 4096 } };
       if (opts && opts.json) body.generationConfig.responseMimeType = 'application/json';
       if (search) { body.tools = [{ google_search: {} }]; delete body.generationConfig.responseMimeType; }
       let r;
@@ -115,11 +117,36 @@
     return null;
   }
   window.askClaude = window.askIA = async function (prompt, opts) {
-    if (inClaude) {
+    const imgs = opts && opts.images && opts.images.length;
+    if (inClaude && !(imgs && Reglages.get().geminiKey)) {
       try { const sample = await window.claude.use('sample'); if (sample) { const r = await sample(prompt, opts || {}); if (r && r.text) return r.text; } } catch (e) { console.warn(e); }
     }
     return gemini(prompt, opts);
   };
+  // ---------- Photos : réduites puis gardées sur l'appareil (IndexedDB, bien plus de place que localStorage) ----------
+  window.Photos = (() => {
+    let dbp;
+    const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('vie-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+    const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('p', mode); const r = fn(t.objectStore('p')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
+    const cache = {};
+    function reduire(file, max = 1100, q = .78) {
+      return new Promise((res, rej) => {
+        const img = new Image(), u = URL.createObjectURL(file);
+        img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', q)); };
+        img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Photo illisible')); };
+        img.src = u;
+      });
+    }
+    return {
+      reduire,
+      async add(file, o) { const url = await reduire(file, o && o.max, o && o.q); const id = 'ph' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); await tx('readwrite', st => st.put(url, id)); cache[id] = url; try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { } return { id, url }; },
+      async get(id) { if (!id) return null; if (cache[id]) return cache[id]; const u = await tx('readonly', st => st.get(id)); if (u) cache[id] = u; return u || null; },
+      del: id => { delete cache[id]; return tx('readwrite', st => st.delete(id)); },
+      // remplit toutes les <img data-ph="id"> d'un bloc
+      async hydrate(root) { for (const el of (root || document).querySelectorAll('img[data-ph]')) { const u = await Photos.get(el.dataset.ph); if (u) el.src = u; else el.alt = 'Photo absente sur cet appareil'; } }
+    };
+  })();
+
   // extrait un objet/tableau JSON d'une réponse texte
   window.jsonDe = t => { if (!t) return null; try { const a = t.search(/[\[{]/), b = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']')); return JSON.parse(t.slice(a, b + 1)); } catch { return null; } };
 
@@ -127,12 +154,14 @@
   if (!inClaude && APP !== 'hub') {
     addEventListener('DOMContentLoaded', () => {
       const a = document.createElement('a');
-      a.href = '../hub/'; a.textContent = '← Ma vie'; a.className = 'vie-retour';
-      a.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:50;background:#1f9d55;color:#fff;padding:10px 14px;border-radius:99px;font:600 14px Inter,system-ui,sans-serif;text-decoration:none;box-shadow:0 6px 20px #0003';
+      a.href = '../hub/'; a.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>'; a.setAttribute('aria-label', 'Retour à Ma vie'); a.className = 'vie-retour';
+      a.style.cssText = 'position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:50;width:48px;height:48px;display:flex;align-items:center;justify-content:center;background:#171717e6;color:#fff;border-radius:50%;text-decoration:none;box-shadow:0 6px 20px #0003;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)';
       document.body.appendChild(a);
     });
   }
   if (!inClaude && location.protocol.startsWith('http')) {
+    for (const [n, c] of [['apple-mobile-web-app-capable', 'yes'], ['mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-title', 'Ma vie'], ['apple-mobile-web-app-status-bar-style', 'default']]) if (!document.querySelector(`meta[name="${n}"]`)) { const x = document.createElement('meta'); x.name = n; x.content = c; document.head.appendChild(x); }
+    if (!document.querySelector('link[rel=apple-touch-icon]')) { const x = document.createElement('link'); x.rel = 'apple-touch-icon'; x.href = '../icons/icon-192.png'; document.head.appendChild(x); }
     if (!document.querySelector('link[rel=manifest]')) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = '../manifest.webmanifest'; document.head.appendChild(l); }
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => { });
   }

@@ -5,10 +5,14 @@
   const SCOPES = [
     'https://www.googleapis.com/auth/calendar.readonly',
     'https://www.googleapis.com/auth/gmail.readonly',
-    'https://www.googleapis.com/auth/drive.appdata'
+    'https://www.googleapis.com/auth/drive.appdata',
+    // seulement les agendas créés par Ma vie (pour les rappels sur le téléphone), pas les tiens
+    'https://www.googleapis.com/auth/calendar.app.created'
   ].join(' ');
+  const SCOPE_V = '2';
   const TK = 'vie:_gtoken';
   let gisP = null;
+  if (localStorage.getItem('vie:_gscopev') !== SCOPE_V) { localStorage.removeItem(TK); localStorage.removeItem('vie:_gconnu'); }
   const tok = () => { try { const t = JSON.parse(sessionStorage.getItem(TK) || localStorage.getItem(TK) || 'null'); return t && t.exp > Date.now() + 60000 ? t.v : null; } catch { return null; } };
   function gis() {
     return (gisP ||= new Promise((res, rej) => {
@@ -31,7 +35,7 @@
         callback: r => {
           if (r.error) return rej(new Error('Connexion Google refusée : ' + r.error));
           const v = { v: r.access_token, exp: Date.now() + (r.expires_in || 3600) * 1000 };
-          localStorage.setItem(TK, JSON.stringify(v)); localStorage.setItem('vie:_gconnu', '1'); res(v.v);
+          localStorage.setItem(TK, JSON.stringify(v)); localStorage.setItem('vie:_gconnu', '1'); localStorage.setItem('vie:_gscopev', SCOPE_V); res(v.v);
         },
         error_callback: e => rej(new Error('Connexion Google annulée' + (e?.type ? ' (' + e.type + ')' : '')))
       });
@@ -42,8 +46,35 @@
     const t = await connect(false);
     const r = await fetch(url, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + t }, opt && opt.headers) }));
     if (r.status === 401) { localStorage.removeItem(TK); throw new Error('needclick'); }
+    if (r.status === 403 && /insufficient|scope/i.test(await r.clone().text())) { localStorage.removeItem(TK); localStorage.removeItem('vie:_gconnu'); throw new Error('needclick'); }
     if (!r.ok) throw new Error('Google ' + r.status + ' : ' + (await r.text()).slice(0, 160));
     return r.status === 204 ? null : r.json();
+  }
+
+  // Rappels : un agenda « Ma vie · rappels » créé par l'app, avec une notification à l'heure de chaque rappel.
+  // Google Agenda les affiche sur le téléphone même quand Ma vie est fermée.
+  const CAL = 'https://www.googleapis.com/calendar/v3/calendars';
+  const BYDAY = { '': '', 'L-V': ';BYDAY=MO,TU,WE,TH,FR', 'L': ';BYDAY=MO', 'Ma': ';BYDAY=TU', 'Me': ';BYDAY=WE', 'J': ';BYDAY=TH', 'V': ';BYDAY=FR', 'Sa': ';BYDAY=SA', 'D': ';BYDAY=SU' };
+  async function rappels(items, baseUrl) {
+    const json = b => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+    let cal = localStorage.getItem('vie:_gcal');
+    const map = JSON.parse(localStorage.getItem('vie:_gcalev') || '{}');
+    if (cal) { try { await api(CAL + '/' + encodeURIComponent(cal)); } catch (e) { if (/ 404| 410/.test(e.message)) cal = null; else throw e; } }
+    if (!cal) { const c = await api(CAL, json({ summary: 'Ma vie · rappels', description: 'Créé par Ma vie. Tu peux le supprimer à tout moment.', timeZone: 'Europe/Brussels' })); cal = c.id; localStorage.setItem('vie:_gcal', cal); for (const k in map) delete map[k]; }
+    for (const [k, id] of Object.entries(map)) { await api(CAL + '/' + encodeURIComponent(cal) + '/events/' + id, { method: 'DELETE' }).catch(() => { }); delete map[k]; }
+    const d = new Date(); const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    for (const r of items) {
+      const [h, m] = r.h.split(':').map(Number); const e = new Date(2000, 0, 1, h, m + 5); const fin = String(e.getHours()).padStart(2, '0') + ':' + String(e.getMinutes()).padStart(2, '0');
+      const ev = await api(CAL + '/' + encodeURIComponent(cal) + '/events', json({
+        summary: r.t, description: r.url ? new URL(r.url, baseUrl).href : '', transparency: 'transparent',
+        start: { dateTime: ds + 'T' + r.h + ':00', timeZone: 'Europe/Brussels' }, end: { dateTime: ds + 'T' + (fin < r.h ? '23:59' : fin) + ':00', timeZone: 'Europe/Brussels' },
+        recurrence: ['RRULE:FREQ=' + (BYDAY[r.j || ''] ? 'WEEKLY' : 'DAILY') + (BYDAY[r.j || ''] || '')],
+        reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] }
+      }));
+      map[r.id] = ev.id;
+    }
+    localStorage.setItem('vie:_gcalev', JSON.stringify(map)); localStorage.setItem('vie:_gcalsync', String(Date.now()));
+    return items.length;
   }
 
   async function agenda(fromDs, toDs) {
@@ -137,6 +168,6 @@
   window.Google = {
     get ready() { return !!Reglages.get().gClientId; },
     get connected() { return !!tok(); },
-    connect, agenda, mails, sync, exporter, importer
+    connect, agenda, mails, sync, exporter, importer, rappels
   };
 })();

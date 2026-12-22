@@ -9,6 +9,9 @@
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ma vie">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="claude:search" content="Tableau de bord personnel du matin : récap de la journée, météo, rendez-vous, mails non lus, tâches, examens, budget, habitudes cochées automatiquement, puis un centre d'information avec un bouton vert pour chaque application personnelle. Style clair et chaleureux.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -57,10 +60,10 @@ input,select{font:16px Inter;color:var(--ink);background:transparent;border:1px 
 .kpi.alerte b{color:var(--warn)}
 .centre{margin-top:30px}
 .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-.app{display:flex;flex-direction:column;gap:4px;background:var(--green);color:#fff;text-decoration:none;border-radius:16px;padding:16px;min-height:100px;transition:background .15s,transform .15s;position:relative}
-.app:hover{background:var(--green2);transform:translateY(-2px)}
+.app{display:flex;flex-direction:column;gap:4px;background:var(--c,var(--green));color:#fff;text-decoration:none;border-radius:16px;padding:16px;min-height:100px;transition:background .15s,transform .15s;position:relative}
+.app:hover{filter:brightness(1.12);transform:translateY(-2px)}
 .app b{font:800 19px Archivo}.app span{font-size:14px;opacity:.92}.app i{font-style:normal;font-size:22px}
-.app .dot{position:absolute;top:12px;right:12px;background:#fff;color:var(--green2);border-radius:99px;font:700 12px Inter;padding:2px 8px}
+.app .dot{position:absolute;top:12px;right:12px;background:#fff;color:var(--c,var(--green2));border-radius:99px;font:700 12px Inter;padding:2px 8px}
 .status{font-size:13px;color:var(--mute)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:16px}@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
 .hab{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.hab input{width:22px;height:22px;accent-color:var(--green)}.hab small{margin-left:auto;color:var(--mute);display:flex;gap:8px;align-items:center}
@@ -85,6 +88,15 @@ label{font-size:13px;color:var(--mute);display:block}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
 .toast.on{opacity:1}
 [hidden]{display:none!important}
+.nhead,.nsync{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+.ng{font:700 12px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:16px 0 4px}
+.nrow{display:grid;grid-template-columns:auto minmax(0,1fr) 104px 32px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.nrow.off .nt{opacity:.5}.nrow .nt span{display:block}.nrow .nt small{color:var(--mute);font-size:12px}
+.nrow input[type=time]{padding:6px;font:14px Inter;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit}
+.sw{position:relative;width:46px;height:28px;flex:none;cursor:pointer}.sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.sw i{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:background .15s}.sw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .15s}
+.sw input:checked+i{background:var(--green)}.sw input:checked+i::after{transform:translateX(18px)}.sw input:focus-visible+i{outline:2px solid var(--green);outline-offset:2px}
+.addr{margin-top:10px}.addr summary{cursor:pointer;font-weight:600;color:var(--green)}
 @media (prefers-reduced-motion:reduce){.app{transition:none}}
 </style>
 </head>
@@ -138,11 +150,12 @@ label{font-size:13px;color:var(--mute);display:block}
     <div id="todos"></div>
   </details>
 
-  <details class="card" id="rapCard"><summary>Rappels sur ton téléphone</summary>
-    <p class="status">Deux façons, gratuites : <b>1)</b> ajoute-les à ton agenda Google (fiable, même app fermée) avec le bouton ci-dessous ; <b>2)</b> les notifications de cette app, quand elle est ouverte ou installée.</p>
+  <details class="card" id="rapCard"><summary>🔔 Notifications</summary>
+    <div class="nhead"><div><b id="nState">Notifications désactivées</b><p class="status" style="margin:2px 0 0">Choisis ce que tu veux recevoir. Tout s'enregistre tout seul.</p></div><button class="btn g" id="notif">Activer</button></div>
+    <div class="nsync"><div><b>Sur ton téléphone, même app fermée</b><p class="status" id="gSyncTxt" style="margin:2px 0 0">Les rappels passent par un agenda Google « Ma vie · rappels » créé par l'app : ton téléphone sonne à l'heure, même si Ma vie est fermée.</p></div><button class="btn ghost" id="gSync">📲 Envoyer sur mon téléphone</button></div>
     <div id="raps"></div>
-    <form id="rapForm" class="rap" style="border:0"><input id="rH" type="time" value="12:30" aria-label="Heure"><input id="rT" placeholder="Texte du rappel" aria-label="Texte"><select id="rJ" aria-label="Jours"><option value="">Tous les jours</option><option value="L-V">Lun → ven</option><option value="D">Le dimanche</option><option value="Ma">Le mardi</option></select><button class="x" aria-label="Ajouter">＋</button></form>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn g" id="ics">📅 Ajouter à mon agenda (.ics)</button><button class="btn ghost" id="notif">🔔 Activer les notifications</button><button class="btn ghost" id="notifTest">Tester</button></div>
+    <details class="addr"><summary>＋ Ajouter un rappel</summary><form id="rapForm" class="rap" style="border:0"><input id="rH" type="time" value="12:30" aria-label="Heure"><input id="rT" placeholder="Texte du rappel" aria-label="Texte"><select id="rJ" aria-label="Jours"></select><button class="btn g" style="min-height:40px">Ajouter</button></form></details>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost" id="notifTest">Envoyer un test</button><button class="btn ghost" id="ics">Fichier agenda (.ics)</button><button class="btn ghost" id="rapReset">Rappels par défaut</button></div>
   </details>
 
   <details class="card"><summary>Réglages</summary>
@@ -179,26 +192,25 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTi
 
 // ---------- apps ----------
 const APPS=[
- ['annee','🗓️','Mon année 2027','Vision, objectifs, jour, semaine, mois'],
- ['sport','🥊','Athlete OS','Forme du jour, séances, plan · bêta'],
- ['italien','🇮🇹','Italiano','Italien pour Milan : 10 min par jour'],
- ['budget','💶','Budget Erasmus','Reste à dépenser par jour, cagnotte'],
- ['repas','🥗','Repas & courses','Protéines, menus, liste de courses'],
- ['voyages','✈️','Voyages','Week-ends depuis Milan, budget, checklist'],
- ['focus','⏱️','Focus','Temps d\'écran et blocs sans téléphone'],
- ['parolefr','🎙️','Parole','Oral et vocabulaire en français'],
- ['paroleen','🇬🇧','Speak English','Prononciation et oral en anglais'],
- ['entretiens','💼','Banque d\'histoires','Entretiens de stage, méthode STAR'],
- ['bilan','🌙','Bilan','Bilan du soir et de la semaine'],
- ['journal','📓','Journal','Une page par jour, gratitude, idées'],
- ['cerveau','🧠','Second cerveau','Tout ce qui compte, relié'],
- ['biblio','📚','Bibliothèque','Livres, articles, vidéos'],
- ['style','🧥','Style & envies','Garde-robe, parfums, liste d\'envies'],
- ['marque','🎨','Kit de marque','Couleurs, polices, site'],
+ ['annee','#4338ca','🗓️','Mon année 2027','Vision, objectifs, jour, semaine, mois'],
+ ['sport','#c2410c','🥊','Athlete OS','Forme du jour, séances, plan · bêta'],
+ ['italien','#15803d','🇮🇹','Italiano','Italien pour Milan : 10 min par jour'],
+ ['budget','#0f766e','💶','Budget Erasmus','Reste à dépenser par jour, cagnotte'],
+ ['repas','#b45309','🥗','Repas & courses','Protéines, menus, liste de courses'],
+ ['voyages','#0369a1','✈️','Voyages','Week-ends depuis Milan, budget, checklist'],
+ ['focus','#334155','⏱️','Focus','Temps d\'écran et blocs sans téléphone'],
+ ['parolefr','#be123c','🎙️','Parole','Oral et vocabulaire en français'],
+ ['paroleen','#1d4ed8','🇬🇧','Speak English','Prononciation et oral en anglais'],
+ ['entretiens','#4d5b23','💼','Banque d\'histoires','Entretiens de stage, méthode STAR'],
+ ['bilan','#5b21b6','🌙','Bilan','Bilan du soir et de la semaine'],
+ ['journal','#9a3412','📓','Journal','Une page par jour, gratitude, idées'],
+ ['cerveau','#a21caf','🧠','Second cerveau','Tout ce qui compte, relié'],
+ ['biblio','#7c2d12','📚','Bibliothèque','Livres, articles, vidéos'],
+ ['style','#292524','🧥','Style & envies','Garde-robe, parfums, liste d\'envies'],
 ];
 function renderApps(badges){
-  $('apps').innerHTML=APPS.map(([k,i,n,d])=>`<a class="app" href="${L(k)}"${Store.inClaude?' target="_blank" rel="noopener"':''}><i aria-hidden="true">${i}</i><b>${esc(n)}</b><span>${esc(d)}</span>${badges&&badges[k]?`<span class="dot">${esc(badges[k])}</span>`:''}</a>`).join('')
-   +`<a class="app" href="${Moteur.BLOCUS}" target="_blank" rel="noopener"><i aria-hidden="true">🎓</i><b>Blocus Hub</b><span>Planning, Pomodoro, Quizlet, QCM, fiches</span>${badges&&badges.blocus?`<span class="dot">${esc(badges.blocus)}</span>`:''}</a>`;
+  $('apps').innerHTML=APPS.map(([k,c,i,n,d])=>`<a class="app" style="--c:${c}" href="${L(k)}"${Store.inClaude?' target="_blank" rel="noopener"':''}><i aria-hidden="true">${i}</i><b>${esc(n)}</b><span>${esc(d)}</span>${badges&&badges[k]?`<span class="dot">${esc(badges[k])}</span>`:''}</a>`).join('')
+   +`<a class="app" style="--c:#1e3a5f" href="${Moteur.BLOCUS}" target="_blank" rel="noopener"><i aria-hidden="true">🎓</i><b>Blocus Hub</b><span>Planning, Pomodoro, Quizlet, QCM, fiches</span>${badges&&badges.blocus?`<span class="dot">${esc(badges.blocus)}</span>`:''}</a>`;
 }
 
 let P=Reglages.get(),T={},mails=null,events=null,meteo=null,S=null;
@@ -318,10 +330,11 @@ function renderTodos(){
    [!!R.gClientId||Store.inClaude,'Ton ID client Google','Pour voir agenda et mails ici et synchroniser ton téléphone et ton PC. Guide dans Réglages.'],
    [!!localStorage.getItem('vie:_sync')||Store.inClaude,'Première synchronisation Drive','Réglages → « Synchroniser avec Google Drive », sur ton PC puis sur ton téléphone.'],
    [!!localStorage.getItem('vie:_installee')||matchMedia('(display-mode: standalone)').matches,'Installer l\'app sur ton téléphone','Ouvre cette page dans Chrome (Android) ou Safari (iPhone) → « Ajouter à l\'écran d\'accueil ».'],
-   [!!localStorage.getItem('vie:_ics'),'Rappels dans ton agenda','Section « Rappels » → bouton .ics (les principaux sont déjà dans ton Google Agenda).'],
+   [!!localStorage.getItem('vie:_ics'),'Notifications sur ton téléphone','Section « Notifications » : active-les, choisis lesquelles tu veux, puis « Envoyer sur mon téléphone ».'],
+   [!!JSON.parse(localStorage.getItem('vie:repas:profil')||'{}').kcal,'Ton objectif de calories','Dans Repas → Mes objectifs : calories par jour et poids. Ensuite, une photo par repas suffit.'],
    [!!num(B.revenus),'Tes revenus et ton loyer à Milan','Dans Budget Erasmus : bourse Erasmus, aide des parents, loyer, abonnement ATM.'],
    [!!(S&&S.examsConfirmes),'Tes dates d\'examen confirmées','Dans Blocus Hub → Planning → Examens.'],
-   [!!(S&&S.objTotal>=5),'Tes objectifs 2027','Au moins 5 objectifs datés dans Mon année 2027.'],
+   [!!(S&&S.objTotal>=5),'Tes objectifs 2027','Réponds au questionnaire Vision 2027 que Claude t\'a envoyé : on en tire tes objectifs de l\'année, du mois, de la semaine et du jour.'],
    [!!(S&&S.histoires>=3&&!S.histoiresIncompletes),'Tes histoires d\'entretien avec chiffres','Résultats IJC et Blocus Hub à compléter, et 3 autres expériences.'],
    [!!(S&&Object.keys(S.D.sportJ).length>=3),'Ta montre ou tes données de sommeil','Semaine test du 4 au 10 janvier : note sommeil, VFC, FC repos chaque matin dans Athlete OS.'],
   ];
@@ -329,25 +342,58 @@ function renderTodos(){
   $('todos').innerHTML=l.sort((a,b)=>a[0]-b[0]).map(([ok,t,d])=>`<div class="todo${ok?' ok':''}"><i>${ok?'✓':''}</i><div><b>${esc(t)}</b><p>${esc(d)}</p></div></div>`).join('');
 }
 
-// ---------- rappels ----------
-const RAP_DEF=[{h:'07:30',t:'☀️ Ouvre Ma vie : ton récap du jour',j:'',u:'hub'},{h:'08:00',t:'🎙️ 5 min d\'oral (Parole ou Speak English)',j:'',u:'parolefr'},{h:'12:45',t:'🇮🇹 10 min d\'italien',j:'',u:'italien'},{h:'16:15',t:'🥊 Kick boxing à 17 h : prépare ton sac',j:'Ma',u:'sport'},{h:'18:00',t:'📅 Bilan de la semaine + plan',j:'D',u:'bilan'},{h:'21:30',t:'🌙 Bilan du soir (2 min)',j:'',u:'bilan'}];
-const rap=()=>Reglages.get().rappels||RAP_DEF;
-const JN={'':'Tous les jours','L-V':'Lun → ven','D':'Le dimanche','Ma':'Le mardi'};
-const lienRap=u=>u==='hub'?'./':L(u);
-function renderRaps(){$('raps').innerHTML=rap().map((r,i)=>`<div class="rap"><b>${esc(r.h)}</b><span>${esc(r.t)}</span><span class="status">${JN[r.j]||''}</span><button class="x" data-rdel="${i}" aria-label="Supprimer">×</button></div>`).join('')}
-$('raps').onclick=e=>{const b=e.target.closest('[data-rdel]');if(!b)return;const l=rap();l.splice(+b.dataset.rdel,1);Reglages.set({rappels:l});renderRaps()};
-$('rapForm').onsubmit=e=>{e.preventDefault();const t=$('rT').value.trim();if(!t)return;const l=rap();l.push({h:$('rH').value,t,j:$('rJ').value,u:'hub'});l.sort((a,b)=>a.h.localeCompare(b.h));Reglages.set({rappels:l});$('rT').value='';renderRaps()};
-const jourOk=(j,d=new Date())=>{const w=d.getDay();return !j||(j==='L-V'&&w>0&&w<6)||(j==='D'&&w===0)||(j==='Ma'&&w===2)};
-$('ics').onclick=()=>{const BY={'':'','L-V':';BYDAY=MO,TU,WE,TH,FR','D':';BYDAY=SU','Ma':';BYDAY=TU'};const st=ds.replace(/-/g,'');
-  const ev=rap().map((r,i)=>{const h=r.h.replace(':','')+'00';const url=new URL(lienRap(r.u),location.href).href;const t=r.t.replace(/[,;\\]/g,' ');return['BEGIN:VEVENT','UID:ma-vie-rappel-'+i+'-'+st+'@ma-vie','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;TZID=Europe/Brussels:'+st+'T'+h,'DURATION:PT5M','RRULE:FREQ='+(r.j==='D'||r.j==='Ma'?'WEEKLY':'DAILY')+BY[r.j],'SUMMARY:'+t,'DESCRIPTION:'+url,'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+t,'TRIGGER:PT0M','END:VALARM','END:VEVENT'].join('\r\n')});
+// ---------- notifications ----------
+// g = groupe ; smart = envoyé seulement si la chose n'est pas encore faite (dans l'app)
+const RAP_DEF=[
+ {id:'matin',g:'Matin',h:'07:30',t:'☀️ Ton récap du jour est prêt',j:'',u:'hub',on:true},
+ {id:'oral',g:'Matin',h:'08:00',t:'🎙️ 5 min d\'oral (Parole ou Speak English)',j:'L-V',u:'parolefr',on:true},
+ {id:'obj',g:'Objectifs',h:'08:30',t:'🎯 Tes objectifs de la semaine',j:'L',u:'annee',on:true},
+ {id:'italien',g:'Journée',h:'12:45',t:'🇮🇹 10 min d\'italien',j:'',u:'italien',on:true},
+ {id:'repasmidi',g:'Repas',h:'13:30',t:'📷 Photo de ton déjeuner',j:'',u:'repas',on:true,smart:'repas'},
+ {id:'kick',g:'Sport',h:'16:15',t:'🥊 Kick boxing à 17 h : prépare ton sac',j:'Ma',u:'sport',on:true},
+ {id:'repassoir',g:'Repas',h:'20:30',t:'📷 Photo de ton dîner',j:'',u:'repas',on:true,smart:'repas2'},
+ {id:'ecran',g:'Soir',h:'21:15',t:'📱 Note ton temps d\'écran du jour',j:'',u:'focus',on:true,smart:'ecran'},
+ {id:'bilan',g:'Soir',h:'21:30',t:'🌙 Bilan du soir (2 min)',j:'',u:'bilan',on:true,smart:'bilan'},
+ {id:'journal',g:'Soir',h:'22:00',t:'📓 Ta page de journal + la photo du jour',j:'',u:'journal',on:true,smart:'journal'},
+ {id:'budget',g:'Semaine',h:'18:00',t:'💶 Envoie les photos de tes tickets de la semaine',j:'D',u:'budget',on:true},
+ {id:'bilansem',g:'Semaine',h:'18:30',t:'📅 Bilan de la semaine + plan de la suivante',j:'D',u:'bilan',on:true},
+ {id:'recapsem',g:'Semaine',h:'19:00',t:'📓 Ton récap de la semaine est prêt',j:'D',u:'journal#semaine',on:true},
+];
+const JN={'':'Tous les jours','L-V':'Lun → ven','L':'Lundi','Ma':'Mardi','Me':'Mercredi','J':'Jeudi','V':'Vendredi','Sa':'Samedi','D':'Dimanche'};
+$('rJ').innerHTML=Object.entries(JN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+function rap(){const st=Reglages.get().rappels;if(!Array.isArray(st)||!st.length||!st[0].id)return RAP_DEF.map(r=>({...r}));
+  // ajoute les nouveaux rappels par défaut sans écraser tes réglages
+  const ids=new Set(st.map(r=>r.id));const seen=new Set(Reglages.get().rappelsVus||[]);return [...st,...RAP_DEF.filter(r=>!ids.has(r.id)&&!seen.has(r.id)).map(r=>({...r}))]}
+function saveRap(l){Reglages.set({rappels:l,rappelsVus:[...new Set([...(Reglages.get().rappelsVus||[]),...RAP_DEF.map(r=>r.id)])]});renderRaps();if(localStorage.getItem('vie:_gcal')){clearTimeout(saveRap.t);saveRap.t=setTimeout(()=>syncTel(false),2500)}}
+const lienRap=u=>{const [k,h]=String(u||'hub').split('#');return (k==='hub'?'./':L(k))+(h?'#'+h:'')};
+function renderRaps(){const l=rap();const gs=[...new Set(l.map(r=>r.g||'Perso'))];
+  $('raps').innerHTML=gs.map(g=>`<h3 class="ng">${esc(g)}</h3>`+l.map((r,i)=>[r,i]).filter(([r])=>(r.g||'Perso')===g).map(([r,i])=>`<div class="nrow${r.on?'':' off'}"><label class="sw"><input type="checkbox" data-ron="${i}" ${r.on?'checked':''} aria-label="${esc(r.t)}"><i></i></label><div class="nt"><span>${esc(r.t)}</span><small>${JN[r.j||'']}${r.smart?' · seulement si pas encore fait':''}</small></div><input type="time" value="${esc(r.h)}" data-rh="${i}" aria-label="Heure"><button class="x" data-rdel="${i}" aria-label="Supprimer">×</button></div>`).join('')).join('');
+  const p=window.Notification?Notification.permission:'none';$('nState').textContent=p==='granted'?'🔔 Notifications activées':p==='denied'?'Notifications bloquées (réglages du téléphone)':'Notifications désactivées';$('notif').hidden=p==='granted';
+  const last=+localStorage.getItem('vie:_gcalsync')||0;$('gSync').textContent=last?'📲 Mettre à jour le téléphone':'📲 Envoyer sur mon téléphone';if(last)$('gSyncTxt').textContent='✓ Envoyé sur ton téléphone via Google Agenda le '+new Date(last).toLocaleDateString('fr-FR')+'. Les changements partent tout seuls.'}
+$('raps').addEventListener('change',e=>{const l=rap();const on=e.target.dataset.ron,h=e.target.dataset.rh;if(on!==undefined){l[+on].on=e.target.checked;saveRap(l)}if(h!==undefined&&e.target.value){l[+h].h=e.target.value;saveRap(l)}});
+$('raps').onclick=e=>{const b=e.target.closest('[data-rdel]');if(!b)return;const l=rap();l.splice(+b.dataset.rdel,1);saveRap(l)};
+$('rapForm').onsubmit=e=>{e.preventDefault();const t=$('rT').value.trim();if(!t)return;const l=rap();l.push({id:'p'+Date.now().toString(36),g:'Perso',h:$('rH').value,t,j:$('rJ').value,u:'hub',on:true});l.sort((a,b)=>a.h.localeCompare(b.h));saveRap(l);$('rT').value='';toast('Rappel ajouté')};
+$('rapReset').onclick=()=>{Reglages.set({rappels:null,rappelsVus:[]});saveRap(rap());toast('Rappels par défaut remis')};
+const jourOk=(j,d=new Date())=>{const w=d.getDay();return !j||({'L-V':w>0&&w<6,L:w===1,Ma:w===2,Me:w===3,J:w===4,V:w===5,Sa:w===6,D:w===0})[j]};
+async function syncTel(interactive){const b=$('gSync');try{if(!Google.ready){$('gSyncTxt').textContent='Il faut d\'abord ton ID client Google (Réglages, plus bas).';return}
+    await Google.connect(interactive);b.disabled=true;b.textContent='Envoi…';const l=rap().filter(r=>r.on).map(r=>({...r,url:lienRap(r.u)}));const n=await Google.rappels(l,location.href);toast(n+' rappels envoyés sur ton téléphone');localStorage.setItem('vie:_ics','1');renderTodos()}
+  catch(e){if(e.message==='needclick'){$('gSyncTxt').textContent='Touche le bouton pour te connecter à Google.'}else $('gSyncTxt').textContent='Erreur : '+e.message}
+  finally{b.disabled=false;renderRaps()}}
+$('gSync').onclick=()=>syncTel(true);
+$('ics').onclick=()=>{const BY={'':'','L-V':';BYDAY=MO,TU,WE,TH,FR',L:';BYDAY=MO',Ma:';BYDAY=TU',Me:';BYDAY=WE',J:';BYDAY=TH',V:';BYDAY=FR',Sa:';BYDAY=SA',D:';BYDAY=SU'};const st=ds.replace(/-/g,'');
+  const ev=rap().filter(r=>r.on).map(r=>{const h=r.h.replace(':','')+'00';const url=new URL(lienRap(r.u),location.href).href;const t=r.t.replace(/[,;\\]/g,' ');return['BEGIN:VEVENT','UID:ma-vie-'+r.id+'-'+st+'@ma-vie','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;TZID=Europe/Brussels:'+st+'T'+h,'DURATION:PT5M','RRULE:FREQ='+(BY[r.j||'']?'WEEKLY':'DAILY')+(BY[r.j||'']||''),'SUMMARY:'+t,'DESCRIPTION:'+url,'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+t,'TRIGGER:PT0M','END:VALARM','END:VEVENT'].join('\r\n')});
   const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ma vie//FR','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='rappels-ma-vie.ics';a.click();localStorage.setItem('vie:_ics','1');renderTodos();toast('Ouvre le fichier : ton agenda te proposera d\'ajouter les rappels.')};
-async function notify(t,u){try{const reg=await navigator.serviceWorker?.getRegistration?.();const opt={body:'Ma vie',icon:'../icons/icon-192.png',badge:'../icons/icon-192.png',data:{url:new URL(lienRap(u||'hub'),location.href).href},tag:t};if(reg)await reg.showNotification(t,opt);else new Notification(t,opt)}catch(e){toast(t)}}
-$('notif').onclick=async()=>{if(!('Notification' in window)){toast('Notifications non disponibles sur ce navigateur');return}const p=await Notification.requestPermission();toast(p==='granted'?'Notifications activées':'Notifications refusées')};
+async function notify(t,u){try{const reg=await navigator.serviceWorker?.getRegistration?.();const opt={body:'Ma vie · touche pour ouvrir',icon:'../icons/icon-192.png',badge:'../icons/icon-192.png',data:{url:new URL(lienRap(u||'hub'),location.href).href},tag:t};if(reg)await reg.showNotification(t,opt);else new Notification(t,opt)}catch(e){toast(t)}}
+$('notif').onclick=async()=>{if(!('Notification' in window)){toast(/iPhone|iPad/.test(navigator.userAgent)?'Sur iPhone : ajoute d\'abord Ma vie à l\'écran d\'accueil, puis ouvre-la depuis l\'icône.':'Notifications non disponibles sur ce navigateur');return}const p=await Notification.requestPermission();toast(p==='granted'?'Notifications activées':'Notifications refusées');renderRaps()};
 $('notifTest').onclick=()=>{if(window.Notification&&Notification.permission==='granted')notify('🔔 Test : ça marche !');else toast('Active d\'abord les notifications')};
+// « seulement si pas encore fait »
+function dejaFait(k){const J=Store.peek('repas','jours')[ds]?.repas||[];const h=r=>+(r.h||'0').slice(0,2);
+  if(k==='repas')return J.some(r=>h(r)>=11&&h(r)<16);if(k==='repas2')return J.some(r=>h(r)>=18);if(k==='ecran')return !!Store.peek('focus','ecran')[ds];
+  if(k==='bilan')return !!(S&&S.bilanAuj);if(k==='journal'){const p=Store.peek('journal','pages')[ds];return !!(p&&(p.top||p.libre||p.humeur))}return false}
 function checkRappels(){if(!window.Notification||Notification.permission!=='granted')return;const n=new Date(),hm=pad(n.getHours())+':'+pad(n.getMinutes());const h1=pad(Math.max(0,n.getHours()-1))+':'+pad(n.getMinutes());const done=JSON.parse(localStorage.getItem('vie:_rapfaits')||'{}');
-  for(const r of rap()){const k=ds+'-'+r.h+'-'+r.t;if(r.h<=hm&&r.h>=h1&&jourOk(r.j)&&!done[k]){done[k]=1;notify(r.t,r.u)}}
-  if(S&&n.getHours()>=22&&!done[ds+'-soir']&&!S.bilanAuj){done[ds+'-soir']=1;notify('🌙 Tu n\'as pas encore fait ton bilan du soir','bilan')}
+  for(const r of rap()){if(!r.on)continue;const k=ds+'-'+r.id;if(r.h<=hm&&r.h>=h1&&jourOk(r.j)&&!done[k]){done[k]=1;if(!(r.smart&&dejaFait(r.smart)))notify(r.t,r.u)}}
+  for(const k of Object.keys(done))if(k.slice(0,10)<addDays(ds,-3))delete done[k];
   localStorage.setItem('vie:_rapfaits',JSON.stringify(done))}
 
 // ---------- installation ----------
