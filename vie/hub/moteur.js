@@ -37,14 +37,24 @@
     if (m.vent >= 35) t.push('ça va souffler');
     return t.length ? t.map(x => x[0].toUpperCase() + x.slice(1)).join(' · ') + '.' : 'Rien de spécial à prévoir.';
   }
+  // ---------- mode vacances : planning allégé, météo de l'endroit où tu es ----------
+  function vacances() {
+    const v = Reglages.get().vacances;
+    if (!v || !v.on) return null;
+    if (v.jusqu && v.jusqu < today()) { Reglages.set({ vacances: { ...v, on: false, fini: today() } }); return null; }
+    return v;
+  }
+  const villeActive = () => { const v = vacances(); return (v && v.ville) || Reglages.get().ville; };
   async function meteo(force) {
-    const R = Reglages.get();
+    const R = { ...Reglages.get(), ville: villeActive() };
     if (!R.ville) return null;
     const key = ds + '-' + R.ville.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const c = Store.local('meteo')[key];
     if (c && !force && c.t && Date.now() - c.t < 3 * 3600e3) return c;
     let { lat, lon } = R;
-    if (lat == null || R.villeGeo !== R.ville) { const g = await geocode(R.ville); lat = g.lat; lon = g.lon; Reglages.set({ lat, lon, villeGeo: R.ville }); }
+    const geo = Reglages.get().geo || {};
+    if (geo[R.ville]) ({ lat, lon } = geo[R.ville]);
+    else if (lat == null || R.villeGeo !== R.ville) { const g = await geocode(R.ville); lat = g.lat; lon = g.lon; Reglages.set({ geo: { ...geo, [R.ville]: { lat, lon } } }); }
     const q = new URLSearchParams({ latitude: lat, longitude: lon, current: 'temperature_2m,weather_code,apparent_temperature,wind_speed_10m', daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code,sunrise,sunset', hourly: 'temperature_2m,precipitation_probability,weather_code', timezone: 'auto', forecast_days: '2' });
     const j = await (await fetch('https://api.open-meteo.com/v1/forecast?' + q)).json();
     const d = j.daily || {}, cu = j.current || {};
@@ -173,14 +183,16 @@
 
   // ---------- habitudes cochées automatiquement ----------
   function habitudes(s) {
-    return {
+    const r = {
       sport: s.seanceAuj || s.pasAuj >= 8000,
       parole: s.pfr.aujourdhui || s.pen.aujourdhui,
       etude: s.pomoAuj >= 25 || s.focusAuj >= 25,
       bilan: s.bilanAuj,
       italien: s.itaAuj,
-      ecran: s.ecranAuj != null && s.ecranAuj <= s.ecranObj
+      ecran: s.ecranAuj != null && s.ecranAuj <= s.ecranObj,
+      journal: !!s.journalAuj
     };
+    return r;
   }
 
   // ---------- pistes d'amélioration générées par règles (pas besoin d'IA) ----------
@@ -200,6 +212,7 @@
     if (s.seancesSem < 2 && new Date().getDay() >= 4) add('sport', 'Caser une séance avant dimanche', `${s.seancesSem} séance cette semaine. Une course de 30 min suffit.`, 'Sport');
     if (!s.itaCartes) add('ita', 'Commencer l\'italien', 'Dix minutes par jour dans Italiano : tu seras plus à l\'aise dès ton arrivée à Milan.', 'Erasmus');
     if (s.ecranMoy != null && s.ecranMoy > s.ecranObj) add('ecran', 'Réduire l\'écran perso', `Tu es à ${s.ecranMoy} min par jour pour un objectif de ${s.ecranObj}. Mets Instagram et TikTok dans un dossier sur la 2e page, et active le mode Concentration après 22 h.`, 'Écran');
+    if (vacances()) return out.filter(p => !/Études|Carrière|Oral|Habitudes|Erasmus/.test(p.domaine));
     if (s.enCours.length === 0 && s.livres) add('lecture', 'Reprendre un livre', 'Aucun livre en cours dans ta bibliothèque. Choisis-en un pour 10 pages par jour.', 'Lecture');
     return out;
   }
@@ -207,7 +220,8 @@
   // ---------- récap du matin ----------
   function recapLocal(ctx) {
     const { P, m, ev, mails, s } = ctx; const L = [];
-    if (m) L.push(`${m.icone} ${Math.round(m.temp)}° à ${P.ville}, ${m.ciel.toLowerCase()} (${Math.round(m.min)}° / ${Math.round(m.max)}°). ${m.conseil}`);
+    const vac = vacances(); if (vac) L.push(`🌴 Mode vacances${vac.jusqu ? ' jusqu\'au ' + new Date(vac.jusqu + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : ''} : planning allégé, profite.`);
+    if (m) L.push(`${m.icone} ${Math.round(m.temp)}° à ${villeActive()}, ${m.ciel.toLowerCase()} (${Math.round(m.min)}° / ${Math.round(m.max)}°). ${m.conseil}`);
     if (ev && ev.length) L.push('📅 ' + ev.slice(0, 4).map(e => { const t = e.start?.dateTime ? new Date(e.start.dateTime) : null; return (t ? t.getHours() + 'h' + String(t.getMinutes()).padStart(2, '0') + ' ' : '') + (e.summary || ''); }).join(' · ') + (ev.length > 4 ? ` (+${ev.length - 4})` : ''));
     else if (ev) L.push('📅 Rien dans ton agenda aujourd\'hui.');
     if (mails) { const imp = mails.filter(x => x.cat === 'CATEGORY_PERSONAL'); L.push(`✉️ ${mails.length} mail(s) non lu(s)` + (imp.length ? ` · à regarder : ${imp.slice(0, 3).map(x => x.de + ' (' + x.sujet.slice(0, 40) + ')').join(', ')}` : '')); }
@@ -220,15 +234,15 @@
   async function recapIA(ctx) {
     const { P, m, ev, mails, s } = ctx;
     const data = {
-      jour: new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), ville: P.ville,
+      jour: new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), ville: villeActive(), vacances: vacances() ? { jusqu: vacances().jusqu || null, ou: vacances().ville || null } : null,
       meteo: m && { temp: m.temp, min: m.min, max: m.max, ciel: m.ciel, pluie: m.pluie, conseil: m.conseil },
       agenda: (ev || []).map(e => ({ titre: e.summary, debut: e.start?.dateTime || e.start?.date, lieu: e.location })),
       mails: (mails || []).map(x => ({ de: x.de, sujet: x.sujet, extrait: x.extrait, type: x.cat })),
       examens: s.exams.slice(0, 3), budgetParJour: s.budget.inc ? Math.round(s.budget.parJour) : null, sommeilMoyen: s.sommeil,
       troisChoses: s.trois.map(t => t.t), seriesOral: s.pfr.serie, tachesDuJour: ctx.taches
     };
-    return askIA(`Tu es l'assistant personnel de ${P.prenom || 'cet étudiant'} (étudiant belge à l'ICHEC, Erasmus à Milan, kick boxing le mardi). Écris son récap du matin en français, en tutoyant, ton direct et chaleureux, 6 à 9 lignes courtes, sans titre ni markdown, une idée par ligne avec un emoji au début : météo + quoi porter, rendez-vous avec l'heure, les mails qui comptent vraiment (ignore pubs, réseaux sociaux et newsletters, dis seulement combien il y en a), examens proches, budget du jour, puis une suggestion concrète pour bien utiliser la journée. Si un mail parle d'entretien ou de candidature, dis-lui d'ouvrir la Banque d'histoires. N'invente rien. Données : ${JSON.stringify(data)}`);
+    return askIA(`Tu es l'assistant personnel de ${P.prenom || 'cet étudiant'} (étudiant belge à l'ICHEC, Erasmus à Milan, kick boxing le mardi). Écris son récap du matin en français, en tutoyant, ton direct et chaleureux, 6 à 9 lignes courtes, sans titre ni markdown, une idée par ligne avec un emoji au début : météo + quoi porter, rendez-vous avec l'heure, les mails qui comptent vraiment (ignore pubs, réseaux sociaux et newsletters, dis seulement combien il y en a), examens proches, budget du jour, puis une suggestion concrète pour bien utiliser la journée. Si un mail parle d'entretien ou de candidature, dis-lui d'ouvrir la Banque d'histoires. S'il est en vacances (champ vacances), garde un ton détendu : pas d'études ni de productivité, propose plutôt de profiter, bouger, lire ou prendre une belle photo pour son journal. N'invente rien. Données : ${JSON.stringify(data)}`);
   }
 
-  window.Moteur = { meteo, stats, synthese, habitudes, pistes, recapLocal, recapIA, link, BLOCUS, monday, daysBetween };
+  window.Moteur = { vacances, villeActive, meteo, stats, synthese, habitudes, pistes, recapLocal, recapIA, link, BLOCUS, monday, daysBetween };
 })();

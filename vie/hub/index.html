@@ -88,6 +88,12 @@ label{font-size:13px;color:var(--mute);display:block}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
 .toast.on{opacity:1}
 [hidden]{display:none!important}
+.mode{margin:14px 0}.mode.vac{background:linear-gradient(120deg,#e0f2fe,#fef3c7);border-color:#bae6fd}
+@media (prefers-color-scheme:dark){.mode.vac{background:linear-gradient(120deg,#0c4a6e,#713f12)}}
+.mtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.mtop b{font-size:17px}
+.seg2{display:flex;background:var(--line);border-radius:12px;padding:3px}.seg2 button{border:0;background:transparent;border-radius:9px;padding:8px 14px;font:600 14px Inter;cursor:pointer;color:inherit;min-height:40px}.seg2 button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px #0002}
+.mform{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end;margin-top:12px}.mform label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.mform input{font:16px Inter;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit}
 .nhead,.nsync{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
 .ng{font:700 12px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:16px 0 4px}
 .nrow{display:grid;grid-template-columns:auto minmax(0,1fr) 104px 32px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
@@ -115,6 +121,13 @@ label{font-size:13px;color:var(--mute);display:block}
       <div class="chips"><button class="btn ghost sm" id="redo" style="color:#2a140c">Refaire le récap</button><button class="btn ghost sm" id="listen" style="color:#2a140c">🔊 Écouter</button><button class="btn ghost sm" id="gconn" style="color:#2a140c" hidden>Connecter Google</button></div>
     </div>
     <div class="note"><b>Aujourd'hui</b><p id="recap">Je prépare ton récap…</p><p class="status" id="recapSrc" style="color:#7a5a48"></p></div>
+  </section>
+
+  <section class="mode card" id="modeCard" aria-label="Mode">
+    <div class="mtop"><div><b id="modeT">🏙️ Mode normal</b><p class="status" id="modeD" style="margin:2px 0 0"></p></div>
+      <div class="seg2" role="group" aria-label="Choisir le mode"><button data-mode="normal">🏙️ Normal</button><button data-mode="vacances">🌴 Vacances</button></div></div>
+    <form class="mform" id="modeF" hidden><label>Où tu es<input id="vVille" placeholder="Bruxelles, Tokyo…"></label><label>Jusqu'au<input id="vFin" type="date"></label><button class="btn g">Partir en vacances</button>
+      <p class="status" style="grid-column:1/-1;margin:0">Planning allégé : 3 habitudes au lieu de 7, seulement les rappels utiles (repas, journal, budget), pas de pistes d'études, et la météo de l'endroit où tu es. Le mode s'arrête tout seul à la date de fin.</p></form>
   </section>
 
   <div class="kpis" id="kpis"></div>
@@ -218,7 +231,7 @@ function tick(){const n=new Date();$('clock').textContent=n.getHours()+':'+Strin
 tick();setInterval(tick,30000);
 $('date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 $('origin').textContent=location.origin;
-function hello(){P=Reglages.get();const h=new Date().getHours();$('hello').textContent=(h<5||h>=18?'Bonsoir':'Bonjour')+(P.prenom?' '+P.prenom:'');$('sNom').value=P.prenom||'';$('sVille').value=P.ville||'';$('sGem').value=P.geminiKey||'';$('sGid').value=P.gClientId||'';$('city').textContent=P.ville||''}
+function hello(){P=Reglages.get();const h=new Date().getHours();$('hello').textContent=(h<5||h>=18?'Bonsoir':'Bonjour')+(P.prenom?' '+P.prenom:'');$('sNom').value=P.prenom||'';$('sVille').value=P.ville||'';$('sGem').value=P.geminiKey||'';$('sGid').value=P.gClientId||'';$('city').textContent=Moteur.villeActive()||''}
 function chips(){const c=[];if(meteo&&meteo.temp!=null)c.push(meteo.icone+' '+Math.round(meteo.temp)+'°');if(events)c.push(events.length+' rendez-vous');if(mails)c.push(mails.length+' mails non lus');if(S&&S.exams[0])c.push('🎓 '+S.exams[0].nom+' J-'+S.exams[0].j);$('chips').innerHTML=c.map(x=>`<span>${esc(x)}</span>`).join('')}
 
 // ---------- KPI ----------
@@ -268,7 +281,7 @@ function renderMeteo(){if(!meteo){$('temp').textContent='–';return}$('temp').i
   $('hours').innerHTML=(meteo.heures||[]).map(h=>`<div>${h.t.slice(11,13)}h<b>${Math.round(h.temp)}°</b>${h.pluie>=30?'💧'+h.pluie+'%':''}</div>`).join('');
   $('tmrw').textContent=meteo.demain&&meteo.demain.min!=null?`Demain : ${meteo.demain.icone} ${Math.round(meteo.demain.min)}° / ${Math.round(meteo.demain.max)}°, ${meteo.demain.ciel.toLowerCase()}`:'';chips()}
 async function weather(force){
-  if(!P.ville){$('sky').textContent='Indique ta ville dans Réglages (en bas).';return}
+  if(!Moteur.villeActive()){$('sky').textContent='Indique ta ville dans Réglages (en bas).';return}
   try{meteo=await Moteur.meteo(force);renderMeteo()}catch(e){$('sky').textContent='Météo indisponible ('+e.message+').'}
 }
 
@@ -292,9 +305,11 @@ $('redo').onclick=async()=>{await weather(true);if(!Store.inClaude&&Google.ready
 $('listen').onclick=()=>{if(!window.speechSynthesis){toast('Lecture vocale non disponible ici');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance($('recap').textContent.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,''));u.lang='fr-FR';u.rate=1.05;speechSynthesis.speak(u)};
 
 // ---------- habitudes (cochées automatiquement quand une app le prouve) ----------
-const HAB_DEF=[['sport','Bouger (séance ou 8 000 pas)','sport'],['parole','5 min d\'oral','parolefr'],['italien','10 min d\'italien','italien'],['lecture','Lire 10 pages','biblio'],['ecran','Moins de 1 h 20 d\'écran perso','focus'],['etude','Un bloc d\'étude sans téléphone','blocus'],['bilan','Bilan du soir','bilan']];
+const HAB_ALL=[['sport','Bouger (séance ou 8 000 pas)','sport'],['parole','5 min d\'oral','parolefr'],['italien','10 min d\'italien','italien'],['lecture','Lire 10 pages','biblio'],['ecran','Moins de 1 h 20 d\'écran perso','focus'],['etude','Un bloc d\'étude sans téléphone','blocus'],['bilan','Bilan du soir','bilan']];
+const HAB_VAC=[['sport','Bouger un peu (marche, nage, vélo)','sport'],['journal','Une photo et 3 lignes de journal','journal'],['lecture','Lire 10 pages','biblio']];
+let HAB_DEF=HAB_ALL;
 let H={},PI={},pf='tout',AUTO={};
-function renderHabits(){const d=H[ds]||{};const val=k=>d[k]!=null?d[k]:!!AUTO[k];
+function renderHabits(){HAB_DEF=Moteur.vacances()?HAB_VAC:HAB_ALL;const d=H[ds]||{};const val=k=>d[k]!=null?d[k]:!!AUTO[k];
   $('habits').innerHTML=HAB_DEF.map(([k,n,a])=>`<label class="hab"><input type="checkbox" data-h="${k}" ${val(k)?'checked':''}><span>${esc(n)}</span><small>${AUTO[k]&&d[k]==null?'<span class="auto">auto</span>':''}<a href="${a==='blocus'?Moteur.BLOCUS:L(a)}"${a==='blocus'?' target="_blank" rel="noopener"':''}>ouvrir</a></small></label>`).join('');
   const cnt=x=>{const h=H[today(x)]||{};const au=today(x)===ds?AUTO:{};return HAB_DEF.filter(([k])=>h[k]!=null?h[k]:au[k]).length};let st=0;const x=new Date();if(cnt(x)>=4)st++;x.setDate(x.getDate()-1);while(cnt(x)>=4&&st<999){st++;x.setDate(x.getDate()-1)}
   $('hStreak').textContent=`${cnt(new Date())} sur ${HAB_DEF.length} aujourd'hui · série de ${st} jour(s) à 4 habitudes ou plus`}
@@ -342,22 +357,31 @@ function renderTodos(){
   $('todos').innerHTML=l.sort((a,b)=>a[0]-b[0]).map(([ok,t,d])=>`<div class="todo${ok?' ok':''}"><i>${ok?'✓':''}</i><div><b>${esc(t)}</b><p>${esc(d)}</p></div></div>`).join('');
 }
 
+// ---------- mode vacances ----------
+function renderMode(){const v=Moteur.vacances();document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.mode==='vacances')===!!v));
+  $('modeT').textContent=v?'🌴 Mode vacances':'🏙️ Mode normal';$('modeCard').classList.toggle('vac',!!v);
+  $('modeD').textContent=v?`${v.ville?'À '+v.ville+' · ':''}${v.jusqu?'jusqu\'au '+new Date(v.jusqu+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'}):'sans date de fin'} · planning allégé`:`${Reglages.get().ville||'Ville à choisir'} · tout ton planning`;
+  if(v)$('modeF').hidden=true}
+async function changeMode(){renderMode();renderHabits();renderPistes();renderRaps();$('city').textContent=Moteur.villeActive()||'';await weather(true);recap(true);if(localStorage.getItem('vie:_gcal'))syncTel(false)}
+$('modeCard').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;if(b.dataset.mode==='normal'){const v=Reglages.get().vacances;if(v&&v.on){Reglages.set({vacances:{...v,on:false}});changeMode();toast('Retour au mode normal')}$('modeF').hidden=true}else{$('modeF').hidden=!$('modeF').hidden;$('vVille').value=Reglages.get().vacances?.ville||'';$('vFin').min=ds;if(!$('modeF').hidden)$('vVille').focus()}});
+$('modeF').onsubmit=e=>{e.preventDefault();Reglages.set({vacances:{on:true,ville:$('vVille').value.trim(),jusqu:$('vFin').value||'',depuis:ds}});changeMode();toast('Bonnes vacances 🌴')};
+
 // ---------- notifications ----------
 // g = groupe ; smart = envoyé seulement si la chose n'est pas encore faite (dans l'app)
 const RAP_DEF=[
- {id:'matin',g:'Matin',h:'07:30',t:'☀️ Ton récap du jour est prêt',j:'',u:'hub',on:true},
+ {id:'matin',vac:true,g:'Matin',h:'07:30',t:'☀️ Ton récap du jour est prêt',j:'',u:'hub',on:true},
  {id:'oral',g:'Matin',h:'08:00',t:'🎙️ 5 min d\'oral (Parole ou Speak English)',j:'L-V',u:'parolefr',on:true},
  {id:'obj',g:'Objectifs',h:'08:30',t:'🎯 Tes objectifs de la semaine',j:'L',u:'annee',on:true},
  {id:'italien',g:'Journée',h:'12:45',t:'🇮🇹 10 min d\'italien',j:'',u:'italien',on:true},
- {id:'repasmidi',g:'Repas',h:'13:30',t:'📷 Photo de ton déjeuner',j:'',u:'repas',on:true,smart:'repas'},
+ {id:'repasmidi',vac:true,g:'Repas',h:'13:30',t:'📷 Photo de ton déjeuner',j:'',u:'repas',on:true,smart:'repas'},
  {id:'kick',g:'Sport',h:'16:15',t:'🥊 Kick boxing à 17 h : prépare ton sac',j:'Ma',u:'sport',on:true},
- {id:'repassoir',g:'Repas',h:'20:30',t:'📷 Photo de ton dîner',j:'',u:'repas',on:true,smart:'repas2'},
+ {id:'repassoir',vac:true,g:'Repas',h:'20:30',t:'📷 Photo de ton dîner',j:'',u:'repas',on:true,smart:'repas2'},
  {id:'ecran',g:'Soir',h:'21:15',t:'📱 Note ton temps d\'écran du jour',j:'',u:'focus',on:true,smart:'ecran'},
  {id:'bilan',g:'Soir',h:'21:30',t:'🌙 Bilan du soir (2 min)',j:'',u:'bilan',on:true,smart:'bilan'},
- {id:'journal',g:'Soir',h:'22:00',t:'📓 Ta page de journal + la photo du jour',j:'',u:'journal',on:true,smart:'journal'},
- {id:'budget',g:'Semaine',h:'18:00',t:'💶 Envoie les photos de tes tickets de la semaine',j:'D',u:'budget',on:true},
+ {id:'journal',vac:true,g:'Soir',h:'22:00',t:'📓 Ta page de journal + la photo du jour',j:'',u:'journal',on:true,smart:'journal'},
+ {id:'budget',vac:true,g:'Semaine',h:'18:00',t:'💶 Envoie les photos de tes tickets de la semaine',j:'D',u:'budget',on:true},
  {id:'bilansem',g:'Semaine',h:'18:30',t:'📅 Bilan de la semaine + plan de la suivante',j:'D',u:'bilan',on:true},
- {id:'recapsem',g:'Semaine',h:'19:00',t:'📓 Ton récap de la semaine est prêt',j:'D',u:'journal#semaine',on:true},
+ {id:'recapsem',vac:true,g:'Semaine',h:'19:00',t:'📓 Ton récap de la semaine est prêt',j:'D',u:'journal#semaine',on:true},
 ];
 const JN={'':'Tous les jours','L-V':'Lun → ven','L':'Lundi','Ma':'Mardi','Me':'Mercredi','J':'Jeudi','V':'Vendredi','Sa':'Samedi','D':'Dimanche'};
 $('rJ').innerHTML=Object.entries(JN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
@@ -367,7 +391,7 @@ function rap(){const st=Reglages.get().rappels;if(!Array.isArray(st)||!st.length
 function saveRap(l){Reglages.set({rappels:l,rappelsVus:[...new Set([...(Reglages.get().rappelsVus||[]),...RAP_DEF.map(r=>r.id)])]});renderRaps();if(localStorage.getItem('vie:_gcal')){clearTimeout(saveRap.t);saveRap.t=setTimeout(()=>syncTel(false),2500)}}
 const lienRap=u=>{const [k,h]=String(u||'hub').split('#');return (k==='hub'?'./':L(k))+(h?'#'+h:'')};
 function renderRaps(){const l=rap();const gs=[...new Set(l.map(r=>r.g||'Perso'))];
-  $('raps').innerHTML=gs.map(g=>`<h3 class="ng">${esc(g)}</h3>`+l.map((r,i)=>[r,i]).filter(([r])=>(r.g||'Perso')===g).map(([r,i])=>`<div class="nrow${r.on?'':' off'}"><label class="sw"><input type="checkbox" data-ron="${i}" ${r.on?'checked':''} aria-label="${esc(r.t)}"><i></i></label><div class="nt"><span>${esc(r.t)}</span><small>${JN[r.j||'']}${r.smart?' · seulement si pas encore fait':''}</small></div><input type="time" value="${esc(r.h)}" data-rh="${i}" aria-label="Heure"><button class="x" data-rdel="${i}" aria-label="Supprimer">×</button></div>`).join('')).join('');
+  $('raps').innerHTML=gs.map(g=>`<h3 class="ng">${esc(g)}</h3>`+l.map((r,i)=>[r,i]).filter(([r])=>(r.g||'Perso')===g).map(([r,i])=>`<div class="nrow${r.on?'':' off'}"><label class="sw"><input type="checkbox" data-ron="${i}" ${r.on?'checked':''} aria-label="${esc(r.t)}"><i></i></label><div class="nt"><span>${esc(r.t)}</span><small>${JN[r.j||'']}${r.smart?' · seulement si pas encore fait':''}${r.vac?' · garde en vacances':''}</small></div><input type="time" value="${esc(r.h)}" data-rh="${i}" aria-label="Heure"><button class="x" data-rdel="${i}" aria-label="Supprimer">×</button></div>`).join('')).join('');
   const p=window.Notification?Notification.permission:'none';$('nState').textContent=p==='granted'?'🔔 Notifications activées':p==='denied'?'Notifications bloquées (réglages du téléphone)':'Notifications désactivées';$('notif').hidden=p==='granted';
   const last=+localStorage.getItem('vie:_gcalsync')||0;$('gSync').textContent=last?'📲 Mettre à jour le téléphone':'📲 Envoyer sur mon téléphone';if(last)$('gSyncTxt').textContent='✓ Envoyé sur ton téléphone via Google Agenda le '+new Date(last).toLocaleDateString('fr-FR')+'. Les changements partent tout seuls.'}
 $('raps').addEventListener('change',e=>{const l=rap();const on=e.target.dataset.ron,h=e.target.dataset.rh;if(on!==undefined){l[+on].on=e.target.checked;saveRap(l)}if(h!==undefined&&e.target.value){l[+h].h=e.target.value;saveRap(l)}});
@@ -376,7 +400,7 @@ $('rapForm').onsubmit=e=>{e.preventDefault();const t=$('rT').value.trim();if(!t)
 $('rapReset').onclick=()=>{Reglages.set({rappels:null,rappelsVus:[]});saveRap(rap());toast('Rappels par défaut remis')};
 const jourOk=(j,d=new Date())=>{const w=d.getDay();return !j||({'L-V':w>0&&w<6,L:w===1,Ma:w===2,Me:w===3,J:w===4,V:w===5,Sa:w===6,D:w===0})[j]};
 async function syncTel(interactive){const b=$('gSync');try{if(!Google.ready){$('gSyncTxt').textContent='Il faut d\'abord ton ID client Google (Réglages, plus bas).';return}
-    await Google.connect(interactive);b.disabled=true;b.textContent='Envoi…';const l=rap().filter(r=>r.on).map(r=>({...r,url:lienRap(r.u)}));const n=await Google.rappels(l,location.href);toast(n+' rappels envoyés sur ton téléphone');localStorage.setItem('vie:_ics','1');renderTodos()}
+    await Google.connect(interactive);b.disabled=true;b.textContent='Envoi…';const vac=Moteur.vacances();const l=rap().filter(r=>r.on&&(!vac||r.vac)).map(r=>({...r,url:lienRap(r.u)}));const n=await Google.rappels(l,location.href);toast(n+' rappels envoyés sur ton téléphone');localStorage.setItem('vie:_ics','1');renderTodos()}
   catch(e){if(e.message==='needclick'){$('gSyncTxt').textContent='Touche le bouton pour te connecter à Google.'}else $('gSyncTxt').textContent='Erreur : '+e.message}
   finally{b.disabled=false;renderRaps()}}
 $('gSync').onclick=()=>syncTel(true);
@@ -392,7 +416,7 @@ function dejaFait(k){const J=Store.peek('repas','jours')[ds]?.repas||[];const h=
   if(k==='repas')return J.some(r=>h(r)>=11&&h(r)<16);if(k==='repas2')return J.some(r=>h(r)>=18);if(k==='ecran')return !!Store.peek('focus','ecran')[ds];
   if(k==='bilan')return !!(S&&S.bilanAuj);if(k==='journal'){const p=Store.peek('journal','pages')[ds];return !!(p&&(p.top||p.libre||p.humeur))}return false}
 function checkRappels(){if(!window.Notification||Notification.permission!=='granted')return;const n=new Date(),hm=pad(n.getHours())+':'+pad(n.getMinutes());const h1=pad(Math.max(0,n.getHours()-1))+':'+pad(n.getMinutes());const done=JSON.parse(localStorage.getItem('vie:_rapfaits')||'{}');
-  for(const r of rap()){if(!r.on)continue;const k=ds+'-'+r.id;if(r.h<=hm&&r.h>=h1&&jourOk(r.j)&&!done[k]){done[k]=1;if(!(r.smart&&dejaFait(r.smart)))notify(r.t,r.u)}}
+  const vac=Moteur.vacances();for(const r of rap()){if(!r.on||(vac&&!r.vac))continue;const k=ds+'-'+r.id;if(r.h<=hm&&r.h>=h1&&jourOk(r.j)&&!done[k]){done[k]=1;if(!(r.smart&&dejaFait(r.smart)))notify(r.t,r.u)}}
   for(const k of Object.keys(done))if(k.slice(0,10)<addDays(ds,-3))delete done[k];
   localStorage.setItem('vie:_rapfaits',JSON.stringify(done))}
 
@@ -415,7 +439,7 @@ async function load(){
   [H,PI,T]=await Promise.all([Store.list('habitudes'),Store.list('pistes'),Store.list('taches')]);
   if(Store.inClaude){const r=(await Store.list('reglages')).profil;if(r&&!Reglages.get().prenom)Reglages.set({prenom:r.prenom,ville:r.ville})}
   hello();S=Moteur.stats();AUTO=Moteur.habitudes(S);
-  renderTasks();renderHabits();renderSynth();renderKpis();renderPistes();renderTodos();renderRaps();syncSt();chips();
+  renderTasks();renderHabits();renderSynth();renderKpis();renderPistes();renderTodos();renderRaps();renderMode();syncSt();chips();
   $('st').textContent=Store.live?'Synchronisé · privé':Google.connected?'Connecté à Google':'Sur cet appareil';
 }
 renderApps();hello();

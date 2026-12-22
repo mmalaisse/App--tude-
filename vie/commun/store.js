@@ -83,7 +83,7 @@
 
   // ---------- IA : Claude si la page est dans Claude, sinon Gemini (gratuit) ----------
   const GEM = 'https://generativelanguage.googleapis.com/v1beta/models/';
-  const MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+  const MODELS = ['gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   window.iaErreur = '';
   window.iaDispo = () => inClaude || !!Reglages.get().geminiKey;
