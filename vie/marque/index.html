@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="marque">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kit de marque</title>
+<meta name="claude:search" content="Générateur de kit de marque : on écrit le nom de sa marque, ses valeurs et son ton, et la page propose une palette de cinq couleurs, deux polices, des boutons et un aperçu de site. On peut figer une couleur et relancer. Style planche de design claire, comme un brand book.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link id="gf" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Fraunces:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f0ec,#141311);--card:light-dark(#fff,#1f1d1a);--line:light-dark(#e3dfd8,#34302b);--ink:light-dark(#1b1916,#f1ede6);--mute:light-dark(#77706a,#a59e95)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 16px 60px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+h1{font:700 clamp(30px,4vw,42px)/1.05 Inter;margin:0 0 6px;letter-spacing:-.02em}
+h2{font:600 13px Inter;color:var(--mute);margin:18px 0 8px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,textarea,select{font:16px Inter;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.btn{background:var(--ink);color:var(--card);border:0;border-radius:12px;padding:11px 16px;font:600 15px Inter;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+:focus-visible{outline:2px solid #d3543a;outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.sw{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.sw div{height:110px;position:relative}
+.sw button{position:absolute;top:8px;right:8px;border:0;border-radius:8px;background:#fff9;min-height:32px;cursor:pointer;font:600 12px Inter;padding:4px 8px}
+.sw p{margin:0;padding:8px 10px;font:600 13px ui-monospace,monospace}
+@media(max-width:600px){.pal{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.type{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:600px){.type{grid-template-columns:minmax(0,1fr)}}
+.site{border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.site nav{display:flex;justify-content:space-between;padding:14px 20px;font-size:14px}
+.site .hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding:30px 20px 40px;align-items:center}
+@media(max-width:600px){.site .hero{grid-template-columns:minmax(0,1fr)}}
+.site h3{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 12px}
+.blob{aspect-ratio:1;border-radius:24px}
+.comp{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.status{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="card">
+    <h1>Kit de marque</h1>
+    <p class="status">Écris qui tu es : je propose couleurs, polices et composants. Sauvegardé automatiquement.</p>
+    <label for="nom">Nom de la marque</label><input id="nom" placeholder="ex. Studio Matteo">
+    <label for="act">Ce que tu fais</label><input id="act" placeholder="ex. vidéos, musique, sport">
+    <label for="val">Tes valeurs (3 mots)</label><input id="val" placeholder="ex. discipline, créativité, liberté">
+    <label for="ton">Ton</label><select id="ton"><option value="chaud">Chaleureux</option><option value="premium">Premium</option><option value="energie">Énergique</option><option value="calme">Calme</option><option value="brut">Brut, street</option></select>
+    <div class="row"><button class="btn" id="gen">Nouvelle palette</button><button class="btn ghost" id="ai">Proposer avec Claude</button></div>
+    <p class="status" id="st"></p>
+    <h2>Mes kits enregistrés</h2><div id="saved" class="comp"></div>
+    <div class="row"><button class="btn ghost" id="save">Enregistrer ce kit</button><button class="btn ghost" id="copy">Copier les couleurs</button></div>
+  </aside>
+  <main>
+    <div class="card"><h2 style="margin-top:0">Couleurs</h2><div class="pal" id="pal"></div>
+      <h2>Polices</h2><div class="type" id="type"></div>
+      <h2>Composants</h2><div class="comp" id="comp"></div>
+    </div>
+    <h2>Aperçu de ton site</h2>
+    <div class="site" id="site"></div>
+  </main>
+</div>
+<script src="store.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const FONTS={chaud:[['Fraunces','serif'],['Inter','sans-serif']],premium:[['Cormorant Garamond','serif'],['Manrope','sans-serif']],energie:[['Archivo Black','sans-serif'],['Inter','sans-serif']],calme:[['DM Serif Display','serif'],['DM Sans','sans-serif']],brut:[['Space Grotesk','sans-serif'],['IBM Plex Mono','monospace']]};
+const HUE={chaud:[14,40],premium:[220,40],energie:[350,200],calme:[160,210],brut:[0,60]};
+let K={nom:'',act:'',val:'',ton:'chaud',pal:[],lock:[],fonts:null,slogan:''},saved={};
+const hsl=(h,s,l)=>{s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return '#'+[f(0),f(8),f(4)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('')};
+const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const on=h=>lum(h)>.45?'#141210':'#ffffff';
+function gen(){const [h1,h2]=HUE[K.ton],j=()=>Math.random()*30-15;const base=[hsl(h1+j(),70,52),hsl(h2+j(),75,58),hsl(h1+150+j(),35,38),hsl(h2+200+j(),55,18),hsl(h1+j(),45,95)];K.pal=base.map((c,i)=>K.lock[i]&&K.pal[i]?K.pal[i]:c);K.fonts=FONTS[K.ton];save()}
+function loadFonts(){const f=K.fonts||FONTS[K.ton];$('gf').href='https://fonts.googleapis.com/css2?'+f.map(x=>'family='+x[0].replace(/ /g,'+')+':wght@400;600;700').join('&')+'&display=swap'}
+function render(){
+  if(!K.pal.length)gen();const p=K.pal,f=K.fonts||FONTS[K.ton];loadFonts();
+  const names=['Principale','Accent','Soutien','Encre','Fond'];
+  $('pal').innerHTML=p.map((c,i)=>`<div class="sw"><div style="background:${c}"><button data-lock="${i}" aria-pressed="${!!K.lock[i]}">${K.lock[i]?'Figée':'Figer'}</button></div><p>${names[i]}<br>${c.toUpperCase()}</p></div>`).join('');
+  $('type').innerHTML=`<div class="card" style="font-family:'${f[0][0]}',${f[0][1]}"><div style="font-size:34px;line-height:1.1">${esc(K.nom||'Ta marque')}</div><small class="status">Titres · ${f[0][0]}</small></div><div class="card" style="font-family:'${f[1][0]}',${f[1][1]}"><div>${esc(K.slogan||'Un texte de présentation simple et lisible, pour dire ce que tu fais.')}</div><small class="status">Texte · ${f[1][0]}</small></div>`;
+  $('comp').innerHTML=`<button class="btn" style="background:${p[0]};color:${on(p[0])};font-family:'${f[1][0]}'">Découvrir</button><button class="btn" style="background:transparent;color:${p[3]};border:2px solid ${p[3]}">En savoir plus</button><span style="background:${p[1]};color:${on(p[1])};border-radius:99px;padding:5px 12px;font-weight:600;font-size:14px">Nouveau</span><span style="background:${p[4]};color:${p[3]};border-radius:12px;padding:10px 14px;border:1px solid ${p[2]}">Carte</span>`;
+  const vals=(K.val||'discipline, créativité, liberté').split(',').map(x=>x.trim()).filter(Boolean);
+  $('site').style.background=p[4];$('site').style.color=p[3];
+  $('site').innerHTML=`<nav style="font-family:'${f[1][0]}'"><b style="font-family:'${f[0][0]}'">${esc(K.nom||'Ta marque')}</b><span>Projets · À propos · Contact</span></nav><div class="hero"><div><h3 style="font-family:'${f[0][0]}',${f[0][1]}">${esc(K.act?K.act[0].toUpperCase()+K.act.slice(1):'Ce que tu fais')}<br><span style="color:${p[0]}">${esc(vals[0]||'')}</span></h3><p style="font-family:'${f[1][0]}'">${esc(K.slogan||vals.join(' · '))}</p><button class="btn" style="background:${p[0]};color:${on(p[0])}">Découvrir</button></div><div class="blob" style="background:linear-gradient(135deg,${p[1]},${p[0]})"></div></div>`;
+  $('saved').innerHTML=Object.entries(saved).map(([id,s])=>`<button class="btn ghost" data-load="${esc(id)}" style="display:flex;gap:6px;align-items:center">${(s.pal||[]).slice(0,3).map(c=>`<i style="width:14px;height:14px;border-radius:50%;background:${/^#[0-9a-f]{6}$/i.test(c)?c:'#ccc'}"></i>`).join('')}${esc(s.nom||'Sans nom')}</button>`).join('')||'<span class="status">Aucun pour l\'instant.</span>';
+}
+let t;function save(){clearTimeout(t);t=setTimeout(()=>Store.put('brouillon','actuel',K),700)}
+['nom','act','val','ton'].forEach(i=>$(i).addEventListener('input',()=>{K[i]=$(i).value;if(i==='ton'){K.fonts=FONTS[K.ton];gen()}save();render()}));
+$('gen').onclick=()=>{gen();render()};
+document.addEventListener('click',async e=>{const l=e.target.closest('[data-lock]');if(l){K.lock[+l.dataset.lock]=!K.lock[+l.dataset.lock];save();render()}const ld=e.target.closest('[data-load]');if(ld){K={...saved[ld.dataset.load]};['nom','act','val','ton'].forEach(i=>$(i).value=K[i]||'');render()}});
+$('save').onclick=async()=>{const id=Store.id();saved[id]=JSON.parse(JSON.stringify(K));render();await Store.put('kits',id,saved[id]);$('st').textContent='Kit enregistré'};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(K.pal.map((c,i)=>['Principale','Accent','Soutien','Encre','Fond'][i]+' '+c).join('\n'));$('st').textContent='Couleurs copiées'}catch{$('st').textContent=K.pal.join(' · ')}};
+$('ai').onclick=async()=>{$('st').textContent='Claude réfléchit à ta marque…';const r=await askClaude(`Propose un kit de marque. Marque : ${K.nom}. Activité : ${K.act}. Valeurs : ${K.val}. Ton : ${K.ton}. Réponds en JSON strict : {"pal":["#hex principale","#hex accent","#hex soutien","#hex encre très foncée","#hex fond très clair"],"titre":"une police Google Fonts pour les titres","texte":"une police Google Fonts pour le texte","slogan":"une phrase d'accroche en français"}`);
+  if(!r){$('st').textContent='Disponible quand la page est ouverte dans Claude.';return}
+  try{const j=JSON.parse(r.slice(r.indexOf('{'),r.lastIndexOf('}')+1));if(Array.isArray(j.pal)&&j.pal.every(c=>/^#[0-9a-f]{6}$/i.test(c)))K.pal=j.pal.slice(0,5);if(j.titre&&j.texte&&/^[\w ]+$/.test(j.titre+j.texte))K.fonts=[[j.titre,'serif'],[j.texte,'sans-serif']];K.slogan=String(j.slogan||'');save();render();$('st').textContent='Proposition de Claude'}catch{$('st').textContent='Réponse illisible, réessaie'}};
+async function load(){const b=(await Store.list('brouillon')).actuel;if(b)K={...K,...b};saved=await Store.list('kits');['nom','act','val','ton'].forEach(i=>$(i).value=K[i]||'');if(!K.ton)K.ton='chaud';$('ton').value=K.ton;render()}
+load();Store.onLive(load);
+}
+</script>
+</body>
+</html>

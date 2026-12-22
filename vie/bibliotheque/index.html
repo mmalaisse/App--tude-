@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="bibliotheque">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bibliothèque de ta vie</title>
+<meta name="claude:search" content="Bibliothèque personnelle de tout ce qu'on lit et regarde : livres, articles, newsletters, vidéos YouTube et podcasts rangés sur des étagères, avec ce qu'on en a retenu. On cherche « qu'est-ce que j'ai appris sur… » et la page retrouve les passages. Étagères en bois et dos de livres colorés, façon Goodreads ou Readwise.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3ede3,#17130f);--card:light-dark(#fffaf2,#221d17);--line:light-dark(#e2d6c4,#3a3128);--ink:light-dark(#211a12,#f1e9dc);--mute:light-dark(#7c6f5e,#a89a86);--wood:#b0835a;--acc:#c4492e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:26px 16px 60px}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Libre Caslon Text",Georgia,serif;margin:0}h2{font:700 22px "Libre Caslon Text",serif;margin:0 0 8px}
+.sub{color:var(--mute);margin:6px 0 18px}
+.ask{display:flex;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.ask input{flex:1 1 260px}
+input,select,textarea{font:16px Inter;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:10px 16px;font:600 15px Inter;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.shelf{margin-top:26px}
+.shelf h2 small{font:500 14px Inter;color:var(--mute);margin-left:8px}
+.books{display:flex;align-items:flex-end;gap:5px;min-height:150px;padding:0 10px;overflow-x:auto;border-bottom:14px solid var(--wood);border-radius:0 0 6px 6px;box-shadow:0 10px 14px -8px #0004}
+.bk{flex:none;width:44px;border-radius:4px 4px 2px 2px;color:#fff;writing-mode:vertical-rl;transform:rotate(180deg);font:600 13px Inter;padding:10px 6px;cursor:pointer;border:0;text-align:left;box-shadow:inset -3px 0 0 #0002;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bk.art{width:70px;writing-mode:horizontal-tb;transform:none;height:96px!important;background:#fbf6ea!important;color:#2a2219;border:1px solid #ddd0bb;white-space:normal;font:600 12px "Libre Caslon Text",serif}
+.bk.vid{width:120px;writing-mode:horizontal-tb;transform:none;height:72px!important;background:#2d3a6b!important;white-space:normal;font-size:12px}
+.empty{color:var(--mute);font-size:14px;align-self:center;padding:20px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:26px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+form{display:grid;gap:10px}
+.res{margin-top:12px}.res .r{border-top:1px solid var(--line);padding:10px 0}.res mark{background:#f6d77a;color:#211a12}
+.status{font-size:13px;color:var(--mute)}
+.out{white-space:pre-wrap}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;width:min(560px,94vw);padding:20px}dialog::backdrop{background:#0008}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>La bibliothèque de ta vie</h1>
+  <p class="sub">Livres, articles, newsletters, vidéos : tout ce que tu lis ou regardes, et surtout ce que tu en retiens.</p>
+  <form class="ask" id="askF"><input id="q" placeholder="Qu'est-ce que j'ai appris sur… (ex. la discipline, le focus)"><button class="btn">Chercher</button><button class="btn ghost" type="button" id="askAi">Demander à Claude</button></form>
+  <div class="res" id="res"></div>
+  <div class="cols">
+    <div class="card"><h2>Ajouter</h2>
+      <form id="f">
+        <select id="fT"><option value="livre">Livre</option><option value="article">Article</option><option value="newsletter">Newsletter</option><option value="video">Vidéo YouTube</option><option value="podcast">Podcast</option></select>
+        <input id="fTi" placeholder="Titre" required>
+        <input id="fA" placeholder="Auteur ou chaîne">
+        <input id="fU" placeholder="Lien (facultatif)">
+        <textarea id="fN" rows="5" placeholder="Ce que j'en retiens : idées, citations, à appliquer…"></textarea>
+        <select id="fS"><option value="a-lire">À lire / voir</option><option value="en-cours">En cours</option><option value="fini" selected>Fini</option></select>
+        <button class="btn">Ranger dans la bibliothèque</button>
+      </form>
+    </div>
+    <div class="card"><h2>Idées pour démarrer</h2><p class="status">Les livres de ton tableau 2025, à ranger en un clic :</p><div id="seed" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div></div>
+  </div>
+  <div id="shelves"></div>
+</div>
+<dialog id="dlg"><h2 id="dT"></h2><p class="status" id="dM"></p><p class="out" id="dN"></p><p id="dU"></p><div style="display:flex;gap:10px"><button class="btn ghost" id="dE">Modifier</button><button class="btn ghost" id="dDel">Supprimer</button><button class="btn" id="dX">Fermer</button></div></dialog>
+<script src="store.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);let L={},open=null,edit=null;
+const SH=[['livre','Livres'],['article','Articles'],['newsletter','Newsletters'],['video','Vidéos'],['podcast','Podcasts']];
+const COL=['#2f4a6d','#8a2f2f','#c99a2e','#3f6b4f','#6b4a8a','#a55b2b','#2a5f6b','#7b2d4f'];
+const SEED=[['Think and Grow Rich','Napoleon Hill'],['The 48 Laws of Power','Robert Greene'],['The Subtle Art of Not Giving a F*ck','Mark Manson'],['The 4-Hour Work Week','Tim Ferriss']];
+const hash=s=>[...s].reduce((a,c)=>a+c.charCodeAt(0),0);
+function render(){
+  $('shelves').innerHTML=SH.map(([k,n])=>{const it=Object.entries(L).filter(([,x])=>x.type===k);return `<div class="shelf"><h2>${n}<small>${it.length}</small></h2><div class="books">${it.length?it.map(([id,x])=>`<button class="bk ${k==='article'||k==='newsletter'?'art':k==='video'||k==='podcast'?'vid':''}" data-id="${esc(id)}" style="height:${110+hash(x.titre)%40}px;background:${COL[hash(x.titre)%COL.length]}" title="${esc(x.titre)}">${esc(x.titre)}</button>`).join(''):'<span class="empty">Rien ici pour l\'instant</span>'}</div></div>`}).join('');
+  const have=new Set(Object.values(L).map(x=>x.titre));$('seed').innerHTML=SEED.filter(s=>!have.has(s[0])).map(s=>`<button class="btn ghost" data-seed="${esc(s[0])}" data-a="${esc(s[1])}">${esc(s[0])}</button>`).join('')||'<span class="status">Tous rangés.</span>';
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('.bk');if(b){open=b.dataset.id;const x=L[open];$('dT').textContent=x.titre;$('dM').textContent=[x.auteur,{livre:'Livre',article:'Article',newsletter:'Newsletter',video:'Vidéo',podcast:'Podcast'}[x.type],{fini:'fini','en-cours':'en cours','a-lire':'à lire'}[x.statut],x.date].filter(Boolean).join(' · ');$('dN').textContent=x.notes||'Pas encore de notes.';$('dU').innerHTML=/^https:\/\//.test(x.url||'')?`<a href="${esc(x.url)}">Ouvrir le lien</a>`:'';$('dlg').showModal()}
+  const s=e.target.closest('[data-seed]');if(s){const id=Store.id();L[id]={type:'livre',titre:s.dataset.seed,auteur:s.dataset.a,statut:'fini',notes:'',date:today()};render();await Store.put('elements',id,L[id])}});
+$('dX').onclick=()=>$('dlg').close();
+$('dDel').onclick=async()=>{delete L[open];$('dlg').close();render();await Store.del('elements',open)};
+$('dE').onclick=()=>{edit=open;const x=L[open];$('fT').value=x.type;$('fTi').value=x.titre;$('fA').value=x.auteur||'';$('fU').value=x.url||'';$('fN').value=x.notes||'';$('fS').value=x.statut||'fini';$('dlg').close();$('fTi').focus()};
+$('f').addEventListener('submit',async e=>{e.preventDefault();const id=edit||Store.id();L[id]={type:$('fT').value,titre:$('fTi').value.trim(),auteur:$('fA').value.trim(),url:$('fU').value.trim(),notes:$('fN').value.trim(),statut:$('fS').value,date:L[id]?.date||today()};edit=null;$('f').reset();$('fS').value='fini';render();await Store.put('elements',id,L[id])});
+function search(q){const w=q.toLowerCase().replace(/qu'est-ce que j'ai appris sur|sur|le|la|les|de|du/g,' ').split(/\s+/).filter(x=>x.length>2);if(!w.length){$('res').innerHTML='';return[]}
+  const hits=Object.values(L).map(x=>{const t=(x.titre+' '+(x.notes||'')).toLowerCase();return [w.filter(k=>t.includes(k)).length,x]}).filter(h=>h[0]).sort((a,b)=>b[0]-a[0]);
+  const hl=s=>{let r=esc(s);w.forEach(k=>{r=r.replace(new RegExp('('+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')});return r};
+  $('res').innerHTML=hits.length?hits.slice(0,6).map(([,x])=>`<div class="r"><b>${hl(x.titre)}</b> <span class="status">${esc(x.auteur||'')}</span><div>${hl((x.notes||'').slice(0,300))}</div></div>`).join(''):'<p class="status">Rien trouvé dans tes notes.</p>';return hits.map(h=>h[1])}
+$('askF').addEventListener('submit',e=>{e.preventDefault();search($('q').value)});
+$('askAi').onclick=async()=>{const q=$('q').value.trim();if(!q)return;const items=Object.values(L).map(x=>({titre:x.titre,auteur:x.auteur,notes:x.notes}));$('res').innerHTML='<p class="status">Claude relit ta bibliothèque…</p>';
+  const r=await askClaude(`Voici la bibliothèque personnelle de quelqu'un (titres et notes qu'il a prises). Réponds à sa question en français en t'appuyant UNIQUEMENT sur ses notes, en citant le titre de chaque source entre guillemets. Si ses notes ne disent rien sur le sujet, dis-le et propose quoi lire dans sa liste. Question : ${q}\nBibliothèque : ${JSON.stringify(items)}`);
+  if(!r){search(q);return}$('res').innerHTML=`<div class="card out">${esc(r)}</div>`};
+async function load(){L=await Store.list('elements');render()}
+render();load();Store.onLive(load);
+}
+</script>
+</body>
+</html>

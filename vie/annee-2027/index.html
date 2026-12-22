@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="annee2027">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon année 2027</title>
+<meta name="claude:search" content="Planner annuel 2027 avec vision board : carnet de vision avec photos et objectifs datés, page du jour avec trois choses à faire, vues semaine, mois et année, et un objectif chiffré mensuel dont la plante grandit au fil des mois. Ambiance sombre rouge et carnet papier, façon bullet journal et vision board Pinterest.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Homemade+Apple&family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f12;--side:#140a0d;--panel:#26161b;--line:#3a242b;--ink:#f6ece8;--mute:#b59a9f;--red:#ff4a3d;--red2:#ff8a7a;--paper:#f3eee4;--pink:#2b1a1f}
+:root[data-theme=light]{color-scheme:light;--bg:#fff3f1;--side:#fde6e2;--panel:#fff;--line:#f1cfc9;--ink:#2a1216;--mute:#8a6168;--red:#e8352a;--red2:#b4261d;--pink:#ffe6e2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}nav.side{position:sticky;top:0;z-index:5;flex-direction:row!important;overflow-x:auto;padding:10px!important}nav.side h1{display:none}nav.side a{flex:none}}
+nav.side{background:var(--side);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px}
+nav.side h1{font:900 22px Archivo,sans-serif;margin:0 6px 16px;letter-spacing:-.02em}nav.side h1 span{color:var(--red)}
+nav.side a{color:var(--ink);text-decoration:none;padding:11px 12px;border-radius:12px;font-weight:500;display:flex;gap:10px;align-items:center;min-height:44px}
+nav.side a::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red)}
+nav.side a[aria-current=page]{background:var(--pink);box-shadow:inset 3px 0 0 var(--red)}
+main{padding:26px clamp(14px,3vw,36px) 60px;max-width:1240px;width:100%}
+h2{font:900 clamp(32px,5vw,50px)/1.05 Archivo,sans-serif;margin:0 0 4px;letter-spacing:-.02em}
+h3{font:700 19px Archivo,sans-serif;margin:0 0 10px}
+.sub{color:var(--mute);margin:0 0 20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.btn{background:var(--red);color:#fff;border:0;border-radius:12px;padding:10px 16px;font:600 15px Inter,sans-serif;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+label{font-size:14px;color:var(--mute);display:block}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.view{display:none}.view.on{display:block}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.g2{grid-template-columns:minmax(0,1fr)}}
+/* carnet (vidéo 2) */
+.book{background:linear-gradient(90deg,#dfe6f0,#c9d4e4);border-radius:18px;padding:clamp(10px,2vw,22px)}
+.spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--paper);color:#2a2522;border-radius:6px;box-shadow:0 20px 40px #0005;position:relative}
+.spread::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#d8d0c2}
+@media(max-width:760px){.spread{grid-template-columns:minmax(0,1fr)}.spread::after{display:none}}
+.page{padding:22px clamp(14px,2.4vw,30px);font-family:"Cormorant Garamond",Georgia,serif;font-size:18px}
+.script{font-family:"Homemade Apple",cursive;font-size:20px;color:#2a2522}
+.big{font:500 60px/1 "Cormorant Garamond",serif;text-align:center}
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.photos .ph{aspect-ratio:4/3;background:#e4dccd center/cover;border-radius:3px;position:relative;overflow:hidden}
+.photos .ph:first-child{grid-column:span 2;grid-row:span 2;aspect-ratio:auto}
+.photos .ph button{position:absolute;top:4px;right:4px;background:#000a;color:#fff;border:0;border-radius:6px;width:28px;height:28px;cursor:pointer;display:none}
+.photos .ph:hover button{display:block}
+.photos .add{min-height:84px;display:flex;align-items:center;justify-content:center;color:#8a8073;border:1px dashed #b9ae9d;cursor:pointer;font:14px Inter,sans-serif;background:transparent}
+.goals{list-style:none;margin:0;padding:0}
+.goals li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid #e0d8ca;padding:7px 0}
+.goals li.done span{text-decoration:line-through;color:#9a8f82}
+.goals small{font:12px Inter,sans-serif;letter-spacing:.04em;color:#8a8073;text-transform:uppercase}
+.goals input[type=checkbox],.three input[type=checkbox]{width:20px;height:20px;accent-color:#7a1c22}
+.pill{border-radius:99px;padding:7px 14px;font:600 13px Inter,sans-serif;border:1px solid #c9bfae;background:transparent;color:#2a2522;cursor:pointer;min-height:36px}
+.pill.dark{background:#7a1c22;color:#fff;border-color:#7a1c22}
+.three .it{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:center;background:#fbf8f2;border:1px solid #e6dfd2;border-radius:6px;padding:10px;margin-bottom:8px}
+.three input[type=text]{background:transparent;border:0;border-bottom:1px dashed #cfc5b5;border-radius:0;color:#2a2522;font:18px "Cormorant Garamond",serif;padding:4px 2px}
+.dn{display:flex;justify-content:space-between;align-items:center;font:12px Inter,sans-serif;color:#8a8073;text-transform:uppercase;letter-spacing:.06em}
+.dn button{background:none;border:0;color:#8a8073;cursor:pointer;font:600 13px Inter;min-height:40px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+/* mois / semaine */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .h{font-size:12px;color:var(--mute);text-align:center;padding:4px}
+.day{min-height:92px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;display:flex;flex-direction:column;gap:3px}
+.day.out{opacity:.35}.day.today{border-color:var(--red)}
+.day b{font-size:13px}
+.ev{font-size:12px;background:var(--red);color:#fff;border-radius:6px;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev.prep{background:#c2872f}.ev.rdv{background:#4f7bd9}.ev.sport{background:#2f9e6a}.ev.fait{opacity:.5;text-decoration:line-through}
+.ev.star::before{content:"★ "}
+@media(max-width:600px){.day{min-height:64px}.ev{font-size:11px;padding:1px 4px}}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+@media(max-width:760px){.week{grid-template-columns:minmax(0,1fr)}}
+.wcol{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;min-height:180px}
+.wcol h4{margin:0 0 8px;font:700 14px Archivo}.wcol h4 span{color:var(--red);font-size:22px;display:block}
+.wev{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.wev input{width:18px;height:18px;accent-color:var(--red);flex:none;margin-top:2px}
+/* objectif (vidéo 1) */
+.hero{position:relative;border-radius:20px;overflow:hidden;background:#12080b;border:1px solid var(--line)}
+.hero svg{display:block;width:100%;height:auto}
+.ladder{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.rung{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel)}
+.rung b{font:900 20px Archivo;display:block}.rung small{color:var(--mute)}
+.rung.ok{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
+.rung.ok b{color:var(--red)}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+.year{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.mini{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;text-align:left;color:var(--ink);font:inherit}
+.mini b{font:900 18px Archivo;display:block}.mini small{color:var(--mute)}
+.past{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:700px){.past{grid-template-columns:minmax(0,1fr)}}
+.past img{width:100%;border-radius:12px;display:block}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:18px;width:min(520px,94vw);padding:20px}
+dialog::backdrop{background:#000a}
+dialog form{display:grid;gap:10px}
+.ck{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink)}.ck input{width:18px;height:18px;accent-color:var(--red)}
+.status{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="side">
+  <h1>Mon année <span>2027</span></h1>
+  <a href="#vision">Vision</a>
+  <a href="#jour">Aujourd'hui</a>
+  <a href="#semaine">Ma semaine</a>
+  <a href="#mois">Le mois</a>
+  <a href="#annee">Mon année</a>
+  <a href="#objectif">Mon objectif</a>
+  <p class="status" id="st" style="margin:auto 8px 0">Chargement…</p>
+</nav>
+<main>
+
+<section class="view" id="v-vision">
+  <h2>Ta vision 2027</h2>
+  <p class="sub">Tes photos, tes objectifs et la date à laquelle tu veux les atteindre.</p>
+  <div class="book"><div class="spread">
+    <div class="page">
+      <div class="script" style="margin-left:22%">your</div>
+      <div style="font:600 46px/1 'Cormorant Garamond',serif;text-align:center">2027</div>
+      <div class="script" style="text-align:right;margin-right:22%">vision</div>
+      <div class="photos" id="photos"></div>
+      <ul class="goals" id="goals"></ul>
+      <form class="row" id="gForm" style="margin-top:10px">
+        <input id="gT" placeholder="Nouvel objectif" style="flex:2 1 160px;background:#fbf8f2;color:#2a2522;border-color:#d9d0c1">
+        <select id="gM" style="flex:1 1 110px;background:#fbf8f2;color:#2a2522;border-color:#d9d0c1"></select>
+        <button class="pill dark">Ajouter</button>
+      </form>
+      <div class="status" style="color:#8a8073;margin-top:12px">Idées tirées de tes tableaux 2025 et 2026 : clique pour l'ajouter.</div>
+      <div class="sugg" id="sugg"></div>
+    </div>
+    <div class="page three">
+      <div class="dn"><button id="dPrev">← veille</button><span>Page du jour</span><button id="dNext">lendemain →</button></div>
+      <div style="text-align:center;margin:10px 0 18px"><div class="status" style="color:#8a8073" id="dWd"></div><div class="big" id="dNum"></div><div id="dMon"></div></div>
+      <div><span class="script" style="font-size:26px">today's</span> <span style="font-size:22px">3 things</span></div>
+      <div id="three" style="margin-top:12px"></div>
+      <div class="dn" style="margin-top:10px"><span id="dDone"></span><a href="#jour" style="color:#7a1c22;font-weight:600">Voir la journée →</a></div>
+    </div>
+  </div></div>
+  <h3 style="margin-top:28px">D'où tu viens</h3>
+  <div class="past"><figure style="margin:0"><img src="vision-2025.jpg" alt="Vision board 2025 : photo, cinéma, discipline, guitare, permis, lecture, salle et course"><figcaption class="status">2025 · My year</figcaption></figure><figure style="margin:0"><img src="vision-2026.jpg" alt="Vision board 2026 : DJ et musique, running, vélo, voyages, bureau, temps d'écran bas"><figcaption class="status">2026 · 2026 is my year</figcaption></figure></div>
+</section>
+
+<section class="view" id="v-jour">
+  <h2 id="jT">Aujourd'hui</h2>
+  <p class="sub" id="jS"></p>
+  <div class="g2">
+    <div class="card"><h3>Tes 3 choses</h3><div id="three2"></div></div>
+    <div class="card"><h3>Au programme</h3><div id="jEv"></div><button class="btn ghost" id="jAdd" style="margin-top:10px">Ajouter à aujourd'hui</button></div>
+  </div>
+</section>
+
+<section class="view" id="v-semaine">
+  <div class="row" style="justify-content:space-between"><div><h2 id="wT">Ma semaine</h2><p class="sub" id="wS"></p></div><div class="row"><button class="btn ghost" id="wPrev">‹ Avant</button><button class="btn ghost" id="wNext">Après ›</button></div></div>
+  <div class="week" id="week"></div>
+</section>
+
+<section class="view" id="v-mois">
+  <div class="row" style="justify-content:space-between"><div><h2 id="mT">Janvier</h2><p class="sub" id="mS">Clique sur un jour pour ajouter quelque chose.</p></div><div class="row"><button class="btn ghost" id="mPrev">‹</button><button class="btn ghost" id="mNext">›</button><button class="btn" id="mAdd">+ Ajouter</button></div></div>
+  <div class="cal" id="cal"></div>
+</section>
+
+<section class="view" id="v-annee">
+  <h2>Mon année</h2>
+  <p class="sub">Les 12 mois d'un coup d'œil : ce qui est prévu, ce qui est fait, et tes objectifs par mois.</p>
+  <div class="year" id="year"></div>
+</section>
+
+<section class="view" id="v-objectif">
+  <h2 id="oT">Mon objectif</h2>
+  <p class="sub" id="oS">Un seul objectif chiffré pour toute l'année. Chaque mois tu notes ton résultat, la plante pousse.</p>
+  <div class="hero"><svg id="land" viewBox="0 0 800 260" role="img" aria-label="Paysage : la plante grandit avec ton avancement"></svg></div>
+  <div class="g2" style="margin-top:16px">
+    <div class="card">
+      <h3>Réglage</h3>
+      <form id="oForm" style="display:grid;gap:10px">
+        <label>Mon objectif<input id="oName" placeholder="ex. Revenus de mes projets, km courus, vidéos publiées…"></label>
+        <div class="row"><label style="flex:1">Par mois<input id="oCible" type="number" min="0" step="any" placeholder="30000"></label><label style="flex:1">Unité<input id="oUnit" placeholder="€, km, vidéos…"></label></div>
+        <button class="btn">Enregistrer</button>
+      </form>
+    </div>
+    <div class="card">
+      <h3 id="oMoisT">Ce mois-ci</h3>
+      <div class="bar"><i id="oBar" style="width:0"></i></div>
+      <p class="status" id="oMoisS"></p>
+      <form class="row" id="rForm"><input id="rVal" type="number" step="any" placeholder="Mon résultat du mois" style="flex:2"><button class="btn" style="flex:1">Noter</button></form>
+      <label style="margin-top:10px">Priorité du mois (une seule chose)<input id="oPrio"></label>
+    </div>
+  </div>
+  <h3 style="margin-top:22px">Les paliers de l'année</h3>
+  <div class="ladder" id="ladder"></div>
+</section>
+</main>
+</div>
+
+<dialog id="dlg"><form id="eForm" method="dialog">
+  <h3 id="eT">Ajouter</h3>
+  <label>Quoi ?<input id="eQuoi" required></label>
+  <div class="row"><label style="flex:1">Type<select id="eType"><option value="tache">Tâche</option><option value="prep">Préparation</option><option value="lancement">Lancement</option><option value="rdv">Rendez-vous</option><option value="sport">Sport</option></select></label><label style="flex:1">Où ?<input id="eOu"></label></div>
+  <div class="row"><label style="flex:1">Du<input id="eDu" type="date" required></label><label style="flex:1">Au<input id="eAu" type="date"></label></div>
+  <label class="ck"><input type="checkbox" id="eStar"> Ça me rapproche de mon objectif</label>
+  <label class="ck"><input type="checkbox" id="eFait"> C'est fait</label>
+  <label class="ck"><input type="checkbox" id="eHebdo"> Revient chaque semaine</label>
+  <label>Note<textarea id="eNote" rows="2"></textarea></label>
+  <div class="row"><button class="btn" value="ok">Enregistrer</button><button class="btn ghost" value="x" formnovalidate>Fermer</button><button class="btn ghost" id="eDel" value="del" formnovalidate>Supprimer</button></div>
+</form></dialog>
+<input type="file" id="file" accept="image/*" hidden>
+
+<script src="store.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const SUGG=['Courir un semi-marathon','Sortir un court-métrage','Mixer en public (DJ set)','Lire 12 livres','Moins de 1 h 30 d\'écran par jour','Voyager dans 3 nouveaux pays','Faire 100 sorties vélo','Apprendre 10 morceaux de guitare','Lancer un projet qui rapporte','Cuisiner 3 fois par semaine'];
+const D=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const monday=d=>add(d,-((d.getDay()+6)%7));
+let goals={},events={},jours={},photos={},obj={},cur=new Date(),mCur=new Date(2027,0,1),wCur=monday(new Date());
+if(new Date().getFullYear()===2027)mCur=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+
+// ---- navigation ----
+function route(){const v=(location.hash||'#vision').slice(1);document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(!document.querySelector('.view.on'))$('v-vision').classList.add('on');render()}
+addEventListener('hashchange',route);
+
+// ---- évènements ----
+function evOn(ds){const d=D(ds);return Object.entries(events).filter(([id,e])=>{if(e.hebdo){const s=D(e.du);return d>=s&&d.getDay()===s.getDay()}return ds>=e.du&&ds<=(e.au||e.du)})}
+function chip(id,e){return `<div class="ev ${e.type==='prep'?'prep':e.type==='rdv'?'rdv':e.type==='sport'?'sport':''} ${e.fait?'fait':''} ${e.star?'star':''}" data-ev="${esc(id)}">${esc(e.quoi)}</div>`}
+let editing=null;
+function openEv(id,ds){editing=id;const e=id?events[id]:{quoi:'',type:'tache',du:ds||today(),au:ds||today()};$('eT').textContent=id?'Modifier':'Ajouter le '+D(e.du).getDate()+' '+MOIS[D(e.du).getMonth()].slice(0,4)+'.';$('eQuoi').value=e.quoi;$('eType').value=e.type;$('eOu').value=e.ou||'';$('eDu').value=e.du;$('eAu').value=e.au||e.du;$('eStar').checked=!!e.star;$('eFait').checked=!!e.fait;$('eHebdo').checked=!!e.hebdo;$('eNote').value=e.note||'';$('eDel').style.display=id?'':'none';$('dlg').showModal()}
+$('dlg').addEventListener('close',async()=>{const v=$('dlg').returnValue;if(v==='del'&&editing){delete events[editing];await Store.del('evenements',editing);render();return}if(v!=='ok')return;const id=editing||Store.id();const e={quoi:$('eQuoi').value.trim(),type:$('eType').value,ou:$('eOu').value.trim(),du:$('eDu').value,au:$('eAu').value||$('eDu').value,star:$('eStar').checked,fait:$('eFait').checked,hebdo:$('eHebdo').checked,note:$('eNote').value.trim()};if(e.au<e.du)e.au=e.du;events[id]=e;render();await Store.put('evenements',id,e)});
+document.addEventListener('click',e=>{const ev=e.target.closest('[data-ev]');if(ev){e.stopPropagation();openEv(ev.dataset.ev);return}const day=e.target.closest('[data-day]');if(day)openEv(null,day.dataset.day);const mo=e.target.closest('[data-mo]');if(mo){mCur=new Date(2027,+mo.dataset.mo,1);location.hash='mois'}});
+async function toggleEv(id,v){events[id]={...events[id],fait:v};render();await Store.put('evenements',id,events[id])}
+document.addEventListener('change',e=>{if(e.target.dataset.tev)toggleEv(e.target.dataset.tev,e.target.checked)});
+
+// ---- vision ----
+function renderVision(){
+  const ph=Object.entries(photos).sort((a,b)=>(a[1].t||0)-(b[1].t||0));
+  $('photos').innerHTML=ph.map(([id,p])=>`<div class="ph" style="background-image:url('${esc(p.url)}')"><button data-delph="${esc(id)}" aria-label="Retirer la photo">×</button></div>`).join('')+`<button class="ph add" id="addPh">+ photo</button>`;
+  const gs=Object.entries(goals).sort((a,b)=>(a[1].mois??12)-(b[1].mois??12));
+  $('goals').innerHTML=gs.map(([id,g],i)=>`<li class="${g.fait?'done':''}"><input type="checkbox" data-goal="${esc(id)}" ${g.fait?'checked':''} aria-label="Fait"><span><small>${String(i+1).padStart(2,'0')}</small> ${esc(g.titre)}</span><small>${g.mois!=null?'d\'ici '+esc(MOIS[g.mois]):''} <button class="pill" data-delg="${esc(id)}" style="min-height:28px;padding:2px 8px" aria-label="Supprimer">×</button></small></li>`).join('')||'<li><span style="grid-column:1/-1;color:#8a8073">Écris tes objectifs 2027 ici.</span></li>';
+  const have=new Set(Object.values(goals).map(g=>g.titre));
+  $('sugg').innerHTML=SUGG.filter(s=>!have.has(s)).map(s=>`<button class="pill" data-sugg="${esc(s)}">${esc(s)}</button>`).join('');
+  renderThree('three');
+}
+$('gM').innerHTML=MOIS.map((m,i)=>`<option value="${i}">d'ici ${m}</option>`).join('');$('gM').value=11;
+$('gForm').addEventListener('submit',async e=>{e.preventDefault();const t=$('gT').value.trim();if(!t)return;const id=Store.id();goals[id]={titre:t,mois:+$('gM').value,fait:false};$('gT').value='';render();await Store.put('objectifs',id,goals[id])});
+document.addEventListener('click',async e=>{
+  const s=e.target.closest('[data-sugg]');if(s){const id=Store.id();goals[id]={titre:s.dataset.sugg,mois:11,fait:false};render();await Store.put('objectifs',id,goals[id])}
+  const dg=e.target.closest('[data-delg]');if(dg){delete goals[dg.dataset.delg];render();await Store.del('objectifs',dg.dataset.delg)}
+  const dp=e.target.closest('[data-delph]');if(dp){delete photos[dp.dataset.delph];render();await Store.del('photos',dp.dataset.delph)}
+  if(e.target.closest('#addPh'))$('file').click();
+});
+document.addEventListener('change',async e=>{const g=e.target.dataset.goal;if(g){goals[g]={...goals[g],fait:e.target.checked};render();await Store.put('objectifs',g,goals[g])}});
+$('file').addEventListener('change',async()=>{
+  const f=$('file').files[0];if(!f)return;$('file').value='';
+  let assets=null;try{assets=await window.claude?.use?.('assets')}catch{}
+  if(!assets){$('st').textContent='Pour ajouter des photos, ouvre cette page dans Claude.';return}
+  try{$('st').textContent='Envoi de la photo…';const r=await assets.upload(f);const id=Store.id();photos[id]={url:r.url,asset:r.id,t:Date.now()};render();await Store.put('photos',id,photos[id]);$('st').textContent='Photo ajoutée'}catch(err){$('st').textContent='Photo refusée : '+(err.message||err.code)}
+});
+
+// ---- jour ----
+function renderThree(el){
+  const ds=today(cur),j=jours[ds]||{trois:[{},{},{}]};
+  $(el).innerHTML=[0,1,2].map(i=>{const t=j.trois[i]||{};return `<div class="it"><input type="checkbox" data-three="${i}" ${t.fait?'checked':''} aria-label="Fait"><input type="text" data-threet="${i}" value="${esc(t.t||'')}" placeholder="Chose n°${i+1}"></div>`}).join('');
+  if(el==='three'){$('dWd').textContent=JOURS[cur.getDay()];$('dNum').textContent=String(cur.getDate()).padStart(2,'0');$('dMon').textContent=MOIS[cur.getMonth()]+' '+cur.getFullYear();$('dDone').textContent=j.trois.filter(t=>t&&t.fait).length+' sur 3 faites'}
+}
+let tmr;
+async function saveThree(i,patch){const ds=today(cur);const j=structuredClone(jours[ds]||{trois:[{},{},{}]});j.trois[i]={...j.trois[i],...patch};jours[ds]=j;clearTimeout(tmr);tmr=setTimeout(()=>Store.put('jours',ds,jours[ds]),600)}
+document.addEventListener('input',e=>{if(e.target.dataset.threet!=null)saveThree(+e.target.dataset.threet,{t:e.target.value})});
+document.addEventListener('change',e=>{if(e.target.dataset.three!=null){saveThree(+e.target.dataset.three,{fait:e.target.checked});renderThree('three')}});
+$('dPrev').onclick=()=>{cur=add(cur,-1);renderThree('three')};$('dNext').onclick=()=>{cur=add(cur,1);renderThree('three')};
+function renderJour(){cur=new Date();$('jT').textContent=JOURS[cur.getDay()][0].toUpperCase()+JOURS[cur.getDay()].slice(1)+' '+cur.getDate()+' '+MOIS[cur.getMonth()];renderThree('three2');const l=evOn(today());$('jS').textContent=l.length+' chose(s) au programme';$('jEv').innerHTML=l.map(([id,e])=>`<label class="wev"><input type="checkbox" data-tev="${esc(id)}" ${e.fait?'checked':''}><span>${e.star?'★ ':''}${esc(e.quoi)}${e.ou?' · '+esc(e.ou):''}</span></label>`).join('')||'<p class="status">Rien de prévu.</p>'}
+$('jAdd').onclick=()=>openEv(null,today());
+
+// ---- semaine ----
+function renderSemaine(){const days=[...Array(7)].map((_,i)=>add(wCur,i));$('wT').textContent='Du '+days[0].getDate()+' '+MOIS[days[0].getMonth()].slice(0,4)+'. au '+days[6].getDate()+' '+MOIS[days[6].getMonth()].slice(0,4)+'.';let n=0,f=0;
+  $('week').innerHTML=days.map(d=>{const ds=today(d),l=evOn(ds);n+=l.length;f+=l.filter(x=>x[1].fait).length;return `<div class="wcol" data-day="${ds}"><h4>${JOURS[d.getDay()]}<span>${d.getDate()}</span></h4>${l.map(([id,e])=>`<div class="wev"><input type="checkbox" data-tev="${esc(id)}" ${e.fait?'checked':''} aria-label="Fait"><span data-ev="${esc(id)}" style="cursor:pointer">${e.star?'★ ':''}${esc(e.quoi)}</span></div>`).join('')}</div>`}).join('');
+  $('wS').textContent=f+' faites sur '+n+(n?' · '+Math.round(f/n*100)+' %':'')}
+$('wPrev').onclick=()=>{wCur=add(wCur,-7);renderSemaine()};$('wNext').onclick=()=>{wCur=add(wCur,7);renderSemaine()};
+document.addEventListener('click',e=>{if(e.target.closest('.wev input'))e.stopPropagation()},true);
+
+// ---- mois ----
+function renderMois(){const y=mCur.getFullYear(),m=mCur.getMonth();$('mT').textContent=MOIS[m][0].toUpperCase()+MOIS[m].slice(1)+' '+y;const st=monday(new Date(y,m,1));let h=['L','M','M','J','V','S','D'].map(x=>`<div class="h">${x}</div>`).join('');
+  for(let i=0;i<42;i++){const d=add(st,i);if(i>=35&&d.getMonth()!==m)break;const ds=today(d),l=evOn(ds);h+=`<button class="day ${d.getMonth()!==m?'out':''} ${ds===today()?'today':''}" data-day="${ds}"><b>${d.getDate()}</b>${l.slice(0,3).map(([id,e])=>chip(id,e)).join('')}${l.length>3?`<small>+${l.length-3}</small>`:''}</button>`}
+  $('cal').innerHTML=h}
+$('mPrev').onclick=()=>{mCur=new Date(mCur.getFullYear(),mCur.getMonth()-1,1);renderMois()};$('mNext').onclick=()=>{mCur=new Date(mCur.getFullYear(),mCur.getMonth()+1,1);renderMois()};$('mAdd').onclick=()=>openEv(null,today(mCur));
+
+// ---- année ----
+function renderAnnee(){$('year').innerHTML=MOIS.map((mo,i)=>{const pre=`2027-${String(i+1).padStart(2,'0')}`;const ev=Object.values(events).filter(e=>e.du.startsWith(pre));const g=Object.values(goals).filter(x=>x.mois===i);const r=(obj.resultats||{})[pre];return `<button class="mini" data-mo="${i}"><b>${mo[0].toUpperCase()+mo.slice(1)}</b><small>${ev.length} prévu(s) · ${ev.filter(e=>e.fait).length} fait(s)</small>${g.map(x=>`<div style="font-size:14px;margin-top:4px">${x.fait?'✓':'○'} ${esc(x.titre)}</div>`).join('')}${r!=null?`<div style="color:var(--red);font-weight:700;margin-top:4px">${esc(r)} ${esc(obj.unite||'')}</div>`:''}</button>`}).join('')}
+
+// ---- objectif ----
+const fmt=n=>(+n).toLocaleString('fr-FR',{maximumFractionDigits:1});
+function renderObjectif(){
+  const c=+obj.cible||0,u=obj.unite||'',res=obj.resultats||{};
+  $('oName').value=obj.titre||'';$('oCible').value=obj.cible||'';$('oUnit').value=u;$('oPrio').value=obj.prio?.[today().slice(0,7)]||'';
+  $('oT').textContent=obj.titre||'Mon objectif';
+  const total=Object.values(res).reduce((a,b)=>a+(+b||0),0),pct=c?Math.min(1,total/(c*12)):0;
+  $('oS').textContent=c?`${fmt(c)} ${u} par mois · ${fmt(total)} ${u} sur ${fmt(c*12)} ${u} cette année (${Math.round(pct*100)} %)`:'Choisis ton objectif chiffré pour 2027.';
+  const mk=today().slice(0,7),rv=res[mk];$('oMoisT').textContent='Objectif de '+MOIS[new Date().getMonth()];
+  $('oBar').style.width=(c&&rv?Math.min(100,rv/c*100):0)+'%';$('oMoisS').textContent=rv!=null?`${fmt(rv)} ${u} noté · ${c?Math.round(rv/c*100):0} %`:'pas encore noté';
+  let cum=0;$('ladder').innerHTML=MOIS.map((m,i)=>{const k=`2027-${String(i+1).padStart(2,'0')}`;cum+=+res[k]||0;const pal=c*(i+1);return `<div class="rung ${c&&cum>=pal?'ok':''}"><b>${c?fmt(pal)+' '+esc(u):'—'}</b><small>fin ${m}${res[k]!=null?' · '+fmt(res[k])+' noté':''}</small></div>`}).join('');
+  drawLand(pct);
+}
+function drawLand(p){const h=40+p*130,leaves=Math.round(p*8);let s=`<defs><radialGradient id="sun"><stop offset="0" stop-color="#ff5a45"/><stop offset="1" stop-color="#ff5a4500"/></radialGradient></defs><rect width="800" height="260" fill="#12080b"/>`;
+  for(let i=0;i<40;i++)s+=`<circle cx="${(i*97)%800}" cy="${(i*53)%120}" r="1" fill="#fff" opacity=".5"/>`;
+  s+=`<circle cx="${180+p*440}" cy="${120-p*70}" r="46" fill="url(#sun)"/><circle cx="${180+p*440}" cy="${120-p*70}" r="13" fill="#ff4a3d"/>`;
+  for(let i=0;i<16;i++)s+=`<path d="M${400} 170 Q ${400+(i-8)*40} 210 ${400+(i-8)*110} 260" stroke="#f6ece8" stroke-opacity=".5" fill="none"/>`;
+  for(let i=0;i<6;i++)s+=`<path d="M0 ${170+i*16} Q 400 ${160+i*14} 800 ${170+i*16}" stroke="#f6ece8" stroke-opacity=".35" fill="none"/>`;
+  s+=`<path d="M200 230 C 200 ${230-h*.5} 196 ${230-h*.8} 200 ${230-h}" stroke="#f6ece8" stroke-width="3" fill="none"/>`;
+  for(let i=0;i<leaves;i++){const y=230-h*(i+1)/(leaves+1),d=i%2?1:-1;s+=`<path d="M200 ${y} q ${d*30} -18 ${d*44} -4 q ${-d*20} 16 ${-d*44} 4z" fill="none" stroke="#f6ece8" stroke-width="2"/>`}
+  if(p>=1)s+=`<circle cx="200" cy="${230-h-8}" r="9" fill="#ff4a3d"/>`;
+  $('land').innerHTML=s}
+$('oForm').addEventListener('submit',async e=>{e.preventDefault();obj={...obj,titre:$('oName').value.trim(),cible:+$('oCible').value||0,unite:$('oUnit').value.trim()};render();await Store.put('objectif','principal',obj)});
+$('rForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('rVal').value;if(v==='')return;obj={...obj,resultats:{...(obj.resultats||{}),[today().slice(0,7)]:+v}};$('rVal').value='';render();await Store.put('objectif','principal',obj)});
+$('oPrio').addEventListener('change',async()=>{obj={...obj,prio:{...(obj.prio||{}),[today().slice(0,7)]:$('oPrio').value}};await Store.put('objectif','principal',obj)});
+
+function render(){const v=(location.hash||'#vision').slice(1);({vision:renderVision,jour:renderJour,semaine:renderSemaine,mois:renderMois,annee:renderAnnee,objectif:renderObjectif}[v]||renderVision)()}
+async function load(){[goals,events,jours,photos]=await Promise.all(['objectifs','evenements','jours','photos'].map(c=>Store.list(c)));obj=(await Store.list('objectif')).principal||{};$('st').textContent=Store.live?'Sauvegardé · privé':'Copie locale';render()}
+route();load();Store.onLive(load);
+}
+</script>
+</body>
+</html>

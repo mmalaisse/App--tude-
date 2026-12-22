@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="sport">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Athlete OS</title>
+<meta name="claude:search" content="Tableau de bord sportif personnel en version bêta : score de forme du jour, sommeil, variabilité cardiaque, fréquence cardiaque au repos, séances enregistrées, protéines, plan d'entraînement et semaine test avec une montre connectée. Interface sombre façon verre dépoli sur fond de montagne, comme Whoop, Garmin Connect ou Oura.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0f17;--glass:rgba(22,28,40,.72);--line:rgba(255,255,255,.09);--ink:#eef2f8;--mute:#93a0b5;--acc:#5b7cff;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171}
+:root[data-theme=light]{color-scheme:light;--bg:#e9edf4;--glass:rgba(255,255,255,.82);--line:rgba(10,20,40,.1);--ink:#101624;--mute:#5a6578}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 "Inter Tight",system-ui,sans-serif;overflow-x:clip;background:var(--bg)}
+.sky{position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#1b2740 0%,#2c3550 38%,#a57a6a 62%,#2a2f3e 63%,#0b0f17 100%)}
+:root[data-theme=light] .sky{background:linear-gradient(180deg,#bcd0ee,#e8d6cf 60%,#cfd6e2 61%,#e9edf4)}
+.sky svg{position:absolute;left:0;right:0;top:34%;width:100%;height:40%}
+.app{display:grid;grid-template-columns:64px minmax(0,1fr);min-height:100vh}
+nav{display:flex;flex-direction:column;gap:6px;padding:14px 8px;background:var(--glass);backdrop-filter:blur(14px);border-right:1px solid var(--line);position:sticky;top:0;height:100vh}
+nav a{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--mute);text-decoration:none;font:600 11px "Inter Tight";text-align:center;line-height:1.1}
+nav a[aria-current=page]{background:var(--acc);color:#fff}
+nav .logo{background:var(--acc);color:#fff;font:700 14px "Inter Tight";margin-bottom:8px}
+@media(max-width:700px){.app{grid-template-columns:minmax(0,1fr)}nav{flex-direction:row;height:auto;overflow-x:auto;z-index:5;border-right:0;border-bottom:1px solid var(--line)}nav a{flex:none}}
+main{padding:22px clamp(14px,3vw,32px) 60px;max-width:1240px;width:100%}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
+.top small{color:var(--mute);font-size:13px}
+h1{font:600 clamp(30px,4.6vw,46px)/1.05 "Inter Tight";margin:2px 0 0;letter-spacing:-.02em}h1 span{color:var(--mute);font-weight:400}
+h3{margin:0 0 8px;font:600 13px "Inter Tight";color:var(--mute);text-transform:none}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.grid{grid-template-columns:minmax(0,1fr)}}
+.c{background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:18px;padding:16px}
+.c.w2{grid-column:span 2}@media(max-width:520px){.c.w2{grid-column:auto}}
+.big{font:600 38px/1 "Inter Tight"}.big small{font-size:15px;color:var(--mute);font-weight:400}
+.ring{width:130px;height:130px;margin:6px auto;display:block}
+.bars{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:10px}
+.bars i{flex:1;background:#e9edf4;border-radius:6px 6px 3px 3px;min-height:3px;position:relative}
+.bars i.now{background:var(--acc)}
+.lbl{display:flex;gap:6px;font-size:12px;color:var(--mute)}.lbl span{flex:1;text-align:center}
+svg.line{width:100%;height:80px;display:block}
+.view{display:none}.view.on{display:block}
+.kv{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;font-size:15px}.kv span{color:var(--mute)}
+input,select,textarea{font:16px "Inter Tight";color:var(--ink);background:rgba(0,0,0,.18);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+:root[data-theme=light] input,:root[data-theme=light] select,:root[data-theme=light] textarea{background:#fff}
+label{font-size:13px;color:var(--mute);display:block}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:10px 16px;font:600 15px "Inter Tight";cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.list .s{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.list .s b{font-weight:600}.list .s small{color:var(--mute)}
+.tag{font-size:12px;border-radius:99px;padding:3px 9px;background:rgba(91,124,255,.2);color:#b8c6ff}
+.src{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.src .c b{display:block;font-size:17px}.src .c p{color:var(--mute);font-size:14px;margin:6px 0 10px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px}.dot.on{background:var(--ok)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.days div{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;background:var(--glass)}
+.days div.ok{border-color:var(--ok)}.days b{display:block;font-size:20px}
+.out{white-space:pre-wrap;line-height:1.6}
+.status{font-size:13px;color:var(--mute)}
+.plan{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+@media(max-width:800px){.plan{grid-template-columns:minmax(0,1fr)}}
+.plan .c{padding:12px}.plan input{font-size:15px;padding:8px}
+.phase{display:flex;height:34px;border-radius:10px;overflow:hidden;margin:10px 0}
+.phase div{display:grid;place-items:center;font-size:12px;color:#fff}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sky"><svg viewBox="0 0 1200 300" preserveAspectRatio="none"><path d="M0 300 L0 190 L120 120 L210 160 L330 60 L420 130 L520 90 L640 170 L760 40 L880 140 L980 100 L1100 160 L1200 120 L1200 300Z" fill="#2a2f3e" opacity=".9"/><path d="M0 300 L0 230 L160 170 L300 220 L460 150 L620 230 L780 160 L960 220 L1200 180 L1200 300Z" fill="#141925"/></svg></div>
+<div class="app">
+<nav aria-label="Sections">
+  <a class="logo" href="#jour">AOS</a>
+  <a href="#jour">Jour</a><a href="#corps">Corps</a><a href="#seances">Séan&shy;ces</a><a href="#nutrition">Nutri</a><a href="#plan">Plan</a><a href="#test">Test 7 j</a><a href="#sources">Sour&shy;ces</a>
+</nav>
+<main>
+<div class="top"><div><small id="date"></small><h1 id="head">Chargement…</h1></div><div class="status" id="st">Version bêta · saisie manuelle en attendant ta montre</div></div>
+
+<section class="view" id="v-jour">
+  <div class="grid">
+    <div class="c"><h3>Forme du jour</h3><svg class="ring" viewBox="0 0 120 120" id="ring"></svg><p class="status" id="ringTxt" style="text-align:center"></p></div>
+    <div class="c"><h3>Sommeil (7 nuits)</h3><div class="big" id="sl">–</div><div class="bars" id="slBars"></div></div>
+    <div class="c"><h3>Variabilité cardiaque (VFC)</h3><div class="big" id="hrv">–</div><svg class="line" id="hrvLine"></svg></div>
+    <div class="c"><h3>FC au repos</h3><div class="big" id="rhr">–</div><svg class="line" id="rhrLine"></svg></div>
+    <div class="c w2"><h3>Comment tu te sens ce matin ?</h3>
+      <form class="form" id="dayForm">
+        <label>Sommeil (h)<input id="fSl" type="number" step="0.25" min="0" max="14"></label>
+        <label>VFC (ms)<input id="fHrv" type="number" min="0"></label>
+        <label>FC repos (bpm)<input id="fRhr" type="number" min="20"></label>
+        <label>Fatigue (1 à 5)<input id="fFat" type="number" min="1" max="5"></label>
+        <label>Courbatures (1 à 5)<input id="fSore" type="number" min="1" max="5"></label>
+        <label>Poids (kg)<input id="fKg" type="number" step="0.1"></label>
+        <label>Pas<input id="fPas" type="number" min="0"></label>
+        <label>Protéines (g)<input id="fProt" type="number" min="0"></label>
+        <button class="btn">Enregistrer la journée</button>
+      </form>
+    </div>
+    <div class="c w2"><h3>Ce que je te conseille aujourd'hui</h3><p id="advice" class="out"></p><h3 style="margin-top:12px">Prévu au plan</h3><p id="todayPlan"></p></div>
+  </div>
+</section>
+
+<section class="view" id="v-corps">
+  <div class="grid">
+    <div class="c w2"><h3>Sommeil · 14 nuits</h3><div class="bars" id="sl14" style="height:140px"></div><div class="lbl" id="sl14l"></div></div>
+    <div class="c w2"><h3>VFC · 14 jours</h3><svg class="line" id="hrv14" style="height:140px"></svg></div>
+    <div class="c w2"><h3>Poids</h3><svg class="line" id="kg14" style="height:120px"></svg><div class="status" id="kgTxt"></div></div>
+    <div class="c w2"><h3>Moyennes 7 jours</h3><div id="avg"></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-seances">
+  <div class="grid">
+    <div class="c"><h3>Cette semaine</h3><div class="big" id="wkN">0</div><p class="status" id="wkT"></p></div>
+    <div class="c"><h3>Charge (durée × effort)</h3><div class="big" id="load">0</div><p class="status">vs moyenne des 4 semaines : <b id="loadR">–</b></p></div>
+    <div class="c w2"><h3>Volume des 8 dernières semaines (min)</h3><div class="bars" id="vol"></div></div>
+    <div class="c w2"><h3>Ajouter une séance</h3>
+      <form class="form" id="sForm">
+        <label>Date<input id="sD" type="date" required></label>
+        <label>Type<select id="sT"><option>Course</option><option>Kick boxing</option><option>Muscu</option><option>Vélo</option><option>Natation</option><option>Mobilité</option><option>Autre</option></select></label>
+        <label>Durée (min)<input id="sM" type="number" min="1" required></label>
+        <label>Distance (km)<input id="sK" type="number" step="0.01"></label>
+        <label>Effort ressenti (1 à 10)<input id="sR" type="number" min="1" max="10"></label>
+        <label>FC moyenne<input id="sH" type="number"></label>
+        <label style="grid-column:1/-1">Note<input id="sN"></label>
+        <button class="btn">Enregistrer</button>
+      </form>
+    </div>
+    <div class="c w2 list"><h3>Séances enregistrées</h3><div id="sList"></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-nutrition">
+  <div class="grid">
+    <div class="c"><h3>Objectif protéines</h3><div class="big" id="pTgt">–</div><p class="status">1,8 g par kg de poids de corps</p></div>
+    <div class="c"><h3>Aujourd'hui</h3><div class="big" id="pDay">–</div><svg class="ring" viewBox="0 0 120 120" id="pRing"></svg></div>
+    <div class="c w2"><h3>Protéines · 7 jours</h3><div class="bars" id="p7"></div><div class="lbl" id="p7l"></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-plan">
+  <div class="c"><h3>Mon objectif sportif</h3>
+    <form class="form" id="pForm"><label>Course ou défi<input id="pC" placeholder="ex. Semi-marathon de Milan"></label><label>Date<input id="pDt" type="date"></label><label>Temps visé<input id="pTm" placeholder="ex. 1:45:00"></label><button class="btn">Enregistrer</button></form>
+    <div class="phase" id="phase"></div><p class="status" id="phaseTxt"></p>
+  </div>
+  <h3 style="margin:18px 0 8px">Ma semaine type</h3>
+  <div class="plan" id="week"></div>
+</section>
+
+<section class="view" id="v-test">
+  <div class="c"><h3>Semaine test avec la montre</h3><p>Porte ta montre 7 jours d'affilée, jour et nuit. Chaque jour rempli (à la main ou importé) s'allume. Au bout de 7 jours, lance l'analyse.</p>
+    <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label>Début de la semaine test<input id="tStart" type="date"></label><button class="btn ghost" id="tSave">Démarrer</button></div>
+    <div class="days" id="tDays" style="margin-top:14px"></div>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="analyse">Analyser avec Claude</button><span class="status" id="aSt"></span></div>
+    <p class="out" id="aOut"></p>
+  </div>
+</section>
+
+<section class="view" id="v-sources">
+  <p class="status" style="margin-bottom:12px">Une seule vue pour toutes tes données. Pour l'instant : saisie manuelle et import de fichiers. Le branchement direct à ta montre viendra ensuite.</p>
+  <div class="src" id="src"></div>
+  <div class="c" style="margin-top:14px"><h3>Importer un export (CSV ou JSON)</h3><p class="status">Colonnes reconnues : date, sommeil, vfc, fc_repos, fatigue, poids, pas, proteines. Pour les séances : date, type, duree, distance, effort, fc.</p><input type="file" id="imp" accept=".csv,.json,text/csv,application/json"><p class="status" id="impSt"></p></div>
+</section>
+</main>
+</div>
+
+<script src="store.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const JOURS=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'],JL=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const D=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+let J={},S={},P={},T={};
+const last=n=>[...Array(n)].map((_,i)=>today(add(new Date(),i-n+1)));
+const avg=a=>{a=a.filter(x=>x!=null&&x!==''&&!isNaN(x)).map(Number);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+const f1=x=>x==null?'–':(Math.round(x*10)/10).toLocaleString('fr-FR');
+
+function readiness(ds){
+  const d=J[ds];if(!d)return null;
+  const prev=[...Array(7)].map((_,i)=>J[today(add(D(ds),-i-1))]||{});
+  let s=60,n=0;
+  if(d.sommeil!=null){s+=(Math.min(d.sommeil,9)-7.5)*8;n++}
+  const bh=avg(prev.map(p=>p.vfc));if(d.vfc&&bh){s+=(d.vfc/bh-1)*80;n++}
+  const br=avg(prev.map(p=>p.fc_repos));if(d.fc_repos&&br){s-=(d.fc_repos-br)*3;n++}
+  if(d.fatigue){s-=(d.fatigue-2.5)*7;n++}
+  if(d.courbatures){s-=(d.courbatures-2.5)*4;n++}
+  return n?Math.max(1,Math.min(99,Math.round(s))):null;
+}
+function ring(el,v,max,col){const p=v==null?0:Math.min(1,v/max),r=50,c=2*Math.PI*r;$(el).innerHTML=`<circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c*p} ${c}" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" font-size="30" font-weight="600" fill="currentColor">${v==null?'–':Math.round(v)}</text>`}
+function line(el,vals,col){const svg=$(el),W=svg.clientWidth||300,H=svg.clientHeight||80;const v=vals.map(x=>x==null||x===''?null:+x),ok=v.filter(x=>x!=null);if(ok.length<2){svg.innerHTML=`<text x="0" y="${H/2}" fill="currentColor" opacity=".5" font-size="13">Pas encore assez de données</text>`;return}const mn=Math.min(...ok),mx=Math.max(...ok),sp=mx-mn||1;let p='',pts='';v.forEach((x,i)=>{if(x==null)return;const X=i/(v.length-1)*(W-8)+4,Y=H-6-(x-mn)/sp*(H-16);p+=(p?'L':'M')+X+' '+Y;pts+=`<circle cx="${X}" cy="${Y}" r="2.5" fill="${col}"/>`});svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<path d="${p}" fill="none" stroke="${col}" stroke-width="2"/>${pts}`}
+function bars(el,vals,max,lbl){$(el).innerHTML=vals.map((x,i)=>`<i class="${i===vals.length-1?'now':''}" style="height:${x?Math.min(100,x/max*100):2}%" title="${x??''}"></i>`).join('');if(lbl)$(lbl).innerHTML=vals.map((_,i,a)=>`<span>${JOURS[add(new Date(),i-a.length+1).getDay()]}</span>`).join('')}
+
+function renderJour(){
+  const ds=today(),d=J[ds]||{},r=readiness(ds);
+  ring('ring',r,100,r==null?'#93a0b5':r>=67?'#4ade80':r>=34?'#fbbf24':'#f87171');
+  $('ringTxt').textContent=r==null?'Remplis ta matinée pour avoir ton score':r>=67?'Feu vert : tu peux pousser':r>=34?'Correct : séance modérée':'Récupère aujourd\'hui';
+  $('head').innerHTML=r==null?'Bonjour. <span>Comment tu te sens ?</span>':(r>=67?'Tu es prêt. ':r>=34?'Récupération correcte. ':'Ton corps demande du repos. ')+`<span>Forme ${r}.</span>`;
+  const l7=last(7);$('sl').innerHTML=d.sommeil!=null?f1(d.sommeil)+'<small> h</small>':'–';bars('slBars',l7.map(x=>J[x]?.sommeil),10);
+  $('hrv').innerHTML=d.vfc?d.vfc+'<small> ms</small>':'–';line('hrvLine',l7.map(x=>J[x]?.vfc),'#8fa4ff');
+  $('rhr').innerHTML=d.fc_repos?d.fc_repos+'<small> bpm</small>':'–';line('rhrLine',l7.map(x=>J[x]?.fc_repos),'#f87171');
+  [['fSl','sommeil'],['fHrv','vfc'],['fRhr','fc_repos'],['fFat','fatigue'],['fSore','courbatures'],['fKg','poids'],['fPas','pas'],['fProt','proteines']].forEach(([i,k])=>$(i).value=d[k]??'');
+  const plan=(P.semaine||['','Kick boxing 17 h','','','','',''])[(new Date().getDay()+6)%7]||'';$('todayPlan').textContent=plan||'Rien au plan (va dans Plan pour remplir ta semaine type).';
+  let a=[];if(r==null)a.push('Note ton sommeil et ta fatigue pour que je calcule ta forme.');else if(r<34)a.push('Remplace la séance dure par 30 min de marche ou de mobilité.','Couche-toi 30 min plus tôt ce soir.');else if(r<67)a.push('Garde la séance prévue mais en intensité modérée (tu dois pouvoir parler).');else a.push('Bonne journée pour une séance intense ou un test.');
+  if(d.sommeil!=null&&d.sommeil<7)a.push('Moins de 7 h de sommeil : évite les gros efforts en fin de journée.');
+  $('advice').textContent=a.map(x=>'• '+x).join('\n');
+}
+function renderCorps(){const l=last(14);bars('sl14',l.map(x=>J[x]?.sommeil),10,'sl14l');line('hrv14',l.map(x=>J[x]?.vfc),'#8fa4ff');line('kg14',l.map(x=>J[x]?.poids),'#e9edf4');const k=l.map(x=>J[x]?.poids).filter(Boolean);$('kgTxt').textContent=k.length>1?`${f1(k[k.length-1]-k[0])} kg en 14 jours`:'';const l7=last(7);$('avg').innerHTML=[['Sommeil',avg(l7.map(x=>J[x]?.sommeil)),'h'],['VFC',avg(l7.map(x=>J[x]?.vfc)),'ms'],['FC repos',avg(l7.map(x=>J[x]?.fc_repos)),'bpm'],['Fatigue',avg(l7.map(x=>J[x]?.fatigue)),'/5'],['Pas',avg(l7.map(x=>J[x]?.pas)),'']].map(([k,v,u])=>`<div class="kv"><span>${k}</span><b>${v==null?'–':f1(v)+' '+u}</b></div>`).join('')}
+function wkLoad(off){const st=add(new Date(),-((new Date().getDay()+6)%7)-7*off),en=add(st,7);return Object.values(S).filter(s=>{const d=D(s.date);return d>=st&&d<en})}
+function renderSeances(){const w=wkLoad(0);$('wkN').textContent=w.length+' séance'+(w.length>1?'s':'');$('wkT').textContent=w.reduce((a,s)=>a+(+s.duree||0),0)+' min · '+f1(w.reduce((a,s)=>a+(+s.distance||0),0))+' km';const ld=x=>x.reduce((a,s)=>a+(+s.duree||0)*(+s.effort||5),0);const L=ld(w);$('load').textContent=L;const ref=avg([1,2,3,4].map(i=>ld(wkLoad(i))));$('loadR').textContent=ref?Math.round(L/ref*100)+' %':'–';const v=[7,6,5,4,3,2,1,0].map(i=>wkLoad(i).reduce((a,s)=>a+(+s.duree||0),0));bars('vol',v,Math.max(...v,60));
+  const all=Object.entries(S).sort((a,b)=>b[1].date.localeCompare(a[1].date));$('sList').innerHTML=all.length?all.slice(0,40).map(([id,s])=>`<div class="s"><small>${esc(s.date)}</small><div><b>${esc(s.type)}</b> · ${esc(s.duree)} min${s.distance?' · '+esc(s.distance)+' km':''}${s.effort?' · effort '+esc(s.effort):''}<br><small>${esc(s.note||'')}</small></div><button class="btn ghost" data-del="${esc(id)}" aria-label="Supprimer">×</button></div>`).join(''):'<p class="status">Aucune séance pour l\'instant.</p>';$('sD').value=$('sD').value||today()}
+function renderNutri(){const kg=avg(last(14).map(x=>J[x]?.poids));const t=kg?Math.round(kg*1.8):null;$('pTgt').innerHTML=t?t+'<small> g</small>':'<small>Note ton poids</small>';const p=J[today()]?.proteines;$('pDay').innerHTML=p?p+'<small> g'+(t?' sur '+t:'')+'</small>':'–';ring('pRing',p&&t?p/t*100:null,100,'#5b7cff');bars('p7',last(7).map(x=>J[x]?.proteines),t||200,'p7l')}
+function renderPlan(){$('pC').value=P.course||'';$('pDt').value=P.date||'';$('pTm').value=P.temps||'';const sem=P.semaine||['','Kick boxing 17 h','','','','',''];$('week').innerHTML=JL.map((j,i)=>`<div class="c"><h3>${j}</h3><input data-pj="${i}" value="${esc(sem[i]||'')}" placeholder="Repos"></div>`).join('');
+  if(P.date){const w=Math.round((D(P.date)-new Date())/6048e5);const ph=[['Base',.4,'#3b4a7a'],['Construction',.35,'#5b7cff'],['Affûtage',.15,'#fbbf24'],['Course',.1,'#4ade80']];$('phase').innerHTML=ph.map(p=>`<div style="flex:${p[1]};background:${p[2]}">${p[0]}</div>`).join('');$('phaseTxt').textContent=w>0?`${w} semaines avant le jour J. Phase actuelle : ${w>12?'base (volume tranquille)':w>4?'construction (séances qualité)':w>1?'affûtage (on réduit le volume)':'semaine de course'}.`:'La date est passée : choisis ton prochain objectif.'}else{$('phase').innerHTML='';$('phaseTxt').textContent='Ajoute une date pour voir tes phases d\'entraînement.'}}
+function renderTest(){$('tStart').value=T.debut||'';if(!T.debut){$('tDays').innerHTML='<p class="status" style="grid-column:1/-1">Choisis le jour où tu commences à porter ta montre.</p>';return}const d=[...Array(7)].map((_,i)=>today(add(D(T.debut),i)));$('tDays').innerHTML=d.map((x,i)=>{const j=J[x],ok=j&&(j.sommeil!=null||j.vfc);return `<div class="${ok?'ok':''}"><small>J${i+1}</small><b>${D(x).getDate()}</b><small>${ok?'✓ données':'à remplir'}</small></div>`}).join('');if(T.analyse)$('aOut').textContent=T.analyse}
+const SRC=[['Montre (Garmin, Apple Watch, Coros…)','Sommeil, VFC, FC repos, séances, pas'],['Apple Health / Google Fit','Pas, poids, sommeil'],['Strava','Courses et sorties vélo'],['Saisie manuelle','Ressenti, fatigue, protéines','on'],['Import CSV / JSON','Exports de n\'importe quelle appli','on']];
+function renderSources(){$('src').innerHTML=SRC.map(s=>`<div class="c"><b><span class="dot ${s[2]?'on':''}"></span>${esc(s[0])}</b><p>${esc(s[1])}</p><span class="tag">${s[2]?'Actif':'Bientôt'}</span></div>`).join('')}
+
+function route(){const v=(location.hash||'#jour').slice(1);document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));if(!document.querySelector('.view.on'))$('v-jour').classList.add('on');document.querySelectorAll('nav a:not(.logo)').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));render()}
+function render(){const v=(location.hash||'#jour').slice(1);$('date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});if(v!=='jour')$('head').innerHTML={corps:'Ton corps. <span>Tendances.</span>',seances:Object.keys(S).length+' séances. <span>Toutes enregistrées.</span>',nutrition:'Nutrition. <span>Protéines d\'abord.</span>',plan:(P.course?esc(P.course)+'. ':'Ton plan. ')+'<span>Semaine type.</span>',test:'Semaine test. <span>7 jours de montre.</span>',sources:SRC.length+' sources. <span>Une seule vue.</span>'}[v]||'';({jour:renderJour,corps:renderCorps,seances:renderSeances,nutrition:renderNutri,plan:renderPlan,test:renderTest,sources:renderSources}[v]||renderJour)()}
+addEventListener('hashchange',route);
+
+const num=v=>v===''?null:+v;
+$('dayForm').addEventListener('submit',async e=>{e.preventDefault();const ds=today();const d={...(J[ds]||{}),sommeil:num($('fSl').value),vfc:num($('fHrv').value),fc_repos:num($('fRhr').value),fatigue:num($('fFat').value),courbatures:num($('fSore').value),poids:num($('fKg').value),pas:num($('fPas').value),proteines:num($('fProt').value),source:'manuel'};J[ds]=d;render();await Store.put('jours',ds,d);$('st').textContent='Journée enregistrée'});
+$('sForm').addEventListener('submit',async e=>{e.preventDefault();const id=Store.id();S[id]={date:$('sD').value,type:$('sT').value,duree:num($('sM').value),distance:num($('sK').value),effort:num($('sR').value),fc:num($('sH').value),note:$('sN').value.trim()};['sM','sK','sR','sH','sN'].forEach(i=>$(i).value='');render();await Store.put('seances',id,S[id])});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(b){delete S[b.dataset.del];render();await Store.del('seances',b.dataset.del)}});
+$('pForm').addEventListener('submit',async e=>{e.preventDefault();P={...P,course:$('pC').value.trim(),date:$('pDt').value,temps:$('pTm').value.trim()};render();await Store.put('plan','principal',P)});
+document.addEventListener('change',async e=>{if(e.target.dataset.pj!=null){const s=[...(P.semaine||['','Kick boxing 17 h','','','','',''])];s[+e.target.dataset.pj]=e.target.value;P={...P,semaine:s};await Store.put('plan','principal',P)}});
+$('tSave').onclick=async()=>{T={...T,debut:$('tStart').value||today()};render();await Store.put('test','semaine',T)};
+$('analyse').onclick=async()=>{
+  const d=T.debut?[...Array(7)].map((_,i)=>today(add(D(T.debut),i))):last(7);
+  const data={jours:d.map(x=>({date:x,...(J[x]||{})})),seances:Object.values(S).filter(s=>d.includes(s.date)),plan:P};
+  $('aSt').textContent='Claude analyse ta semaine…';
+  const t=await askClaude(`Tu es un coach sportif et de récupération. Analyse cette semaine de données d'un étudiant sportif (course, kick boxing). Réponds en français, ton direct, en 4 parties courtes avec des puces : 1) Ce qui va bien, 2) Ce qui coince (sommeil, récupération, charge), 3) Les liens que tu vois (ex. sommeil court → VFC basse le lendemain), 4) Trois actions concrètes pour la semaine prochaine. Si des données manquent, dis-le simplement. Données : ${JSON.stringify(data)}`,{modelTier:'default'});
+  if(!t){$('aSt').textContent='L\'analyse marche quand la page est ouverte dans Claude.';return}
+  $('aOut').textContent=t;$('aSt').textContent='Analyse du '+today();T={...T,analyse:t};await Store.put('test','semaine',T)};
+$('imp').addEventListener('change',async()=>{const f=$('imp').files[0];if(!f)return;const txt=await f.text();let rows=[];try{if(f.name.endsWith('.json')){const j=JSON.parse(txt);rows=Array.isArray(j)?j:(j.jours||j.days||[])}else{const L=txt.trim().split(/\r?\n/),h=L[0].split(/[;,]/).map(x=>x.trim().toLowerCase());rows=L.slice(1).map(l=>{const c=l.split(/[;,]/);return Object.fromEntries(h.map((k,i)=>[k,c[i]?.trim()]))})}}catch(err){$('impSt').textContent='Fichier illisible';return}
+  let nj=0,ns=0;for(const r of rows){const ds=(r.date||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(ds))continue;if(r.type||r.duree){const id=Store.id();S[id]={date:ds,type:r.type||'Autre',duree:num(r.duree||''),distance:num(r.distance||''),effort:num(r.effort||''),fc:num(r.fc||''),note:'importé'};await Store.put('seances',id,S[id]);ns++}else{const d={...(J[ds]||{})};for(const k of ['sommeil','vfc','fc_repos','fatigue','poids','pas','proteines'])if(r[k]!=null&&r[k]!=='')d[k]=+String(r[k]).replace(',','.');d.source='import';J[ds]=d;await Store.put('jours',ds,d);nj++}}
+  $('impSt').textContent=`${nj} jour(s) et ${ns} séance(s) importés`;$('imp').value='';render()});
+
+async function load(){[J,S]=await Promise.all([Store.list('jours'),Store.list('seances')]);P=(await Store.list('plan')).principal||{};T=(await Store.list('test')).semaine||{};$('st').textContent=(Store.live?'Synchronisé · privé':'Copie locale')+' · bêta';render()}
+route();load();Store.onLive(load);
+}
+</script>
+</body>
+</html>

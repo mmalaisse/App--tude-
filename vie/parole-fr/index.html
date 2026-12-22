@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="parolefr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parole</title>
+<meta name="claude:search" content="Coach d'expression orale en français : on parle au micro sur un sujet, une question d'entretien ou un pitch, et la page mesure le débit, les tics de langage comme « du coup » ou « genre », les pauses et la richesse du vocabulaire, puis Claude donne des conseils et une version reformulée. Trois mots de vocabulaire par jour et une courbe de progression. Ambiance studio d'enregistrement sombre avec voyant « on air » orange.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f4f1,#131114);--card:light-dark(#fff,#1e1b1f);--soft:light-dark(#f3ece7,#29242a);--line:light-dark(#e8dfd8,#38313a);--ink:light-dark(#1c1719,#f3eeea);--mute:light-dark(#71676a,#a99fa3);--acc:#e8481f;--hot:#d6283b;--good:light-dark(#1d8a52,#4ade80);--hero:linear-gradient(160deg,#1c1a22,#2a2230 60%,#3a2026);--display:Sora,Inter,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+</style>
+<link rel="stylesheet" href="parole.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Parle mieux, chaque jour</h1>
+  <p class="sub">5 minutes par jour : tu parles, je mesure ton débit, tes pauses et tes tics, et Claude te coache. Pour les entretiens, les oraux et la prise de parole en public.</p>
+  <div class="modes" id="modes"></div>
+  <p class="status" id="mDesc" style="margin:6px 0 0"></p>
+  <div class="stage">
+    <div class="studio">
+      <div id="prompt"></div>
+      <div class="row"><button class="btn ghost" id="next">Autre sujet</button><button class="btn ghost" id="aiTopic">Sujet par Claude</button><button class="btn ghost needTts" id="listen" hidden>Écouter le modèle</button></div>
+      <div class="live" id="live">Appuie sur le bouton et parle.</div>
+      <div class="mic"><button id="rec">Parler</button><div><div id="clock">1:00</div><div class="status" id="micInfo"></div></div></div>
+      <details><summary style="cursor:pointer">Pas de micro ? Écris ou colle ce que tu as dit</summary><textarea id="typed" rows="4" style="color:#fff;border-color:#fff6;margin-top:8px"></textarea><div class="row" style="margin-top:8px"><input id="typedSecs" type="number" placeholder="Durée en secondes" style="color:#fff;border-color:#fff6;flex:1"><button class="btn ghost" id="analyseTyped">Analyser</button></div></details>
+    </div>
+    <div class="card" id="result"><h2>Ton résultat</h2><p class="status">Après ta prise de parole : ton score, ton débit, tes tics, tes pauses et les conseils de Claude.</p>
+      <div class="tips">
+        <div class="tip"><b>Le bon débit</b>Entre 130 et 170 mots par minute. Plus lent pour un discours, plus vif pour un pitch.</div>
+        <div class="tip"><b>La pause plutôt que « euh »</b>Quand tu cherches un mot, tais-toi une seconde : ça paraît réfléchi, pas hésitant.</div>
+        <div class="tip"><b>Tes tics à surveiller</b>« du coup », « en fait », « genre », « voilà », « tu vois ».</div>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <div class="row" style="justify-content:space-between"><h2>Tes 3 mots du jour</h2><button class="btn" id="newWords">Nouveaux mots avec Claude</button></div>
+    <p class="status" style="margin:-4px 0 10px">Défi : place-les dans ta prise de parole d'aujourd'hui.</p>
+    <div class="grid3" id="words"></div>
+  </section>
+
+  <section class="card">
+    <h2>Ta progression</h2>
+    <div class="kpis" id="stats" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div>
+    <h4>Score des 20 dernières séances</h4><div class="chart" id="chart"></div>
+    <h4>Tes tics les plus fréquents (30 dernières séances)</h4><div class="tics" id="topTics"></div>
+    <h4>Dernières séances</h4><div id="hist"></div>
+  </section>
+</div>
+<script src="store.js"></script>
+<script>
+window.PAROLE={lang:'fr-FR',pace:[125,175],
+fillers:['euh','heu','bah','ben','du coup','en fait','genre','voilà','tu vois','tu sais','quoi','enfin bref','en mode','grave','de ouf','trop','style','bref','j\'veux dire','je veux dire','comment dire','donc voilà','limite','carrément','franchement','littéralement','basically'],
+stop:'avec dans pour mais plus tout tous elle elles nous vous ils sont etait etais cette ceux comme quand alors aussi tres bien faire fait avoir etre ca\'est c\'est cest parce donc meme encore apres avant moins entre leur leurs quoi quel quelle chose choses peut veux voila'.split(' '),
+modes:[
+ {id:'libre',name:'1 minute libre',secs:60,desc:'Parle une minute sans t\'arrêter. Objectif : zéro tic et des pauses franches.',items:['Raconte ta meilleure journée de l\'année.','Pourquoi le sport est important pour toi ?','Décris la ville où tu vis à quelqu\'un qui ne la connaît pas.','Quel est le projet dont tu es le plus fier ?','Explique ce que tu étudies à un enfant de 10 ans.','Si tu avais 10 000 € à investir, que ferais-tu ?','Quel livre ou quelle vidéo t\'a fait changer d\'avis ?','Raconte un échec et ce qu\'il t\'a appris.','Quelle habitude veux-tu prendre en 2027 et pourquoi ?','Décris ton Erasmus en trois moments forts.']},
+ {id:'entretien',name:'Entretien',secs:90,desc:'Une question d\'entretien. Structure : situation, action, résultat. 90 secondes.',items:['Présentez-vous en une minute.','Pourquoi voulez-vous ce stage ?','Quelle est votre plus grande qualité ? Et votre plus grand défaut ?','Racontez une situation où vous avez géré un conflit dans une équipe.','Où vous voyez-vous dans cinq ans ?','Parlez-moi d\'un projet que vous avez mené de A à Z.','Pourquoi devrions-nous vous choisir plutôt qu\'un autre candidat ?','Racontez une fois où vous avez dû apprendre très vite.','Qu\'avez-vous retenu de votre expérience à la Junior Consult ?','Comment gérez-vous la pression avant une échéance ?']},
+ {id:'pitch',name:'Pitch 30 s',secs:30,desc:'Convaincre en 30 secondes : le problème, ta solution, pourquoi toi, l\'appel à l\'action.',items:['Pitche une application que tu aimerais créer.','Vends ton dernier projet à un investisseur.','Présente-toi à un recruteur croisé dans un ascenseur.','Convaincs un ami de venir courir avec toi demain matin.','Pitche ta chaîne vidéo ou ton projet créatif.']},
+ {id:'discours',name:'Prise de parole 2 min',secs:120,desc:'Un vrai discours : une accroche, trois idées, une conclusion qui marque. Ralentis et fais des pauses.',items:['Le téléphone nous rend-il moins libres ?','Faut-il travailler pendant ses études ?','La discipline bat-elle le talent ?','Ce que l\'Erasmus apprend qu\'aucun cours n\'enseigne.','L\'intelligence artificielle va-t-elle changer nos métiers ?','Pourquoi chacun devrait faire du sport d\'équipe.']},
+ {id:'pauses',name:'Lire avec des pauses',read:true,desc:'Lis à voix haute. Chaque barre « / » = une pause d\'une seconde. Écoute d\'abord le modèle.',tip:'Respire sur chaque barre. Appuie sur les mots importants.',items:['Je vais vous parler / de trois choses. / La première, / c\'est le temps. / La deuxième, / c\'est l\'énergie. / Et la troisième, / la plus importante, / c\'est la constance.','Ce n\'est pas le talent / qui fait la différence. / C\'est ce que vous faites / quand personne ne vous regarde.','Nous avons un problème. / Et ce problème, / tout le monde le voit, / mais personne n\'en parle.','Il y a un an, / j\'ai pris une décision. / Une seule. / Et elle a tout changé.']},
+ {id:'zero',name:'Défi zéro tic',secs:45,desc:'45 secondes sur un sujet du quotidien, sans aucun « du coup », « en fait » ni « genre ».',items:['Raconte ce que tu as fait hier.','Explique comment tu prépares tes examens.','Décris ton repas idéal.','Raconte ta dernière séance de sport.','Explique ta routine du matin.']}
+],
+words:[
+ {mot:'Pérenne',sens:'Qui dure longtemps, qui se maintient.',exemple:'On cherche une solution pérenne, pas un pansement.'},
+ {mot:'Pragmatique',sens:'Qui s\'attache à ce qui marche concrètement.',exemple:'Soyons pragmatiques : quelle option est faisable cette semaine ?'},
+ {mot:'Étayer',sens:'Appuyer une idée par des preuves.',exemple:'Je vais étayer cette affirmation avec trois chiffres.'},
+ {mot:'Inhérent',sens:'Qui fait partie de la nature même de quelque chose.',exemple:'Le risque est inhérent à tout projet ambitieux.'},
+ {mot:'Concis',sens:'Qui dit beaucoup en peu de mots.',exemple:'Sois concis : deux phrases suffisent.'},
+ {mot:'Prépondérant',sens:'Qui a le plus de poids, d\'importance.',exemple:'Le sommeil joue un rôle prépondérant dans la performance.'},
+ {mot:'Corollaire',sens:'Conséquence directe d\'une autre chose.',exemple:'Le corollaire de cette décision, c\'est un budget plus serré.'},
+ {mot:'Résilience',sens:'Capacité à rebondir après une difficulté.',exemple:'Cet échec a renforcé ma résilience.'},
+ {mot:'Appréhender',sens:'Comprendre, saisir (ou craindre).',exemple:'Il faut appréhender le problème dans son ensemble.'},
+ {mot:'Fédérer',sens:'Rassembler des personnes autour d\'un projet.',exemple:'Mon rôle était de fédérer l\'équipe autour d\'un objectif.'},
+ {mot:'Indéniable',sens:'Qu\'on ne peut pas contester.',exemple:'Les progrès sont indéniables.'},
+ {mot:'Nuancer',sens:'Exprimer avec des degrés, éviter les généralités.',exemple:'Je voudrais nuancer ce que tu viens de dire.'},
+ {mot:'Probant',sens:'Qui prouve, qui convainc.',exemple:'Les résultats du test sont probants.'},
+ {mot:'Aguerri',sens:'Habitué aux difficultés, expérimenté.',exemple:'Après trois saisons, c\'est un coureur aguerri.'},
+ {mot:'Enjeu',sens:'Ce qu\'on peut gagner ou perdre.',exemple:'L\'enjeu de cette réunion est clair.'}
+],
+coachPrompt:(s,m)=>`Tu es un coach d'expression orale francophone exigeant et bienveillant. L'élève est un étudiant qui veut mieux parler pour des entretiens et des prises de parole en public. Exercice : « ${m.name} ». Sujet : « ${s.sujet} ». Transcription (la reconnaissance vocale peut avoir effacé des « euh ») : « ${s.texte} ». Mesures : ${s.wpm} mots/min (idéal 130-170), tics ${JSON.stringify(s.tics)}, ${s.ticsMin} tics par minute, richesse du vocabulaire ${s.richesse} %, ${s.pausesLongues} pauses trop longues, mots répétés : ${s.motsRepetes.join(', ')||'aucun'}. Réponds en français, en tutoyant, sans titre, en 4 parties courtes : 1) Ce qui est bien (1 phrase). 2) Les 2 points à travailler en priorité, concrets. 3) Trois mots ou expressions plus précis ou plus soutenus pour remplacer ce qu'il a dit (format : « dit » → « mieux »). 4) Une version reformulée de son passage en 3 à 4 phrases, claire, structurée, sans tics.`,
+topicPrompt:m=>m.read?'Écris une seule phrase de 25 à 40 mots, style discours inspirant, avec des barres « / » là où il faut marquer une pause. Réponds avec la phrase seule.':`Propose un seul sujet ou une seule question pour l'exercice « ${m.name} » (${m.desc}) adapté à un étudiant en école de commerce, sportif et créatif. Réponds avec le sujet seul, en une phrase.`,
+wordsPrompt:k=>`Donne 3 mots ou expressions de français soutenu mais utiles à l'oral (entretiens, présentations), différents de : ${k.join(', ')}. Réponds uniquement en JSON : [{"mot":"…","sens":"définition simple","exemple":"phrase d'exemple naturelle"}]`,
+t:{micDict:'Micro : transcription par Claude',micBrowser:'Micro : reconnaissance du navigateur',micNone:'Micro indisponible ici : écris ton texte en dessous',listening:'Je t\'écoute…',stop:'Stop',rec:'Parler',typeIt:'Micro indisponible : écris ce que tu as dit dans le champ ci-dessous.',micRefused:'Micro refusé. Autorise-le dans le menu Permissions de la page.',nothing:'Je n\'ai rien entendu. Réessaie un peu plus près du micro.',noTics:'Aucun tic détecté, bravo',accuracy:'% de mots bien prononcés',score:'sur 100',pace:'Débit',wpm:'mots/min',ticsMin:'Tics par minute',vocab:'Richesse du vocabulaire',pauses:'Pauses',tooLong:'trop longues',missHint:'Mots en rouge : non reconnus. Clique pour les entendre.',ticsTitle:'Tes tics',repeated:'Mots trop répétés',coach:'Le conseil de Claude',coachWait:'Claude analyse ta prise de parole…',coachOff:'Les conseils de Claude s\'affichent quand la page est ouverte dans Claude.',readThis:'Lis à voix haute',yourTopic:'Ton sujet',thinking:'Claude réfléchit…',hear:'Écouter',sessions:'Séances',streak:'Série',days:'jours',avgScore:'Score moyen',noSessions:'Ta première séance apparaîtra ici.',noTicsYet:'Pas encore de données.'}
+};
+</script>
+<script src="parole.js"></script>
+</body>
+</html>
