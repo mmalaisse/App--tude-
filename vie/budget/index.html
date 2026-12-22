@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="budget">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Budget Erasmus</title>
+<meta name="claude:search" content="Suivi de budget étudiant pour un Erasmus à Milan : budget du mois, dépenses rapides par catégorie, frais fixes, reste à dépenser par jour et cagnotte voyages, conseils de Claude. Style ticket de caisse sur fond crème, accent vert foncé.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3efe4,#121510);--paper:light-dark(#fffdf6,#1c201a);--line:light-dark(#e2dccb,#343a30);--ink:light-dark(#1b1f17,#eef0e8);--mute:light-dark(#6f7466,#9ea494);--acc:light-dark(#1f5b3a,#6fcf97);--warn:#c4462c;--soft:light-dark(#e6efe6,#22302a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding:26px 16px 60px}
+h1{font:800 clamp(32px,5vw,50px)/1 Fraunces,Georgia,serif;margin:0;letter-spacing:-.01em}
+h2{font:600 22px Fraunces,serif;margin:0 0 12px}
+.sub{color:var(--mute);margin:6px 0 22px}
+.num{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px}
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big b{font:800 clamp(40px,7vw,64px)/1 Fraunces,serif;color:var(--acc)}
+.big.bad b{color:var(--warn)}
+.bar{height:12px;border-radius:99px;background:var(--soft);overflow:hidden;margin:14px 0 8px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.bar i.over{background:var(--warn)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.kpi{background:var(--soft);border-radius:12px;padding:10px 12px}
+.kpi small{display:block;color:var(--mute);font-size:13px}.kpi span{font-size:19px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:8px 13px;font:500 15px Inter;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--paper)}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.amount{font:600 28px "JetBrains Mono",monospace;text-align:right}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 140px}
+.btn{background:var(--acc);color:var(--paper);border:0;border-radius:12px;padding:11px 18px;font:600 15px Inter;cursor:pointer;min-height:44px;flex:0 0 auto}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.cat{display:grid;grid-template-columns:120px minmax(0,1fr) 80px;gap:10px;align-items:center;padding:6px 0}
+.cat .t{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}.cat .t i{display:block;height:100%;background:var(--acc)}
+.cat span:last-child{text-align:right}
+.receipt{font-family:"JetBrains Mono",monospace;font-size:14px}
+.receipt .l{display:grid;grid-template-columns:52px minmax(0,1fr) auto 32px;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);align-items:center}
+.receipt .l small{color:var(--mute)}
+.x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:18px;min-height:32px}
+.fix{display:grid;grid-template-columns:minmax(0,1fr) 90px 32px;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:center}
+.goal{display:flex;gap:14px;align-items:center}
+.jar{width:64px;height:84px;border:3px solid var(--ink);border-radius:10px 10px 16px 16px;position:relative;overflow:hidden;flex:none}
+.jar i{position:absolute;left:0;right:0;bottom:0;background:var(--acc);transition:height .6s}
+.advice{white-space:pre-wrap;background:var(--soft);border-radius:12px;padding:14px;margin-top:10px}
+.monthnav{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.monthnav b{font:600 20px Fraunces,serif;min-width:170px;text-align:center}
+.empty{color:var(--mute);padding:10px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Budget Erasmus</h1>
+  <p class="sub">Combien tu peux encore dépenser aujourd'hui, sans faire de calcul.</p>
+
+  <div class="monthnav"><button class="btn ghost" id="prev" aria-label="Mois précédent">←</button><b id="mlabel"></b><button class="btn ghost" id="next" aria-label="Mois suivant">→</button></div>
+
+  <div class="top">
+    <section class="card" aria-labelledby="h-reste">
+      <h2 id="h-reste">Tu peux dépenser aujourd'hui</h2>
+      <div class="big" id="bigwrap"><b class="num" id="perday">—</b><span id="perdaytxt"></span></div>
+      <div class="bar"><i id="barfill" style="width:0"></i></div>
+      <div id="bartxt" class="sub" style="margin:0"></div>
+      <div class="kpis">
+        <div class="kpi"><small>Budget du mois</small><span class="num" id="k-budget">—</span></div>
+        <div class="kpi"><small>Dépensé</small><span class="num" id="k-spent">—</span></div>
+        <div class="kpi"><small>Reste</small><span class="num" id="k-left">—</span></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-add">
+      <h2 id="h-add">Ajouter une dépense</h2>
+      <input class="amount" id="amt" inputmode="decimal" placeholder="0,00 €" aria-label="Montant en euros">
+      <div class="chips" id="cats" role="group" aria-label="Catégorie"></div>
+      <div class="row">
+        <input id="note" placeholder="Note (ex. pizza avec la coloc)" aria-label="Note">
+        <input id="date" type="date" aria-label="Date">
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="add">Ajouter</button><span class="sub" style="margin:0">Entrée pour valider</span></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card" aria-labelledby="h-cat">
+      <h2 id="h-cat">Par catégorie</h2>
+      <div id="bycat"></div>
+    </section>
+    <section class="card" aria-labelledby="h-list">
+      <h2 id="h-list">Ticket du mois</h2>
+      <div class="receipt" id="list"></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card" aria-labelledby="h-set">
+      <h2 id="h-set">Revenus et frais fixes</h2>
+      <div class="row">
+        <label style="flex:1 1 160px">Revenus du mois (€)<br><span class="sub" style="font-size:13px">bourse Erasmus, parents, job…</span><input id="income" inputmode="decimal" class="num"></label>
+        <label style="flex:1 1 160px">À mettre de côté (€)<br><span class="sub" style="font-size:13px">pour les voyages</span><input id="save" inputmode="decimal" class="num"></label>
+      </div>
+      <h3 style="font:600 16px Inter;margin:16px 0 6px">Frais fixes chaque mois</h3>
+      <div id="fixes"></div>
+      <div class="row" style="margin-top:8px"><input id="fxname" placeholder="Loyer, abonnement ATM, téléphone…" aria-label="Nom du frais fixe"><input id="fxamt" inputmode="decimal" placeholder="€" aria-label="Montant du frais fixe" style="flex:0 1 100px"><button class="btn ghost" id="fxadd">Ajouter</button></div>
+    </section>
+    <section class="card" aria-labelledby="h-goal">
+      <h2 id="h-goal">Cagnotte voyages</h2>
+      <div class="goal"><div class="jar" aria-hidden="true"><i id="jar" style="height:0"></i></div>
+        <div><div class="num" style="font-size:22px;font-weight:600" id="goaltxt">—</div><div class="sub" style="margin:4px 0" id="goalsub"></div></div></div>
+      <div class="row" style="margin-top:12px"><input id="gname" placeholder="Objectif (ex. week-end à Rome)" aria-label="Nom de l'objectif"><input id="gamt" inputmode="decimal" placeholder="€" aria-label="Montant de l'objectif" style="flex:0 1 100px"><button class="btn ghost" id="gsave">Enregistrer</button></div>
+      <div class="row" style="margin-top:8px"><label style="flex:1 1 160px">Déjà dans la cagnotte (€)<input id="gin" inputmode="decimal" class="num"></label><button class="btn ghost" id="gplus" style="align-self:flex-end">+ épargne du mois</button></div>
+      <h2 style="margin-top:22px">Conseil de Claude</h2>
+      <button class="btn" id="ask">Analyser mon mois</button>
+      <div class="advice" id="advice" hidden></div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="store.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const CATS=[['courses','🛒 Courses'],['resto','🍕 Resto & bar'],['transport','🚇 Transport'],['sortie','🎉 Sorties'],['voyage','✈️ Voyages'],['sport','🥊 Sport'],['etudes','📚 Études'],['shopping','🛍️ Shopping'],['autre','• Autre']];
+const CL=Object.fromEntries(CATS);
+const eur=n=>(Math.round(n*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const eur0=n=>Math.round(n).toLocaleString('fr-FR')+' €';
+const num=v=>{const x=parseFloat(String(v||'').replace(/\s/g,'').replace(',','.'));return isFinite(x)?x:0};
+let D={},S={},F={},cat='courses',cur=new Date();cur.setDate(1);
+const mk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1600)}
+
+$('cats').innerHTML=CATS.map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${k===cat}">${l}</button>`).join('');
+$('cats').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;cat=b.dataset.k;[...$('cats').children].forEach(c=>c.setAttribute('aria-pressed',c===b))};
+$('date').value=today();
+
+function monthData(){const m=mk(cur);return Object.entries(D).filter(([,d])=>(d.date||'').startsWith(m)).sort((a,b)=>b[1].date.localeCompare(a[1].date)||(b[1].t||0)-(a[1].t||0))}
+function render(){
+  $('mlabel').textContent=cur.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  const inc=num(S.revenus),sav=num(S.epargne),fix=Object.values(F).reduce((a,f)=>a+num(f.montant),0);
+  const budget=inc-sav-fix;const list=monthData();const spent=list.reduce((a,[,d])=>a+num(d.montant),0);const left=budget-spent;
+  const now=new Date(),isCur=mk(now)===mk(cur);const dim=new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate();
+  const daysLeft=isCur?dim-now.getDate()+1:(cur>now?dim:0);
+  const spentToday=isCur?list.filter(([,d])=>d.date===today()).reduce((a,[,d])=>a+num(d.montant),0):0;
+  $('k-budget').textContent=inc?eur0(budget):'—';$('k-spent').textContent=eur0(spent);$('k-left').textContent=inc?eur0(left):'—';
+  if(!inc){$('perday').textContent='—';$('perdaytxt').textContent='';$('bartxt').textContent='Entre tes revenus du mois plus bas pour commencer.';$('barfill').style.width='0'}
+  else{
+    const per=daysLeft?(left+spentToday)/daysLeft-spentToday:0;
+    $('perday').textContent=daysLeft?eur0(Math.max(per,0)):eur0(left);
+    $('perdaytxt').textContent=daysLeft?(per<0?(daysLeft>1?`Part du jour dépassée · à partir de demain : ${eur0(Math.max(0,left/(daysLeft-1)))} par jour`:'Part du jour dépassée'):`par jour encore ${daysLeft} jour${daysLeft>1?'s':''}`):'reste final du mois';
+    $('bigwrap').classList.toggle('bad',per<0||left<0);
+    const pct=budget>0?Math.min(100,spent/budget*100):100;$('barfill').style.width=pct+'%';$('barfill').classList.toggle('over',spent>budget);
+    const ideal=isCur?now.getDate()/dim*100:100;
+    $('bartxt').textContent=`${Math.round(pct)} % du budget utilisé`+(isCur?` · ${Math.round(ideal)} % du mois écoulé`+(pct>ideal+8?' — tu vas un peu vite.':pct<ideal-8?' — bien géré.':' — dans le rythme.'):'');
+  }
+  // catégories
+  const by={};list.forEach(([,d])=>by[d.categorie]=(by[d.categorie]||0)+num(d.montant));
+  const mx=Math.max(1,...Object.values(by));
+  $('bycat').innerHTML=Object.keys(by).length?Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="cat"><span>${esc(CL[k]||k)}</span><span class="t"><i style="width:${v/mx*100}%"></i></span><span class="num">${eur0(v)}</span></div>`).join(''):'<p class="empty">Pas encore de dépense ce mois-ci.</p>';
+  $('list').innerHTML=list.length?list.map(([id,d])=>`<div class="l"><small>${d.date.slice(8)}/${d.date.slice(5,7)}</small><span>${esc((CL[d.categorie]||'').split(' ')[0])} ${esc(d.note||CL[d.categorie]?.slice(2)||'')}</span><b>${eur(num(d.montant))}</b><button class="x" data-id="${id}" aria-label="Supprimer">×</button></div>`).join('')+`<div class="l"><small></small><b>TOTAL</b><b>${eur(spent)}</b><span></span></div>`:'<p class="empty">Le ticket est vide.</p>';
+  $('fixes').innerHTML=Object.entries(F).map(([id,f])=>`<div class="fix"><span>${esc(f.nom)}</span><span class="num">${eur0(num(f.montant))}</span><button class="x" data-fx="${id}" aria-label="Supprimer ${esc(f.nom)}">×</button></div>`).join('')||'<p class="empty">Aucun frais fixe.</p>';
+  // cagnotte
+  const g=num(S.objectifMontant),saved=num(S.cagnotte);
+  $('goaltxt').textContent=g?`${eur0(saved)} / ${eur0(g)}`:eur0(saved);
+  $('goalsub').textContent=S.objectifNom?`${S.objectifNom}${g&&sav?` · encore ${Math.max(0,Math.ceil((g-saved)/sav))} mois à ce rythme`:''}`:'Choisis un objectif de voyage.';
+  $('jar').style.height=(g?Math.min(100,saved/g*100):0)+'%';
+  if(document.activeElement!==$('income'))$('income').value=S.revenus||'';
+  if(document.activeElement!==$('save'))$('save').value=S.epargne||'';
+  if(document.activeElement!==$('gin'))$('gin').value=S.cagnotte||'';
+  if(document.activeElement!==$('gname'))$('gname').value=S.objectifNom||'';
+  if(document.activeElement!==$('gamt'))$('gamt').value=S.objectifMontant||'';
+}
+async function saveS(){await Store.put('reglages','budget',S)}
+$('add').onclick=async()=>{const m=num($('amt').value);if(!m){$('amt').focus();return}
+  const id=Store.id();D[id]={montant:m,categorie:cat,note:$('note').value.trim(),date:$('date').value||today(),t:Date.now()};
+  $('amt').value='';$('note').value='';render();await Store.put('depenses',id,D[id]);toast('Ajouté : '+eur(m))};
+['amt','note'].forEach(i=>$(i).addEventListener('keydown',e=>{if(e.key==='Enter')$('add').click()}));
+$('list').onclick=async e=>{const b=e.target.closest('[data-id]');if(!b)return;delete D[b.dataset.id];render();await Store.del('depenses',b.dataset.id)};
+$('fixes').onclick=async e=>{const b=e.target.closest('[data-fx]');if(!b)return;delete F[b.dataset.fx];render();await Store.del('fixes',b.dataset.fx)};
+$('fxadd').onclick=async()=>{const n=$('fxname').value.trim(),m=num($('fxamt').value);if(!n||!m)return;const id=Store.id();F[id]={nom:n,montant:m};$('fxname').value='';$('fxamt').value='';render();await Store.put('fixes',id,F[id])};
+$('income').onchange=()=>{S.revenus=num($('income').value);render();saveS()};
+$('save').onchange=()=>{S.epargne=num($('save').value);render();saveS()};
+$('gsave').onclick=()=>{S.objectifNom=$('gname').value.trim();S.objectifMontant=num($('gamt').value);render();saveS();toast('Objectif enregistré')};
+$('gin').onchange=()=>{S.cagnotte=num($('gin').value);render();saveS()};
+$('gplus').onclick=()=>{const k=mk(cur);if(S.versements&&S.versements[k]){toast('Déjà ajoutée pour ce mois');return}S.versements=Object.assign({},S.versements,{[k]:num(S.epargne)});S.cagnotte=num(S.cagnotte)+num(S.epargne);render();saveS();toast('Cagnotte : +'+eur0(num(S.epargne)))};
+$('prev').onclick=()=>{cur.setMonth(cur.getMonth()-1);render()};
+$('next').onclick=()=>{cur.setMonth(cur.getMonth()+1);render()};
+$('ask').onclick=async()=>{const b=$('ask');b.disabled=true;b.textContent='Claude regarde…';
+  const list=monthData().map(([,d])=>`${d.date} ${CL[d.categorie]} ${d.montant}€ ${d.note||''}`).join('\n');
+  const t=await askClaude(`Tu aides un étudiant belge en Erasmus à Milan à tenir son budget. Mois : ${$('mlabel').textContent}. Revenus ${num(S.revenus)} €, épargne voulue ${num(S.epargne)} €, frais fixes : ${Object.values(F).map(f=>f.nom+' '+f.montant+'€').join(', ')||'aucun'}. Objectif voyage : ${S.objectifNom||'aucun'} ${S.objectifMontant||''}. Dépenses :\n${list||'aucune'}\n\nRéponds en français, tutoiement, 6 lignes maximum : 1) où part l'argent, 2) une alerte s'il y en a une, 3) deux astuces concrètes et locales à Milan pour économiser sur ses plus grosses catégories (ex. abonnement ATM étudiant, aperitivo, marchés), 4) une phrase d'encouragement. Pas de titres ni de markdown.`);
+  b.disabled=false;b.textContent='Analyser mon mois';const a=$('advice');a.hidden=false;a.textContent=t||'Claude n\'est pas disponible ici. Ouvre la page dans Claude pour avoir un conseil.'};
+
+(async()=>{
+  [D,F]=await Promise.all([Store.list('depenses'),Store.list('fixes')]);
+  const r=await Store.list('reglages');S=r.budget||{};
+  render();
+  Store.onLive(async()=>{[D,F]=await Promise.all([Store.list('depenses'),Store.list('fixes')]);const r=await Store.list('reglages');S=r.budget||S;render()});
+})();
+</script>
+</body>
+</html>

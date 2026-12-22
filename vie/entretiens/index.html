@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="entretiens">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banque d'histoires — entretiens</title>
+<meta name="claude:search" content="Banque d'histoires pour préparer les entretiens de stage et d'emploi avec la méthode STAR (situation, tâche, action, résultat) : fiches par compétence, couverture des questions classiques, version 90 secondes réécrite par Claude, questions probables pour une entreprise. Style fiches cartonnées sur fond sombre, accent jaune.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ee,#101114);--paper:light-dark(#ffffff,#1a1c21);--line:light-dark(#e1dfda,#2d3038);--ink:light-dark(#18191c,#eceef2);--mute:light-dark(#6b6d73,#9a9ea8);--acc:light-dark(#b88400,#ffc83d);--accink:#18191c;--soft:light-dark(#fbf3dc,#2a2618);--ok:light-dark(#2c7a4b,#6fcf97);--no:light-dark(#b23b2a,#ff8a75)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1120px;margin:0 auto;padding:26px 16px 60px}
+h1{font:700 clamp(30px,5vw,46px)/1.05 Sora,sans-serif;margin:0;letter-spacing:-.02em}
+h2{font:600 20px Sora,sans-serif;margin:0 0 12px}
+.sub{color:var(--mute);margin:6px 0 20px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:99px;padding:9px 16px;font:600 15px Inter;cursor:pointer;min-height:42px}
+.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.story{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer;background:var(--paper);display:block;width:100%;text-align:left;color:var(--ink);font:inherit}
+.story[aria-current=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.story b{display:block;font:600 16px Sora}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tag{font-size:13px;background:var(--soft);border-radius:99px;padding:3px 9px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:7px 12px;font:500 14px Inter;cursor:pointer;min-height:38px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+label{display:block;font-weight:600;margin:12px 0 4px}label small{font-weight:400;color:var(--mute)}
+input,textarea,select{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{min-height:76px;resize:vertical}
+.star{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start}
+.star .L{width:36px;height:36px;border-radius:10px;background:var(--acc);color:var(--accink);display:grid;place-items:center;font:700 18px Sora;margin-top:30px}
+.btn{background:var(--acc);color:var(--accink);border:0;border-radius:12px;padding:11px 18px;font:600 15px Inter;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--no);border:1px solid var(--line)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.out{white-space:pre-wrap;background:var(--soft);border-radius:12px;padding:14px;margin-top:12px}
+.q{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,200px);gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.q i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700}
+.q i.ok{background:var(--ok);color:var(--paper)}.q i.ko{border:2px solid var(--line)}
+@media(max-width:620px){.q{grid-template-columns:28px minmax(0,1fr)}.q select{grid-column:2}}
+.meter{display:flex;align-items:center;gap:12px;margin-bottom:12px}.meter .t{flex:1;height:10px;border-radius:99px;background:var(--soft);overflow:hidden}.meter .t i{display:block;height:100%;background:var(--acc)}
+.empty{color:var(--mute)}
+.flash{font:600 clamp(20px,3vw,28px)/1.35 Sora;margin:10px 0 16px}
+.timer{font:700 40px Sora;font-variant-numeric:tabular-nums;color:var(--acc)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Banque d'histoires</h1>
+  <p class="sub">Tes meilleures expériences, prêtes à raconter en 90 secondes, quelle que soit la question.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-v="histoires" aria-selected="true">Mes histoires</button>
+    <button role="tab" data-v="questions" aria-selected="false">Couverture des questions</button>
+    <button role="tab" data-v="entrainement" aria-selected="false">Entraînement</button>
+    <button role="tab" data-v="entreprise" aria-selected="false">Préparer une entreprise</button>
+  </div>
+
+  <section id="v-histoires">
+    <div class="cols">
+      <div>
+        <div class="row" style="margin:0 0 12px"><button class="btn" id="new">+ Nouvelle histoire</button></div>
+        <div id="list"></div>
+      </div>
+      <div class="card" id="editor">
+        <h2 id="edtitle">Nouvelle histoire</h2>
+        <label for="titre">Titre court <small>(ex. « Assistant IA pour l'IJC »)</small></label><input id="titre">
+        <div class="star"><span class="L">S</span><div><label for="s">Situation <small>— le contexte, en 1 ou 2 phrases</small></label><textarea id="s"></textarea></div></div>
+        <div class="star"><span class="L">T</span><div><label for="t">Tâche <small>— ce qu'on attendait de toi</small></label><textarea id="t"></textarea></div></div>
+        <div class="star"><span class="L">A</span><div><label for="a">Action <small>— ce que TOI tu as fait (dis « je »)</small></label><textarea id="a" style="min-height:110px"></textarea></div></div>
+        <div class="star"><span class="L">R</span><div><label for="r">Résultat <small>— un chiffre si possible, et ce que tu en as appris</small></label><textarea id="r"></textarea></div></div>
+        <label>Compétences montrées</label><div class="tags" id="comp"></div>
+        <div class="row"><button class="btn" id="save">Enregistrer</button><button class="btn ghost" id="polish">Version 90 s par Claude</button><button class="btn ghost" id="en">Version anglaise</button><button class="btn danger" id="del" hidden>Supprimer</button></div>
+        <div class="out" id="pout" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-questions" hidden>
+    <div class="card">
+      <div class="meter"><b id="cov">0 / 0</b><span class="t"><i id="covbar" style="width:0"></i></span><span class="sub" style="margin:0">questions couvertes</span></div>
+      <p class="sub" style="margin-top:0">Pour chaque question classique, choisis l'histoire que tu raconterais. S'il te manque des histoires, la liste te montre où.</p>
+      <div id="qs"></div>
+    </div>
+  </section>
+
+  <section id="v-entrainement" hidden>
+    <div class="card" style="max-width:720px">
+      <h2>Question au hasard</h2>
+      <p class="sub" style="margin-top:0">Lis la question, prends 10 secondes, puis réponds à voix haute en 90 secondes. Pour mesurer tes tics et ton débit, fais-le dans Parole (mode Entretien).</p>
+      <div class="row" style="margin-top:0"><label style="margin:0;font-weight:500"><input type="checkbox" id="lang-en" style="width:auto"> En anglais</label></div>
+      <div class="flash" id="flash">Appuie sur « Tirer une question ».</div>
+      <div class="timer" id="timer" aria-live="off">1:30</div>
+      <div class="row"><button class="btn" id="draw">Tirer une question</button><button class="btn ghost" id="go">Lancer 90 s</button><a class="btn ghost" href="https://claude.ai/artifact/MYK7jyz87ViAiPXYh8keCJ" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Ouvrir Parole</a></div>
+      <div class="out" id="hint" hidden></div>
+    </div>
+  </section>
+
+  <section id="v-entreprise" hidden>
+    <div class="card" style="max-width:820px">
+      <h2>Préparer un entretien précis</h2>
+      <div class="row" style="margin-top:0"><input id="co" placeholder="Entreprise (ex. Deloitte, L'Oréal, une start-up…)" aria-label="Entreprise"><input id="role" placeholder="Poste (ex. stage consulting)" aria-label="Poste"></div>
+      <div class="row"><button class="btn" id="prep">Questions probables + mes histoires</button></div>
+      <div class="out" id="prepout" hidden></div>
+      <h2 style="margin-top:24px">Mes préparations</h2>
+      <div id="preps"></div>
+    </div>
+  </section>
+</div>
+<script src="store.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const COMP=['Leadership','Travail en équipe','Initiative','Échec et rebond','Conflit','Organisation','Analyse','Créativité','Persévérance','Communication','Adaptation','Résultat chiffré'];
+const QS=[
+ ['Parle-moi de toi.',['Communication']],
+ ['Raconte une situation où tu as pris le lead.',['Leadership']],
+ ['Un échec, et ce que tu en as appris ?',['Échec et rebond']],
+ ['Un conflit dans une équipe : qu\'as-tu fait ?',['Conflit','Travail en équipe']],
+ ['Un projet dont tu es fier ?',['Résultat chiffré','Initiative']],
+ ['Une fois où tu as pris une initiative sans qu\'on te le demande ?',['Initiative']],
+ ['Comment gères-tu plusieurs priorités en même temps ?',['Organisation']],
+ ['Un problème complexe que tu as résolu ?',['Analyse']],
+ ['Une situation nouvelle où tu as dû t\'adapter vite ?',['Adaptation']],
+ ['Une idée originale que tu as mise en place ?',['Créativité']],
+ ['Un objectif difficile que tu as atteint ?',['Persévérance']],
+ ['Une fois où tu as dû convaincre quelqu\'un ?',['Communication']],
+ ['Pourquoi ce poste, pourquoi nous ?',[]],
+ ['Ta plus grande qualité et ton plus grand défaut ?',[]],
+ ['Où te vois-tu dans 5 ans ?',[]],
+];
+const QEN=['Tell me about yourself.','Tell me about a time you led a team.','Describe a failure and what you learned.','How did you handle a conflict in a team?','What project are you most proud of?','Tell me about a time you took initiative.','How do you prioritize competing deadlines?','Describe a complex problem you solved.','Tell me about a time you had to adapt quickly.','Why do you want this internship?','What is your biggest weakness?','Where do you see yourself in five years?'];
+let H={},M={},PR={},sel=null,comp=new Set();
+
+// onglets
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[role=tab]');if(!b)return;show(b.dataset.v);location.hash=b.dataset.v};
+function show(v){document.querySelectorAll('[role=tab]').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));['histoires','questions','entrainement','entreprise'].forEach(x=>$('v-'+x).hidden=x!==v);if(v==='questions')renderQ();if(v==='entreprise')renderPrep()}
+const hv=location.hash.slice(1);if(['histoires','questions','entrainement','entreprise'].includes(hv))show(hv);
+
+$('comp').innerHTML=COMP.map(c=>`<button class="chip" data-c="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('');
+$('comp').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const c=b.dataset.c;comp.has(c)?comp.delete(c):comp.add(c);b.setAttribute('aria-pressed',comp.has(c))};
+
+function renderList(){
+  const e=Object.entries(H).sort((a,b)=>(b[1].maj||'').localeCompare(a[1].maj||''));
+  $('list').innerHTML=e.length?e.map(([id,h])=>`<button class="story" data-id="${id}" aria-current="${id===sel}"><b>${esc(h.titre||'Sans titre')}</b><span class="sub" style="font-size:14px">${esc((h.r||h.s||'').slice(0,110))}</span><div class="tags">${(h.competences||[]).map(c=>`<span class="tag">${esc(c)}</span>`).join('')}</div></button>`).join(''):'<p class="empty">Aucune histoire pour l\'instant. Commence par ton projet IJC, Blocus Hub ou ton Erasmus : ce sont de bonnes histoires.</p>';
+}
+$('list').onclick=e=>{const b=e.target.closest('.story');if(b)edit(b.dataset.id)};
+function edit(id){sel=id;const h=id?H[id]:{};['titre','s','t','a','r'].forEach(k=>$(k).value=h[k]||'');comp=new Set(h.competences||[]);
+  [...$('comp').children].forEach(c=>c.setAttribute('aria-pressed',comp.has(c.dataset.c)));$('edtitle').textContent=id?'Modifier':'Nouvelle histoire';$('del').hidden=!id;
+  $('pout').hidden=!(h&&h.v90);$('pout').textContent=h&&h.v90||'';renderList();if(window.innerWidth<860)$('editor').scrollIntoView({behavior:'smooth'})}
+$('new').onclick=()=>{edit(null);$('titre').focus()};
+$('save').onclick=async()=>{const d=Object.assign({},sel?H[sel]:{},{titre:$('titre').value.trim(),s:$('s').value.trim(),t:$('t').value.trim(),a:$('a').value.trim(),r:$('r').value.trim(),competences:[...comp],maj:new Date().toISOString()});
+  if(!d.titre&&!d.a){$('titre').focus();return}const id=sel||Store.id();H[id]=d;sel=id;renderList();$('del').hidden=false;$('edtitle').textContent='Modifier';await Store.put('histoires',id,d);const b=$('save');b.textContent='Enregistré ✓';setTimeout(()=>b.textContent='Enregistrer',1200)};
+$('del').onclick=async()=>{if(!sel)return;const b=$('del');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer ?';setTimeout(()=>{b.dataset.c='';b.textContent='Supprimer'},2500);return}
+  const id=sel;delete H[id];edit(null);await Store.del('histoires',id);b.dataset.c='';b.textContent='Supprimer'};
+async function rewrite(lang){const h={titre:$('titre').value,s:$('s').value,t:$('t').value,a:$('a').value,r:$('r').value};if(!h.a&&!h.s)return;
+  const o=$('pout');o.hidden=false;o.textContent='Claude réécrit…';
+  const t=await askClaude(`Réécris cette expérience d'étudiant (business school ICHEC, Erasmus à Milan) en réponse d'entretien ${lang==='en'?'EN ANGLAIS, naturel et fluide':'en français oral, naturel'}, méthode STAR, environ 200 mots (90 secondes à voix haute). Phrases courtes, « je », un résultat concret à la fin et une phrase sur ce qu'il en a appris. N'invente aucun fait ni chiffre : si un chiffre manque, mets [chiffre]. Pas de titres ni de markdown.\n\nTitre : ${h.titre}\nSituation : ${h.s}\nTâche : ${h.t}\nAction : ${h.a}\nRésultat : ${h.r}`);
+  o.textContent=t||'Claude n\'est pas disponible ici. Ouvre la page dans Claude.';
+  if(t&&sel){H[sel][lang==='en'?'en':'v90']=t;await Store.put('histoires',sel,H[sel])}}
+$('polish').onclick=()=>rewrite('fr');$('en').onclick=()=>rewrite('en');
+
+function renderQ(){
+  const opts=Object.entries(H);let n=0;
+  $('qs').innerHTML=QS.map(([q,cs],i)=>{const m=M[i];const ok=m&&H[m];if(ok)n++;
+    const sug=!ok&&cs.length?opts.filter(([,h])=>(h.competences||[]).some(c=>cs.includes(c))):[];
+    return `<div class="q"><i class="${ok?'ok':'ko'}">${ok?'✓':''}</i><span>${esc(q)}${!ok&&cs.length?`<br><small class="sub">${sug.length?'Suggestion : '+esc(sug[0][1].titre):'Il te manque une histoire « '+esc(cs[0])+' »'}</small>`:''}</span>
+    <select data-q="${i}" aria-label="Histoire pour : ${esc(q)}"><option value="">—</option>${opts.map(([id,h])=>`<option value="${id}"${m===id?' selected':''}>${esc(h.titre)}</option>`).join('')}</select></div>`}).join('');
+  $('cov').textContent=n+' / '+QS.length;$('covbar').style.width=(n/QS.length*100)+'%';
+}
+$('qs').onchange=async e=>{const s=e.target.closest('select');if(!s)return;M[s.dataset.q]=s.value;renderQ();await Store.put('reglages','mapping',M)};
+
+let tm=null,cur=null;
+$('draw').onclick=()=>{const en=$('lang-en').checked;const i=Math.floor(Math.random()*(en?QEN.length:QS.length));cur=i;$('flash').textContent=en?QEN[i]:QS[i][0];
+  const m=!en&&M[i]&&H[M[i]];$('hint').hidden=!m;if(m)$('hint').textContent='Ton histoire : '+m.titre+(m.r?' — résultat : '+m.r:'');clearInterval(tm);$('timer').textContent='1:30'};
+$('go').onclick=()=>{clearInterval(tm);let s=90;const f=()=>{$('timer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s--<=0){clearInterval(tm);$('timer').textContent='Stop !'}};f();tm=setInterval(f,1000)};
+
+function renderPrep(){const e=Object.entries(PR).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  $('preps').innerHTML=e.length?e.map(([id,p])=>`<details class="card" style="margin-bottom:8px"><summary><b>${esc(p.entreprise)}</b> — ${esc(p.poste||'')} <span class="sub">${esc(p.date||'')}</span></summary><div class="out">${esc(p.texte)}</div></details>`).join(''):'<p class="empty">Rien pour l\'instant.</p>'}
+$('prep').onclick=async()=>{const co=$('co').value.trim(),ro=$('role').value.trim();if(!co){$('co').focus();return}
+  const o=$('prepout');o.hidden=false;o.textContent='Claude cherche des infos sur '+co+'…';
+  const hs=Object.values(H).map(h=>`- ${h.titre} (${(h.competences||[]).join(', ')}) : ${h.r||h.a||''}`).join('\n')||'aucune';
+  const t=await askClaude(`Un étudiant en business (ICHEC Bruxelles, Erasmus Politecnico di Milano) prépare un entretien chez ${co} pour : ${ro||'un stage'}. Cherche sur le web ce que l'entreprise valorise et comment se passent ses entretiens. Réponds en français, sans markdown, en 4 parties courtes séparées par une ligne vide : 1) Ce qu'il faut savoir sur ${co} (3 lignes, faits récents). 2) 6 questions probables. 3) Pour chacune, l'histoire de sa banque à utiliser (titre exact) ou « à préparer ». 4) 2 questions intelligentes à poser à la fin.\n\nSes histoires :\n${hs}`,{webSearch:true});
+  o.textContent=t||'Claude n\'est pas disponible ici.';
+  if(t){const id=Store.id();PR[id]={entreprise:co,poste:ro,texte:t,date:today()};renderPrep();await Store.put('preparations',id,PR[id])}};
+
+(async()=>{const load=async()=>{[H,PR]=await Promise.all([Store.list('histoires'),Store.list('preparations')]);const r=await Store.list('reglages');M=r.mapping||{};renderList();renderQ();renderPrep()};
+  await load();Store.onLive(load)})();
+</script>
+</body>
+</html>

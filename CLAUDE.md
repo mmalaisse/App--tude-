@@ -21,10 +21,12 @@ The repository is public. Never commit mails, agenda entries, second-brain notes
 | Bibliothèque | `vie/bibliotheque` | 67a473b5-46ca-46a4-a336-c80d4ed054f9 |
 | Parole (oral FR) | `vie/parole-fr` + `vie/commun/parole.*` | a655fe9d-7a25-488a-a2a3-370129c6f2ab |
 | Speak English | `vie/parole-en` + `vie/commun/parole.*` | a30603cd-fd84-41ae-8a1e-bcec1acc7b5e |
+| Budget Erasmus | `vie/budget` | 54aee7ad-dddd-42ed-b68a-c38a4d7f3b43 |
+| Banque d'histoires (entretiens) | `vie/entretiens` | 7d61a734-f139-4dbc-861e-3de9444fb620 |
 
-Shared code: `vie/commun/store.js` uses the artifact database when there is one and falls back to localStorage. Each page sets `data-app` on `<html>`.
+Shared code: `vie/commun/store.js` uses the artifact database when there is one and falls back to localStorage. Each page sets `data-app` on `<html>`. Pages load `store.js` (and `parole.js`/`parole.css` for the speaking apps) **from their own folder**: each artifact is flat.
 
-To update an app: edit its folder, then republish it with `publish_files`. Republish `index.html` plus the `commun/*` files it uses, at the paths the page links to. Keep the capabilities already declared (db, sample, mcp, assets, speech).
+To update an app: edit its `index.html`, then republish it with `publish_files`. Send `index.html` plus each file from `vie/commun/` that it loads, all at the artifact root. Keep the capabilities already declared (db, sample, mcp, assets, speech).
 
 ## Protocol for every conversation
 1. At the start, read the second brain (`db_list` on `notes`, slug 4c662aee-…) for context.
