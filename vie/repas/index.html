@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="repas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repas & courses</title>
+<meta name="theme-color" content="#2f6b3a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ec,#121410);--card:light-dark(#ffffff,#1b1e19);--line:light-dark(#e2e1d6,#30352d);--ink:light-dark(#1a1d17,#eceee8);--mute:light-dark(#6b6f63,#9fa497);--acc:light-dark(#2f6b3a,#7ccf8a);--accbg:light-dark(#2f6b3a,#3b8a49);--tom:#d9482b;--soft:light-dark(#edf3e9,#1f2b20)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 16px 80px}
+h1{font:800 clamp(32px,5vw,48px)/1 Sora,sans-serif;margin:0;letter-spacing:-.02em}
+h2{font:700 22px Sora,sans-serif;margin:0 0 12px}
+.sub{color:var(--mute);margin:6px 0 18px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:9px 15px;font:600 15px Inter;cursor:pointer;min-height:42px}
+.tabs button[aria-selected=true]{background:var(--accbg);color:#fff;border-color:var(--accbg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px}@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.ring{display:flex;align-items:center;gap:18px}
+.ring svg{flex:none}
+.big{font:800 40px/1 Sora}.big small{font:500 16px Inter;color:var(--mute)}
+.btn{background:var(--accbg);color:#fff;border:0;border-radius:12px;padding:10px 16px;font:600 15px Inter;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{min-height:34px;padding:5px 11px;font-size:13px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{font:16px Inter;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.meal{display:grid;grid-template-columns:minmax(0,1fr) 70px 32px;gap:8px;padding:8px 0;border-top:1px solid var(--line);align-items:center}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.quick button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:6px 11px;font:500 14px Inter;cursor:pointer;min-height:36px}
+.x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:18px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+@media(max-width:900px){.week{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.day.today{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.day b{display:block;font-size:14px;margin-bottom:6px}
+.slot{background:var(--soft);border-radius:10px;padding:6px 8px;margin-bottom:6px;font-size:13px;cursor:pointer;border:0;width:100%;text-align:left;color:var(--ink);min-height:44px}
+.slot small{display:block;color:var(--mute)}
+.recipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.rc h3{margin:0;font:700 17px Sora}
+.tags{display:flex;gap:6px;flex-wrap:wrap}.tag{font-size:12px;background:var(--soft);border-radius:99px;padding:2px 9px;font-weight:600}
+.rc ul{margin:0;padding-left:18px;font-size:14px;color:var(--mute)}
+.rc p{margin:0;font-size:14px}
+.shop .it{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.shop .it input{width:22px;height:22px;accent-color:var(--accbg)}
+.shop .it.done span{text-decoration:line-through;color:var(--mute)}
+.shop .it em{color:var(--mute);font-size:13px;font-style:normal;margin-left:auto}
+.shop h3{font:700 14px Inter;color:var(--acc);margin:14px 0 2px;text-transform:uppercase;letter-spacing:.05em}
+.out{white-space:pre-wrap;background:var(--soft);border-radius:12px;padding:14px;margin-top:10px}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:18px;width:min(520px,94vw)}
+dialog::backdrop{background:#0006}
+.pick{max-height:50vh;overflow:auto}.pick button{display:flex;justify-content:space-between;width:100%;padding:10px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;font:15px Inter;text-align:left}
+.pick button:hover{background:var(--soft)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Repas & courses</h1>
+  <p class="sub">Manger assez de protéines, pas cher, sans réfléchir chaque soir à ce que tu vas cuisiner.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-v="jour" aria-selected="true">Aujourd'hui</button>
+    <button role="tab" data-v="menu" aria-selected="false">Menu de la semaine</button>
+    <button role="tab" data-v="courses" aria-selected="false">Liste de courses</button>
+    <button role="tab" data-v="recettes" aria-selected="false">Recettes</button>
+  </div>
+
+  <section id="v-jour">
+    <div class="top">
+      <div class="card">
+        <h2>Protéines du jour</h2>
+        <div class="ring"><svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--soft)" stroke-width="14"/><circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="var(--accbg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/></svg>
+          <div><div class="big" id="pTot">0 g</div><div class="sub" style="margin:4px 0 0" id="pObj"></div></div></div>
+        <div class="row" style="margin-top:12px"><label style="font-size:13px;color:var(--mute);flex:1">Ton poids (kg)<input id="kg" inputmode="decimal"></label><label style="font-size:13px;color:var(--mute);flex:1">Objectif g/kg<input id="gkg" inputmode="decimal" value="1.8"></label></div>
+      </div>
+      <div class="card">
+        <h2>Ce que tu as mangé</h2>
+        <div id="meals"></div>
+        <form class="row" id="mF" style="margin-top:8px"><input id="mN" placeholder="Repas (ex. 3 œufs + pain)" aria-label="Repas" style="flex:3 1 200px"><input id="mP" inputmode="numeric" placeholder="g prot." aria-label="Protéines en grammes" style="flex:1 1 80px"><button class="btn">Ajouter</button></form>
+        <div class="quick" id="quick"></div>
+        <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="fromMenu">+ Repas prévus au menu</button></div>
+        <form class="row" id="fridgeF" style="margin-top:8px"><input id="fridgeIn" placeholder="Dans mon frigo : œufs, riz, courgette…" aria-label="Ce que tu as dans ton frigo" style="flex:1"><button class="btn ghost sm" id="fridge">✨ Que cuisiner ?</button></form>
+        <div class="out" id="fridgeOut" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-menu" hidden>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="row"><button class="btn ghost sm" id="wPrev" aria-label="Semaine précédente">←</button><b id="wLbl"></b><button class="btn ghost sm" id="wNext" aria-label="Semaine suivante">→</button></div>
+        <div class="row"><span class="sub" style="margin:0" id="wStats"></span><button class="btn" id="auto">Remplir automatiquement</button><button class="btn ghost" id="clear">Vider</button></div></div>
+      <div class="week" id="week"></div>
+    </div>
+  </section>
+
+  <section id="v-courses" hidden>
+    <div class="card shop">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Liste de courses</h2><div class="row"><button class="btn" id="gen">Générer depuis le menu</button><button class="btn ghost" id="copy">Copier</button><button class="btn ghost" id="clean">Retirer les cochés</button></div></div>
+      <p class="sub" id="shopSub">Chaque article a son nom italien pour le supermarché (Esselunga, Carrefour, Lidl).</p>
+      <form class="row" id="sF"><input id="sIn" placeholder="Ajouter un article" aria-label="Article" style="flex:1"><button class="btn ghost">Ajouter</button></form>
+      <div id="shop"></div>
+    </div>
+  </section>
+
+  <section id="v-recettes" hidden>
+    <div class="row" style="margin-bottom:12px"><input id="rq" placeholder="Chercher (poulet, 15 min, pas cher…)" aria-label="Chercher une recette" style="flex:1"><button class="btn ghost" id="newR">+ Ma recette</button><button class="btn ghost" id="genR">✨ Nouvelle idée</button></div>
+    <div class="recipes" id="recipes"></div>
+  </section>
+</div>
+
+<dialog id="dlg"><h2 id="dlgT">Choisir un repas</h2><div class="pick" id="pick"></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" id="dlgClear">Vide</button><button class="btn ghost" id="dlgClose">Fermer</button></div></dialog>
+<dialog id="dlgR"><h2>Ma recette</h2><form id="rF"><label>Nom<input id="rN" required></label><label>Ingrédients (un par ligne : « 200 g poulet »)<textarea id="rI" rows="5"></textarea></label><div class="row"><label style="flex:1">Protéines (g)<input id="rP" inputmode="numeric"></label><label style="flex:1">Prix (€)<input id="rC" inputmode="decimal"></label><label style="flex:1">Temps (min)<input id="rT" inputmode="numeric"></label></div><label>Étapes<textarea id="rS" rows="3"></textarea></label><div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="btn ghost" id="rCancel">Annuler</button><button class="btn">Enregistrer</button></div></form></dialog>
+
+<script src="../commun/store.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const ds=today();
+const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:0};
+// ingrédients : nom FR → [italien, rayon]
+const ING={poulet:['petto di pollo','Viande & poisson'],dinde:['fesa di tacchino','Viande & poisson'],'bœuf haché':['macinato di manzo','Viande & poisson'],thon:['tonno in scatola','Épicerie'],saumon:['salmone','Viande & poisson'],œufs:['uova','Frais'],'yaourt grec':['yogurt greco','Frais'],'fromage blanc':['quark / skyr','Frais'],mozzarella:['mozzarella','Frais'],ricotta:['ricotta','Frais'],parmesan:['parmigiano','Frais'],jambon:['prosciutto cotto','Frais'],lait:['latte','Frais'],pâtes:['pasta','Épicerie'],riz:['riso','Épicerie'],'flocons d\'avoine':['fiocchi d\'avena','Épicerie'],pain:['pane','Boulangerie'],'pois chiches':['ceci','Épicerie'],lentilles:['lenticchie','Épicerie'],'haricots':['fagioli','Épicerie'],'tomates pelées':['pelati','Épicerie'],'beurre de cacahuète':['burro d\'arachidi','Épicerie'],'huile d\'olive':['olio d\'oliva','Épicerie'],tortillas:['piadina','Épicerie'],banane:['banane','Fruits & légumes'],tomates:['pomodori','Fruits & légumes'],courgette:['zucchina','Fruits & légumes'],épinards:['spinaci','Fruits & légumes'],poivron:['peperone','Fruits & légumes'],oignon:['cipolla','Fruits & légumes'],ail:['aglio','Fruits & légumes'],brocoli:['broccoli','Fruits & légumes'],salade:['insalata','Fruits & légumes'],'fruits rouges':['frutti di bosco (surgelati)','Surgelés'],avocat:['avocado','Fruits & légumes'],citron:['limone','Fruits & légumes'],'pommes de terre':['patate','Fruits & légumes'],pesto:['pesto','Épicerie'],whey:['proteine whey','Épicerie']};
+const R0=[
+ {id:'r1',n:'Pâtes au thon et tomates',p:42,c:2.1,t:15,m:'soir',ing:['120 g pâtes','1 boîte thon','200 g tomates pelées','ail','huile d\'olive'],s:'Cuire les pâtes. Faire revenir l\'ail, ajouter les tomates 5 min puis le thon. Mélanger.'},
+ {id:'r2',n:'Overnight oats protéinés',p:32,c:1.3,t:5,m:'matin',ing:['60 g flocons d\'avoine','150 g yaourt grec','100 ml lait','fruits rouges','1 c. beurre de cacahuète'],s:'Tout mélanger dans un bocal le soir, au frigo. Prêt le matin.'},
+ {id:'r3',n:'Omelette épinards-parmesan',p:30,c:1.6,t:10,m:'midi',ing:['4 œufs','100 g épinards','30 g parmesan','pain'],s:'Faire tomber les épinards, verser les œufs battus, parmesan, plier.'},
+ {id:'r4',n:'Bowl poulet-riz-brocoli',p:48,c:3.0,t:25,m:'soir',ing:['180 g poulet','80 g riz','200 g brocoli','huile d\'olive','citron'],s:'Cuire le riz et le brocoli à la vapeur. Poêler le poulet en dés. Assembler, citron.'},
+ {id:'r5',n:'Piadina dinde-mozzarella',p:38,c:2.6,t:8,m:'midi',ing:['1 tortillas','100 g dinde','125 g mozzarella','tomates','salade'],s:'Garnir la piadina, chauffer 2 min à la poêle de chaque côté.'},
+ {id:'r6',n:'Chili sin carne aux lentilles',p:28,c:1.4,t:30,m:'soir',ing:['100 g lentilles','1 boîte haricots','200 g tomates pelées','oignon','poivron','riz'],s:'Oignon + poivron, puis lentilles, haricots et tomates. 20 min à feu doux. Servir avec du riz. Se garde 3 jours.'},
+ {id:'r7',n:'Pasta al pesto e pollo',p:45,c:2.8,t:20,m:'soir',ing:['120 g pâtes','150 g poulet','2 c. pesto','courgette','parmesan'],s:'Cuire les pâtes. Poêler poulet et courgette. Mélanger avec le pesto.'},
+ {id:'r8',n:'Skyr bowl',p:30,c:1.5,t:3,m:'collation',ing:['250 g fromage blanc','banane','fruits rouges','flocons d\'avoine'],s:'Tout dans un bol.'},
+ {id:'r9',n:'Œufs brouillés + toast avocat',p:26,c:1.9,t:10,m:'matin',ing:['3 œufs','pain','avocat'],s:'Brouiller les œufs à feu doux, écraser l\'avocat sur le toast.'},
+ {id:'r10',n:'Saumon, patates et salade',p:40,c:4.5,t:25,m:'soir',ing:['150 g saumon','300 g pommes de terre','salade','citron'],s:'Patates au four 20 min, saumon à la poêle 4 min par côté.'},
+ {id:'r11',n:'Riz cantonais aux œufs et jambon',p:33,c:1.8,t:15,m:'soir',ing:['80 g riz','3 œufs','100 g jambon','oignon'],s:'Riz cuit de la veille, sauter avec oignon, jambon et œufs brouillés.'},
+ {id:'r12',n:'Salade pois chiches-thon',p:35,c:2.0,t:7,m:'midi',ing:['1 boîte pois chiches','1 boîte thon','tomates','oignon','huile d\'olive','citron'],s:'Tout mélanger. Parfait à emporter à Polimi.'},
+ {id:'r13',n:'Bolognaise maison',p:40,c:2.5,t:30,m:'soir',ing:['120 g pâtes','150 g bœuf haché','200 g tomates pelées','oignon','ail'],s:'Faire revenir oignon, ail et viande, ajouter les tomates, mijoter 20 min. Double dose = 2 repas.'},
+ {id:'r14',n:'Shake récup kick boxing',p:35,c:1.2,t:2,m:'collation',ing:['1 dose whey','300 ml lait','banane','1 c. beurre de cacahuète'],s:'Mixer. Dans l\'heure après l\'entraînement.'},
+ {id:'r15',n:'Ricotta toast miel-noix',p:22,c:1.4,t:5,m:'matin',ing:['125 g ricotta','pain','banane'],s:'Toaster le pain, ricotta, banane en rondelles.'},
+ {id:'r16',n:'Poulet curry-coco express',p:42,c:3.0,t:20,m:'soir',ing:['180 g poulet','oignon','épinards','80 g riz'],s:'Poulet + oignon, curry en poudre, un fond de lait, épinards, riz.'},
+];
+let R={},MENU={},SHOP={},J={},wk=null;
+const monday=d=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()-((x.getDay()+6)%7));return today(x)};
+const allR=()=>Object.assign({},Object.fromEntries(R0.map(r=>[r.id,r])),R);
+const SLOTS=['midi','soir'];
+const JOURS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+
+// ---- aujourd'hui ----
+function target(){return Math.round(num($('kg').value)*num($('gkg').value))||0}
+function renderDay(){const d=J[ds]||{repas:[]};const tot=d.repas.reduce((a,m)=>a+num(m.p),0);const tg=target();
+  $('pTot').innerHTML=Math.round(tot)+' g'+(tg?`<small> / ${tg} g</small>`:'');$('pObj').textContent=tg?(tot>=tg?'Objectif atteint 💪':`Encore ${Math.round(tg-tot)} g`):'Entre ton poids pour avoir ton objectif.';
+  $('arc').style.strokeDashoffset=314-314*Math.min(1,tg?tot/tg:0);
+  $('meals').innerHTML=d.repas.map((m,i)=>`<div class="meal"><span>${esc(m.n)}</span><b>${Math.round(num(m.p))} g</b><button class="x" data-md="${i}" aria-label="Retirer">×</button></div>`).join('')||'<p class="sub">Rien noté pour l\'instant.</p>';}
+const QUICK=[['3 œufs',18],['Yaourt grec 150 g',15],['Blanc de poulet 150 g',45],['Thon 1 boîte',25],['Shake whey',25],['Skyr 250 g',27],['Mozzarella 125 g',22],['Lentilles 1 assiette',18]];
+$('quick').innerHTML=QUICK.map(([n,p])=>`<button data-q="${esc(n)}" data-p="${p}">+ ${esc(n)} <small>${p} g</small></button>`).join('');
+async function addMeal(n,p){const d=J[ds]||{date:ds,repas:[]};d.repas=[...(d.repas||[]),{n,p:num(p)}];d.date=ds;d.proteines=d.repas.reduce((a,m)=>a+num(m.p),0);J[ds]=d;renderDay();await Store.put('jours',ds,d);
+  // partage avec Athlete OS (nutrition du jour)
+  const sj=Store.peek('sport','jours');Store.poke('sport','jours',ds,{...(sj[ds]||{}),proteines:d.proteines})}
+$('quick').onclick=e=>{const b=e.target.closest('[data-q]');if(b)addMeal(b.dataset.q,b.dataset.p)};
+$('mF').onsubmit=e=>{e.preventDefault();const n=$('mN').value.trim();if(!n)return;addMeal(n,$('mP').value);$('mN').value='';$('mP').value=''};
+$('meals').onclick=async e=>{const b=e.target.closest('[data-md]');if(!b)return;const d=J[ds];d.repas.splice(+b.dataset.md,1);d.proteines=d.repas.reduce((a,m)=>a+num(m.p),0);renderDay();await Store.put('jours',ds,d)};
+['kg','gkg'].forEach(i=>$(i).onchange=()=>{localStorage.setItem('vie:repas:profil',JSON.stringify({kg:$('kg').value,gkg:$('gkg').value}));renderDay()});
+$('fromMenu').onclick=()=>{const m=MENU[monday(ds)]||{};const idx=(new Date().getDay()+6)%7;const A=allR();let n=0;for(const s of SLOTS){const id=m[idx+'-'+s];if(id&&A[id]){addMeal(A[id].n,A[id].p);n++}}if(!n)alertMsg('Rien de prévu au menu aujourd\'hui.')};
+function alertMsg(t){$('fridgeOut').hidden=false;$('fridgeOut').textContent=t}
+$('fridgeF').onsubmit=async e=>{e.preventDefault();const f=$('fridgeIn').value.trim();if(!f)return;if(!iaDispo()){alertMsg('Ajoute ta clé Gemini gratuite dans Ma vie → Réglages.');return}alertMsg('Je cherche une idée…');
+  const t=await askIA(`Un étudiant sportif (kick boxing, course) à Milan a dans sa cuisine : ${f}. Propose 2 recettes rapides (moins de 20 min), riches en protéines et pas chères, avec seulement ces ingrédients (+ sel, poivre, huile, épices). Pour chacune : nom, protéines estimées en g, étapes en 3 lignes. En français, sans markdown.`);alertMsg(t||iaErreur)};
+
+// ---- menu ----
+function renderWeek(){const A=allR();const m=MENU[wk]||{};const lbl=new Date(wk+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});$('wLbl').textContent='Semaine du '+lbl;
+  let p=0,c=0,n=0;$('week').innerHTML=JOURS.map((j,i)=>{const d=addDays(wk,i);return `<div class="day${d===ds?' today':''}"><b>${j} ${d.slice(8)}</b>${SLOTS.map(s=>{const r=A[m[i+'-'+s]];if(r){p+=r.p;c+=r.c;n++}return `<button class="slot" data-slot="${i}-${s}"><small>${s}</small>${r?esc(r.n)+` · ${r.p} g`:'+ choisir'}</button>`}).join('')}</div>`}).join('');
+  $('wStats').textContent=n?`${n} repas · ${Math.round(p/7)} g prot./jour (midi+soir) · ~${c.toFixed(0)} €`:''}
+let slot=null;
+$('week').onclick=e=>{const b=e.target.closest('[data-slot]');if(!b)return;slot=b.dataset.slot;const s=slot.split('-')[1];const A=Object.entries(allR()).sort((x,y)=>(y[1].m===s)-(x[1].m===s)||y[1].p-x[1].p);
+  $('dlgT').textContent=JOURS[+slot[0]]+' '+s;$('pick').innerHTML=A.map(([id,r])=>`<button data-r="${id}"><span>${esc(r.n)}</span><small>${r.p} g · ${r.c} € · ${r.t} min</small></button>`).join('');$('dlg').showModal()};
+$('pick').onclick=async e=>{const b=e.target.closest('[data-r]');if(!b)return;MENU[wk]={...(MENU[wk]||{}),[slot]:b.dataset.r};$('dlg').close();renderWeek();await Store.put('menu',wk,MENU[wk])};
+$('dlgClear').onclick=async()=>{const m={...(MENU[wk]||{})};delete m[slot];MENU[wk]=m;$('dlg').close();renderWeek();await Store.put('menu',wk,m)};
+$('dlgClose').onclick=()=>$('dlg').close();
+$('auto').onclick=async()=>{const A=Object.entries(allR());const m={...(MENU[wk]||{})};const used={};
+  for(let i=0;i<7;i++)for(const s of SLOTS){if(m[i+'-'+s])continue;const pool=A.filter(([,r])=>(s==='midi'?['midi','soir']:['soir']).includes(r.m)).sort((x,y)=>((used[x[0]]||0)-(used[y[0]]||0))||(y[1].p/y[1].c-x[1].p/x[1].c)+(Math.random()-.5)*8);const pick=pool[0];if(pick){m[i+'-'+s]=pick[0];used[pick[0]]=(used[pick[0]]||0)+1}}
+  MENU[wk]=m;renderWeek();await Store.put('menu',wk,m)};
+$('clear').onclick=async()=>{MENU[wk]={};renderWeek();await Store.put('menu',wk,{})};
+$('wPrev').onclick=()=>{wk=addDays(wk,-7);renderWeek()};$('wNext').onclick=()=>{wk=addDays(wk,7);renderWeek()};
+
+// ---- courses ----
+function parseIng(s){const m=s.match(/^\s*([\d.,]+)\s*(g|kg|ml|l|c\.|boîtes?|dose)?\s*(.*)$/i);let qty=null,unit='',name=s.trim();if(m&&m[3]){qty=num(m[1]);unit=(m[2]||'').toLowerCase();name=m[3].trim()}
+  const key=Object.keys(ING).find(k=>name.toLowerCase().includes(k))||name.toLowerCase();return{key,qty,unit}}
+function renderShop(){const groups={};for(const [id,x] of Object.entries(SHOP)){const r=(ING[x.key]||[null,'Autres'])[1];(groups[r]=groups[r]||[]).push([id,x])}
+  const order=['Fruits & légumes','Viande & poisson','Frais','Boulangerie','Épicerie','Surgelés','Autres'];
+  $('shop').innerHTML=order.filter(g=>groups[g]).map(g=>`<h3>${g}</h3>`+groups[g].map(([id,x])=>`<label class="it${x.ok?' done':''}"><input type="checkbox" data-s="${esc(id)}" ${x.ok?'checked':''}><span>${esc(x.key)}${x.qty?` <b>${x.qty} ${esc(x.unit.replace(/^boîte$/,x.qty>1?'boîtes':'boîte'))}</b>`:x.n>1?` <b>×${x.n}</b>`:''}</span><em>${esc((ING[x.key]||[''])[0])}</em></label>`).join('')).join('')||'<p class="sub">Liste vide. Génère-la depuis le menu de la semaine.</p>'}
+$('gen').onclick=async()=>{const A=allR();const m=MENU[monday(ds)]||{};const tot={};
+  for(const id of Object.values(m)){const r=A[id];if(!r)continue;for(const s of r.ing){const {key,qty,unit}=parseIng(s);const k=key;tot[k]=tot[k]||{key,unit:'',qty:0,n:0};if(qty&&(!tot[k].unit||tot[k].unit===unit)){tot[k].qty+=qty;tot[k].unit=unit}tot[k].n++}}
+  if(!Object.keys(tot).length){$('shopSub').textContent='Remplis d\'abord le menu de cette semaine.';return}
+  const keep=Object.fromEntries(Object.entries(SHOP).filter(([,x])=>x.manuel));SHOP=keep;for(const [k,x] of Object.entries(tot))SHOP['m-'+k.replace(/[^a-z0-9]+/gi,'-')]={key:x.key,unit:x.unit,qty:x.qty?Math.round(x.qty):null,n:x.n,ok:false};
+  renderShop();await Store.put('courses','liste',SHOP);$('shopSub').textContent='Liste générée pour la semaine. Les noms en gris sont les noms italiens.'};
+$('shop').onchange=async e=>{const id=e.target.dataset.s;if(!id)return;SHOP[id].ok=e.target.checked;renderShop();await Store.put('courses','liste',SHOP)};
+$('sF').onsubmit=async e=>{e.preventDefault();const v=$('sIn').value.trim();if(!v)return;const {key,qty,unit}=parseIng(v);SHOP['u-'+Store.id()]={key,qty,unit,n:1,ok:false,manuel:true};$('sIn').value='';renderShop();await Store.put('courses','liste',SHOP)};
+$('clean').onclick=async()=>{SHOP=Object.fromEntries(Object.entries(SHOP).filter(([,x])=>!x.ok));renderShop();await Store.put('courses','liste',SHOP)};
+$('copy').onclick=async()=>{const t=Object.values(SHOP).filter(x=>!x.ok).map(x=>'- '+x.key+(x.qty?' '+x.qty+' '+x.unit:'')+(ING[x.key]?' ('+ING[x.key][0]+')':'')).join('\n');try{await navigator.clipboard.writeText(t);$('shopSub').textContent='Liste copiée : colle-la dans tes notes ou WhatsApp.'}catch{$('shopSub').textContent=t}};
+
+// ---- recettes ----
+function renderRecipes(){const q=$('rq').value.toLowerCase().trim();const l=Object.entries(allR()).filter(([,r])=>!q||(r.n+' '+r.ing.join(' ')+' '+r.m).toLowerCase().includes(q)||(q.includes('min')&&r.t<=parseInt(q))||(q.includes('cher')&&r.c<=2));
+  $('recipes').innerHTML=l.map(([id,r])=>`<article class="rc"><h3>${esc(r.n)}</h3><div class="tags"><span class="tag">${r.p} g prot.</span><span class="tag">${r.c} €</span><span class="tag">${r.t} min</span><span class="tag">${esc(r.m)}</span></div><ul>${r.ing.map(i=>`<li>${esc(i)}</li>`).join('')}</ul><p>${esc(r.s)}</p><div class="row"><button class="btn sm" data-eat="${id}">J'ai mangé ça</button>${R[id]?`<button class="btn ghost sm" data-rdel="${id}">Supprimer</button>`:''}</div></article>`).join('')}
+$('rq').oninput=renderRecipes;
+$('recipes').onclick=async e=>{const a=e.target.closest('[data-eat]');if(a){const r=allR()[a.dataset.eat];addMeal(r.n,r.p);a.textContent='Ajouté ✓';return}const d=e.target.closest('[data-rdel]');if(d){delete R[d.dataset.rdel];renderRecipes();await Store.del('recettes',d.dataset.rdel)}};
+$('newR').onclick=()=>$('dlgR').showModal();$('rCancel').onclick=()=>$('dlgR').close();
+$('rF').onsubmit=async e=>{e.preventDefault();const id='u'+Store.id();R[id]={n:$('rN').value.trim(),ing:$('rI').value.split('\n').map(s=>s.trim()).filter(Boolean),p:num($('rP').value),c:num($('rC').value),t:num($('rT').value),m:'soir',s:$('rS').value.trim()};$('dlgR').close();e.target.reset();renderRecipes();await Store.put('recettes',id,R[id])};
+$('genR').onclick=async()=>{const b=$('genR');if(!iaDispo()){b.textContent='Clé Gemini manquante (Ma vie → Réglages)';return}b.textContent='…';
+  const t=await askIA(`Invente une recette d'étudiant sportif à Milan : riche en protéines (35 g+), moins de 3 €, moins de 25 min, ingrédients du supermarché italien. Différente de : ${Object.values(allR()).map(r=>r.n).join(', ')}. JSON : {"n":"nom","ing":["200 g poulet",…],"p":nombre,"c":nombre,"t":nombre,"m":"midi|soir|matin|collation","s":"étapes en 2 ou 3 phrases"}`,{json:true});
+  b.textContent='✨ Nouvelle idée';const j=jsonDe(t);if(j&&j.n){const id='u'+Store.id();R[id]={n:String(j.n),ing:(j.ing||[]).map(String),p:num(j.p),c:num(j.c),t:num(j.t),m:String(j.m||'soir'),s:String(j.s||'')};renderRecipes();await Store.put('recettes',id,R[id])}};
+
+// ---- onglets ----
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[role=tab]');if(!b)return;document.querySelectorAll('[role=tab]').forEach(t=>t.setAttribute('aria-selected',t===b));['jour','menu','courses','recettes'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v)};
+
+(async()=>{wk=monday(ds);
+  const pr=JSON.parse(localStorage.getItem('vie:repas:profil')||'{}');const sj=Store.peek('sport','jours');const lastKg=Object.keys(sj).sort().reverse().map(k=>sj[k].poids).find(Boolean);
+  $('kg').value=pr.kg||lastKg||'';if(pr.gkg)$('gkg').value=pr.gkg;
+  const load=async()=>{[R,MENU,J]=await Promise.all([Store.list('recettes'),Store.list('menu'),Store.list('jours')]);SHOP=(await Store.list('courses')).liste||{};renderDay();renderWeek();renderShop();renderRecipes()};
+  await load();Store.onLive(load)})();
+</script>
+</body>
+</html>
