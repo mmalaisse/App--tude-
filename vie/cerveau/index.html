@@ -163,7 +163,7 @@ function draw(){
   for(const [i,j,w] of links){const a=nodes[i],b=nodes[j];cx.strokeStyle=w===1?'rgba(255,170,140,.45)':'rgba(255,170,140,.10)';cx.lineWidth=w===1?1.2:.6;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}
   for(const n of nodes){const c=catOf(n.cat)[2],big=n.id===sel;cx.shadowColor=c;cx.shadowBlur=big?22:10;cx.fillStyle=c;cx.beginPath();cx.arc(n.x,n.y,big?9:5.5,0,7);cx.fill()}
   cx.shadowBlur=0;
-  if(!nodes.length){cx.fillStyle='#a99ca8';cx.font='15px Inter';cx.textAlign='center';cx.fillText('Ton cerveau se remplira au fil de nos conversations',W/2,H/2)}
+  if(!nodes.length){cx.fillStyle='#a99ca8';cx.font='15px Inter';cx.textAlign='center';cx.fillText('Ton cerveau est vide pour l\'instant.',W/2,H/2-10);cx.fillText('Importe tes notes depuis Ma vie → Réglages.',W/2,H/2+14)}
   const s=nodes.find(n=>n.id===sel);if(s&&notes[s.id]){cx.fillStyle=getComputedStyle(document.body).color;cx.font='600 13px Inter';cx.textAlign='center';cx.fillText(notes[s.id].titre.slice(0,40),s.x,s.y-16)}
 }
 cv.addEventListener('click',e=>{const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=20;for(const n of nodes){const d=Math.hypot(n.x-x,n.y-y);if(d<bd){bd=d;best=n}}if(best)open(best.id)});
