@@ -11,7 +11,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f7f4f1,#131114);--card:light-dark(#fff,#1e1b1f);--soft:light-dark(#f3ece7,#29242a);--line:light-dark(#e8dfd8,#38313a);--ink:light-dark(#1c1719,#f3eeea);--mute:light-dark(#71676a,#a99fa3);--acc:#e8481f;--hot:#d6283b;--good:light-dark(#1d8a52,#4ade80);--hero:linear-gradient(160deg,#1c1a22,#2a2230 60%,#3a2026);--display:Sora,Inter,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 </style>
-<link rel="stylesheet" href="parole.css">
+<link rel="stylesheet" href="../commun/parole.css">
 </head>
 <body>
 <div class="wrap">
@@ -50,7 +50,7 @@
     <h4>Dernières séances</h4><div id="hist"></div>
   </section>
 </div>
-<script src="store.js"></script>
+<script src="../commun/store.js"></script>
 <script>
 window.PAROLE={lang:'fr-FR',pace:[125,175],
 fillers:['euh','heu','bah','ben','du coup','en fait','genre','voilà','tu vois','tu sais','quoi','enfin bref','en mode','grave','de ouf','trop','style','bref','j\'veux dire','je veux dire','comment dire','donc voilà','limite','carrément','franchement','littéralement','basically'],
@@ -86,6 +86,6 @@ wordsPrompt:k=>`Donne 3 mots ou expressions de français soutenu mais utiles à 
 t:{micDict:'Micro : transcription par Claude',micBrowser:'Micro : reconnaissance du navigateur',micNone:'Micro indisponible ici : écris ton texte en dessous',listening:'Je t\'écoute…',stop:'Stop',rec:'Parler',typeIt:'Micro indisponible : écris ce que tu as dit dans le champ ci-dessous.',micRefused:'Micro refusé. Autorise-le dans le menu Permissions de la page.',nothing:'Je n\'ai rien entendu. Réessaie un peu plus près du micro.',noTics:'Aucun tic détecté, bravo',accuracy:'% de mots bien prononcés',score:'sur 100',pace:'Débit',wpm:'mots/min',ticsMin:'Tics par minute',vocab:'Richesse du vocabulaire',pauses:'Pauses',tooLong:'trop longues',missHint:'Mots en rouge : non reconnus. Clique pour les entendre.',ticsTitle:'Tes tics',repeated:'Mots trop répétés',coach:'Le conseil de Claude',coachWait:'Claude analyse ta prise de parole…',coachOff:'Les conseils de Claude s\'affichent quand la page est ouverte dans Claude.',readThis:'Lis à voix haute',yourTopic:'Ton sujet',thinking:'Claude réfléchit…',hear:'Écouter',sessions:'Séances',streak:'Série',days:'jours',avgScore:'Score moyen',noSessions:'Ta première séance apparaîtra ici.',noTicsYet:'Pas encore de données.'}
 };
 </script>
-<script src="parole.js"></script>
+<script src="../commun/parole.js"></script>
 </body>
 </html>

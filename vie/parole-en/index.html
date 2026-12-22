@@ -11,7 +11,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f2f5f9,#0e131b);--card:light-dark(#fff,#18202c);--soft:light-dark(#e9eef5,#222c3a);--line:light-dark(#dbe3ee,#2f3a4a);--ink:light-dark(#121a26,#eef3f9);--mute:light-dark(#5f6c7e,#9aa7b8);--acc:#e23b3b;--hot:#e23b3b;--good:light-dark(#16804b,#4ade80);--hero:linear-gradient(160deg,#0f2440,#173a66 60%,#1f4f86);--display:Sora,Inter,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 </style>
-<link rel="stylesheet" href="parole.css">
+<link rel="stylesheet" href="../commun/parole.css">
 </head>
 <body>
 <div class="wrap">
@@ -51,7 +51,7 @@
     <h4>Dernières séances</h4><div id="hist"></div>
   </section>
 </div>
-<script src="store.js"></script>
+<script src="../commun/store.js"></script>
 <script>
 window.PAROLE={lang:'en-US',pace:[120,165],
 fillers:['um','uh','er','like','you know','basically','actually','literally','i mean','kind of','sort of','so yeah','right','okay so','whatever','stuff like that'],
@@ -84,7 +84,7 @@ wordsPrompt:k=>`Donne 3 mots ou expressions anglais utiles pour des entretiens o
 t:{micDict:'Micro : transcription par Claude',micBrowser:'Micro : reconnaissance du navigateur',micNone:'Micro indisponible ici : écris ton texte en dessous',listening:'Listening…',stop:'Stop',rec:'Speak',typeIt:'Micro indisponible : écris ce que tu as dit dans le champ ci-dessous.',micRefused:'Micro refusé. Autorise-le dans le menu Permissions de la page.',nothing:'Je n\'ai rien entendu. Réessaie un peu plus près du micro.',noTics:'Aucun tic détecté, bravo',accuracy:'% de mots bien reconnus',score:'sur 100',pace:'Débit',wpm:'mots/min',ticsMin:'Tics par minute',vocab:'Richesse du vocabulaire',pauses:'Pauses',tooLong:'trop longues',missHint:'Mots en rouge : à retravailler. Clique pour les entendre.',ticsTitle:'Tes tics',repeated:'Mots trop répétés',coach:'Le conseil de Claude',coachWait:'Claude analyse ta prononciation…',coachOff:'Les conseils de Claude s\'affichent quand la page est ouverte dans Claude.',readThis:'Read aloud',yourTopic:'Question',thinking:'Claude réfléchit…',hear:'Écouter',sessions:'Séances',streak:'Série',days:'jours',avgScore:'Score moyen',noSessions:'Ta première séance apparaîtra ici.',noTicsYet:'Pas encore de données.'}
 };
 </script>
-<script src="parole.js"></script>
+<script src="../commun/parole.js"></script>
 <script>
 {const b=document.getElementById('slow');const l=document.getElementById('listen');new MutationObserver(()=>b.hidden=l.hidden).observe(l,{attributes:true});b.hidden=l.hidden;b.onclick=()=>{const t=document.querySelector('#prompt .big');if(t)PAROLE.say(t.textContent,.7)}}
 </script>

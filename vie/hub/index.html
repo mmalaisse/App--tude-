@@ -2,34 +2,40 @@
 <html lang="fr" data-app="hub">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ma vie</title>
-<meta name="claude:search" content="Tableau de bord personnel du matin : un récap de la journée écrit par Claude, la météo, les rendez-vous de l'agenda, les mails non lus et les tâches, puis un centre d'information avec un bouton vert pour chaque application personnelle. Style clair et chaleureux, comme un briefing du jour sur l'écran verrouillé.">
+<meta name="theme-color" content="#1f9d55">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="Tableau de bord personnel du matin : récap de la journée, météo, rendez-vous, mails non lus, tâches, examens, budget, habitudes cochées automatiquement, puis un centre d'information avec un bouton vert pour chaque application personnelle. Style clair et chaleureux.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f5f1ea,#14120f);--card:light-dark(#fffdf9,#1f1c18);--line:light-dark(#e7dfd2,#34302a);--ink:light-dark(#1d1a16,#f3eee6);--mute:light-dark(#7a7166,#a69d91);--acc:#d9603f;--green:#1f9d55;--green2:#178045}
+:root{color-scheme:light dark;--bg:light-dark(#f5f1ea,#14120f);--card:light-dark(#fffdf9,#1f1c18);--line:light-dark(#e7dfd2,#34302a);--ink:light-dark(#1d1a16,#f3eee6);--mute:light-dark(#7a7166,#a69d91);--acc:#d9603f;--green:#1f9d55;--green2:#178045;--warn:#c4462c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1240px;margin:0 auto;padding:26px 16px 60px}
+.wrap{max-width:1240px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 16px 70px}
 header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end}
 h1{font:800 clamp(34px,5.4vw,52px)/1.05 Archivo,sans-serif;margin:0;letter-spacing:-.02em}
 h2{font:800 22px Archivo,sans-serif;margin:0 0 10px}
 .sub{color:var(--mute);margin:6px 0 0}
-.brief{margin-top:20px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;background:linear-gradient(135deg,#f6c9a8,#e9876a 55%,#c9563c);color:#2a140c;border-radius:24px;padding:clamp(18px,3vw,30px)}
+.brief{margin-top:20px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;background:linear-gradient(135deg,#f6c9a8,#e9876a 55%,#c9563c);color:#2a140c;border-radius:24px;padding:clamp(18px,3vw,30px)}
 @media(max-width:860px){.brief{grid-template-columns:minmax(0,1fr)}}
 .brief .time{font:800 clamp(52px,8vw,84px)/1 Archivo;letter-spacing:-.03em;color:#fff}
 .brief .note{background:#fffaf5ee;border-radius:18px;padding:16px 18px;color:#2a1a12;box-shadow:0 10px 30px #6a2a1426}
-.brief .note b{font-size:14px}.brief .note p{margin:6px 0 0;white-space:pre-wrap}
+.brief .note b{font-size:14px}.brief .note p{margin:6px 0 0;white-space:pre-wrap;line-height:1.6}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .chips span{background:#fff6;border-radius:99px;padding:6px 12px;font-weight:600;font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
 @media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
-.card h3{margin:0 0 10px;font:600 14px Inter;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.card h3{margin:0 0 10px;font:600 14px Inter;color:var(--mute);display:flex;justify-content:space-between;gap:8px;align-items:center}
 .card h3 a{color:var(--acc);text-decoration:none;font-weight:600}
 .temp{font:800 46px/1 Archivo}.temp small{font:500 16px Inter;color:var(--mute)}
+.hours{display:flex;gap:6px;margin-top:10px;overflow-x:auto}.hours div{flex:1;min-width:48px;text-align:center;background:light-dark(#f3ece2,#2a2620);border-radius:10px;padding:6px 2px;font-size:13px}.hours b{display:block;font-size:15px}
 .it{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
 .it time{color:var(--acc);font-weight:600;font-size:14px}
 .mail{display:block;padding:8px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
@@ -37,31 +43,48 @@ h2{font:800 22px Archivo,sans-serif;margin:0 0 10px}
 .badge{background:var(--acc);color:#fff;border-radius:99px;padding:1px 9px;font-size:13px}
 .task{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.task input[type=checkbox]{width:20px;height:20px;accent-color:var(--green)}
 .task.done span{text-decoration:line-through;color:var(--mute)}
-input{font:16px Inter;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:100%}
-.btn{background:var(--ink);color:var(--card);border:0;border-radius:12px;padding:9px 14px;font:600 14px Inter;cursor:pointer;min-height:44px}
-.btn.ghost{background:transparent;color:inherit;border:1px solid currentColor;opacity:.8}
+.task button{margin-left:auto;background:none;border:0;color:var(--mute);cursor:pointer;font-size:16px}
+input,select{font:16px Inter;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:100%}
+.btn{background:var(--ink);color:var(--card);border:0;border-radius:12px;padding:9px 14px;font:600 14px Inter;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.g{background:var(--green);color:#fff}
+.btn.ghost{background:transparent;color:inherit;border:1px solid currentColor;opacity:.85}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:13px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;text-decoration:none;color:var(--ink);display:block}
+.kpi small{color:var(--mute);font-weight:600;font-size:13px;display:block}.kpi b{font:800 30px/1.15 Archivo;display:block;margin-top:2px}.kpi span{font-size:14px;color:var(--mute)}
+.kpi.alerte b{color:var(--warn)}
 .centre{margin-top:30px}
-.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
-.app{display:flex;flex-direction:column;gap:4px;background:var(--green);color:#fff;text-decoration:none;border-radius:16px;padding:16px;min-height:104px;transition:background .15s,transform .15s}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.app{display:flex;flex-direction:column;gap:4px;background:var(--green);color:#fff;text-decoration:none;border-radius:16px;padding:16px;min-height:100px;transition:background .15s,transform .15s;position:relative}
 .app:hover{background:var(--green2);transform:translateY(-2px)}
-.app b{font:800 19px Archivo}.app span{font-size:14px;opacity:.9}
-.app.out{background:transparent;color:var(--ink);border:1px dashed var(--line)}
+.app b{font:800 19px Archivo}.app span{font-size:14px;opacity:.92}.app i{font-style:normal;font-size:22px}
+.app .dot{position:absolute;top:12px;right:12px;background:#fff;color:var(--green2);border-radius:99px;font:700 12px Inter;padding:2px 8px}
 .status{font-size:13px;color:var(--mute)}
-details{margin-top:26px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:16px}@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
-.hab{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.hab input{width:22px;height:22px;accent-color:var(--green)}.hab small{margin-left:auto;color:var(--mute)}
-.hab a{color:var(--acc);font-size:13px;text-decoration:none}
-.syn{padding:8px 0;border-top:1px solid var(--line)}.syn b{display:block;font-size:14px}.syn span{font-size:15px}
+.hab{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.hab input{width:22px;height:22px;accent-color:var(--green)}.hab small{margin-left:auto;color:var(--mute);display:flex;gap:8px;align-items:center}
+.hab a{color:var(--acc);font-size:13px;text-decoration:none}.auto{background:light-dark(#e3f4ea,#1d3326);color:var(--green);border-radius:99px;padding:1px 8px;font-size:12px;font-weight:600}
+.syn{display:block;padding:8px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}.syn b{display:block;font-size:14px}.syn span{font-size:15px}.syn.alerte b{color:var(--warn)}
 .pistes{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .pi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px}
 .pi small{color:var(--acc);font-weight:600}.pi p{margin:0;font-size:15px;color:var(--mute)}.pi .row{display:flex;gap:6px;margin-top:auto;padding-top:6px}
 .pi .row button{flex:1;min-height:38px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 13px Inter;cursor:pointer}
 .pi .row button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
 .pi.non{opacity:.45}
-.fchip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:6px 12px;font:600 13px Inter;cursor:pointer;min-height:36px}.fchip[aria-pressed=true]{background:var(--ink);color:var(--card)}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
-.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;align-items:end}
-label{font-size:13px;color:var(--mute)}
+.fchip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:6px 12px;font:600 13px Inter;cursor:pointer;min-height:36px}.fchip[aria-pressed=true]{background:var(--ink);color:var(--card)}
+details.card{margin-top:14px}summary{cursor:pointer;font:800 20px Archivo;min-height:44px;display:flex;align-items:center;gap:10px}
+.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;align-items:end;margin-top:10px}
+label{font-size:13px;color:var(--mute);display:block}
+.todo{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.todo i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;border:2px solid var(--line)}.todo.ok i{background:var(--green);border-color:var(--green);color:#fff}
+.todo.ok b{color:var(--mute);text-decoration:line-through}.todo p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.guide{font-size:14px;color:var(--mute);background:light-dark(#f7f2ea,#24201b);border-radius:12px;padding:12px 14px;margin-top:8px}.guide ol{margin:6px 0 0;padding-left:20px}.guide a{color:var(--acc)}
+.rap{display:grid;grid-template-columns:90px minmax(0,1fr) 110px 32px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+@media(max-width:560px){.rap{grid-template-columns:80px minmax(0,1fr) 32px}.rap select,.rap .status{grid-column:2}}
+.x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:18px;min-height:32px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.app{transition:none}}
 </style>
 </head>
@@ -69,29 +92,31 @@ label{font-size:13px;color:var(--mute)}
 <div class="wrap">
   <header>
     <div><h1 id="hello">Bonjour</h1><p class="sub" id="date"></p></div>
-    <p class="status" id="st">Chargement…</p>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="status" id="st">Chargement…</span><button class="btn sm ghost" id="install" hidden>Installer l'app</button></div>
   </header>
 
   <section class="brief" aria-label="Ton briefing du jour">
     <div>
       <div class="time" id="clock">7:00</div>
       <div class="chips" id="chips"></div>
-      <p style="margin:16px 0 0;font-weight:500">Ton briefing du jour, écrit à partir de tes mails, de ton agenda et de la météo.</p>
-      <div class="chips"><button class="btn ghost" id="redo" style="color:#2a140c">Refaire le récap</button></div>
+      <p style="margin:16px 0 0;font-weight:500">Ton briefing du jour, refait automatiquement chaque matin à partir de ton agenda, tes mails, la météo et toutes tes apps.</p>
+      <div class="chips"><button class="btn ghost sm" id="redo" style="color:#2a140c">Refaire le récap</button><button class="btn ghost sm" id="listen" style="color:#2a140c">🔊 Écouter</button><button class="btn ghost sm" id="gconn" style="color:#2a140c" hidden>Connecter Google</button></div>
     </div>
-    <div class="note"><b>Aujourd'hui</b><p id="recap">Je prépare ton récap…</p></div>
+    <div class="note"><b>Aujourd'hui</b><p id="recap">Je prépare ton récap…</p><p class="status" id="recapSrc" style="color:#7a5a48"></p></div>
   </section>
 
+  <div class="kpis" id="kpis"></div>
+
   <div class="grid">
-    <div class="card"><h3>Météo <span id="city"></span></h3><div class="temp" id="temp">–</div><p id="sky" class="status" style="font-size:15px;margin:8px 0 0"></p><p id="wtip" style="margin:8px 0 0"></p></div>
-    <div class="card"><h3>Agenda <a href="https://calendar.google.com/">Ouvrir</a></h3><div id="agenda"><p class="status">Chargement de ton agenda…</p></div></div>
-    <div class="card"><h3><span>Mails non lus <span class="badge" id="mN">0</span></span><a href="https://mail.google.com/">Ouvrir</a></h3><div id="mails"><p class="status">Chargement de tes mails…</p></div></div>
-    <div class="card"><h3>Tâches du jour</h3><div id="tasks"></div><form id="tForm" style="margin-top:8px"><input id="tIn" placeholder="Ajouter une tâche"></form></div>
+    <div class="card"><h3>Météo <span id="city"></span></h3><div class="temp" id="temp">–</div><p id="sky" class="status" style="font-size:15px;margin:8px 0 0"></p><p id="wtip" style="margin:6px 0 0"></p><div class="hours" id="hours"></div><p class="status" id="tmrw" style="margin:8px 0 0"></p></div>
+    <div class="card"><h3>Agenda <a href="https://calendar.google.com/" target="_blank" rel="noopener">Ouvrir</a></h3><div id="agenda"><p class="status">Chargement…</p></div></div>
+    <div class="card"><h3><span>Mails non lus <span class="badge" id="mN">0</span></span><a href="https://mail.google.com/" target="_blank" rel="noopener">Ouvrir</a></h3><div id="mails"><p class="status">Chargement…</p></div></div>
+    <div class="card"><h3>Tâches du jour</h3><div id="tasks"></div><form id="tForm" style="margin-top:8px"><input id="tIn" placeholder="Ajouter une tâche" aria-label="Nouvelle tâche"></form></div>
   </div>
 
   <div class="two">
     <section class="card"><h2>Tes habitudes du jour</h2><p class="status" id="hStreak" style="margin:-4px 0 8px"></p><div id="habits"></div></section>
-    <section class="card"><h2>Ce que disent tes apps</h2><div id="synth"><p class="status">Chaque matin, je relis toutes tes apps et je te résume ici l'essentiel.</p></div></section>
+    <section class="card"><h2>Ce que disent tes apps</h2><div id="synth"></div></section>
   </div>
 
   <section class="centre">
@@ -102,117 +127,265 @@ label{font-size:13px;color:var(--mute)}
 
   <section class="centre">
     <h2>Pistes d'amélioration</h2>
-    <p class="status" style="margin:-4px 0 12px">Tout ce qu'on peut améliorer dans ta vie et dans tes apps, au même endroit. J'en ajoute chaque matin ; garde ce qui t'intéresse.</p>
-    <div class="row" id="pFilter" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
+    <p class="status" style="margin:-4px 0 12px">Tout ce que tu peux améliorer, au même endroit. De nouvelles pistes arrivent toutes seules selon tes données ; garde ce qui t'intéresse.</p>
+    <div id="pFilter" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
     <div class="pistes" id="pistes"></div>
-    <form id="pForm" style="display:flex;gap:8px;margin-top:10px"><input id="pIn" placeholder="Ajouter ta propre idée"><button class="btn">Ajouter</button></form>
+    <form id="pForm" style="display:flex;gap:8px;margin-top:10px"><input id="pIn" placeholder="Ajouter ta propre idée" aria-label="Nouvelle idée"><button class="btn">Ajouter</button></form>
   </section>
 
-  <details><summary>Réglages</summary>
-    <form class="set" id="sForm"><label>Prénom<input id="sNom"></label><label>Ville (pour la météo)<input id="sVille"></label><button class="btn">Enregistrer</button></form>
+  <details class="card" id="cfg"><summary>À configurer <span class="badge" id="cfgN">0</span></summary>
+    <p class="status">Ce qu'il me manque pour que tout marche à fond. Chaque ligne se coche toute seule dès que c'est fait.</p>
+    <div id="todos"></div>
+  </details>
+
+  <details class="card" id="rapCard"><summary>Rappels sur ton téléphone</summary>
+    <p class="status">Deux façons, gratuites : <b>1)</b> ajoute-les à ton agenda Google (fiable, même app fermée) avec le bouton ci-dessous ; <b>2)</b> les notifications de cette app, quand elle est ouverte ou installée.</p>
+    <div id="raps"></div>
+    <form id="rapForm" class="rap" style="border:0"><input id="rH" type="time" value="12:30" aria-label="Heure"><input id="rT" placeholder="Texte du rappel" aria-label="Texte"><select id="rJ" aria-label="Jours"><option value="">Tous les jours</option><option value="L-V">Lun → ven</option><option value="D">Le dimanche</option><option value="Ma">Le mardi</option></select><button class="x" aria-label="Ajouter">＋</button></form>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn g" id="ics">📅 Ajouter à mon agenda (.ics)</button><button class="btn ghost" id="notif">🔔 Activer les notifications</button><button class="btn ghost" id="notifTest">Tester</button></div>
+  </details>
+
+  <details class="card"><summary>Réglages</summary>
+    <form class="set" id="sForm">
+      <label>Prénom<input id="sNom" autocomplete="given-name"></label>
+      <label>Ville (pour la météo)<input id="sVille" placeholder="Milan"></label>
+      <label>Clé Gemini gratuite<input id="sGem" type="password" placeholder="AIza…" autocomplete="off"></label>
+      <label>ID client Google (OAuth)<input id="sGid" placeholder="…apps.googleusercontent.com" autocomplete="off"></label>
+      <button class="btn">Enregistrer</button>
+    </form>
+    <div class="guide"><b>Clé Gemini (gratuite, 1 minute)</b><ol><li>Va sur <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> avec ton compte Google.</li><li>« Create API key », copie-la, colle-la ici. Elle reste uniquement sur cet appareil (et sert aussi à Blocus Hub).</li></ol></div>
+    <div class="guide"><b>ID client Google (gratuit, 5 minutes) — pour l'agenda, les mails et la synchro entre ton téléphone et ton PC</b><ol>
+      <li>Va sur <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com</a> → crée un projet « Ma vie ».</li>
+      <li>Menu « API et services » → « Bibliothèque » : active <b>Google Calendar API</b>, <b>Gmail API</b> et <b>Google Drive API</b>.</li>
+      <li>« Écran de consentement OAuth » : type Externe, nom « Ma vie », ton e-mail ; dans « Utilisateurs test », ajoute ton adresse Gmail.</li>
+      <li>« Identifiants » → « Créer des identifiants » → « ID client OAuth » → Application Web. Dans « Origines JavaScript autorisées », mets <code id="origin"></code>.</li>
+      <li>Copie l'ID client (finit par .apps.googleusercontent.com) et colle-le ici. Google affichera « application non validée » : clique « Continuer », c'est ton app.</li></ol></div>
+    <h3 style="margin:18px 0 6px;font:600 16px Inter">Sauvegarde et synchronisation</h3>
+    <p class="status" id="syncSt"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g" id="sync">Synchroniser avec Google Drive</button><button class="btn ghost" id="exp">Télécharger une sauvegarde</button><label class="btn ghost" style="font-size:14px;color:inherit">Importer un fichier<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
   </details>
 </div>
-
-<script src="store.js"></script>
+<div class="toast" id="toast" role="status"></div>
+<script src="../commun/store.js"></script>
+<script src="../commun/google.js"></script>
+<script src="moteur.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
-const APPS=[
- ['Mon année 2027','Vision, objectifs, semaine, mois','https://claude.ai/artifact/8i8if1vAPcn7VBSkKTyzYd'],
- ['Athlete OS','Forme du jour, séances, plan · bêta','https://claude.ai/artifact/9M4E8hX8JGVTCzp4yxc8Zu'],
- ['Second cerveau','Tout ce qu\'on se dit, relié','https://claude.ai/artifact/ASBGKdwhD8Te6da7YSod44'],
- ['Bilan','Bilan du soir et de la semaine','https://claude.ai/artifact/Cmjv8uL2jCrTpjSwTrqsKg'],
- ['Bibliothèque','Livres, articles, vidéos','https://claude.ai/artifact/DoJAE53HtjSfDwzQ1jgLUx'],
- ['Parole','Expression orale et vocabulaire en français','https://claude.ai/artifact/MYK7jyz87ViAiPXYh8keCJ'],
- ['Speak English','Prononciation et oral en anglais','https://claude.ai/artifact/M8b8ikzj3v44QbmQeS5dho'],
- ['Budget Erasmus','Reste à dépenser par jour, cagnotte voyages','https://claude.ai/artifact/BTWW2wgVwT2k76cF2V54uG'],
- ['Banque d\'histoires','Entretiens de stage : histoires STAR, questions, entraînement','https://claude.ai/artifact/GUzbFk5ZiFB2opZN94Dtaj'],
- ['Kit de marque','Couleurs, polices, site','https://claude.ai/artifact/5Z9LfcnuHgNicHHRoHfBV3'],
- ['Blocus Hub','Plateforme d\'études tout-en-un : planning, Pomodoro, Quizlet, QCM, fiches','https://mmalaisse.github.io/App--tude-/'],
-];
-$('apps').innerHTML=APPS.map(a=>`<a class="app" href="${a[2]}" target="_blank" rel="noopener"><b>${esc(a[0])}</b><span>${esc(a[1])}</span></a>`).join('')+`<div class="app out"><b>Prochaine app</b><span>Dis-moi ce que tu veux construire</span></div>`;
-
-let P={prenom:'',ville:''},T={},mails=null,events=null,meteo=null,recapDone=false;
 const ds=today();
+const L=Moteur.link;
+const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:0};
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200)}
+
+// ---------- apps ----------
+const APPS=[
+ ['annee','🗓️','Mon année 2027','Vision, objectifs, jour, semaine, mois'],
+ ['sport','🥊','Athlete OS','Forme du jour, séances, plan · bêta'],
+ ['italien','🇮🇹','Italiano','Italien pour Milan : 10 min par jour'],
+ ['budget','💶','Budget Erasmus','Reste à dépenser par jour, cagnotte'],
+ ['repas','🥗','Repas & courses','Protéines, menus, liste de courses'],
+ ['voyages','✈️','Voyages','Week-ends depuis Milan, budget, checklist'],
+ ['focus','⏱️','Focus','Temps d\'écran et blocs sans téléphone'],
+ ['parolefr','🎙️','Parole','Oral et vocabulaire en français'],
+ ['paroleen','🇬🇧','Speak English','Prononciation et oral en anglais'],
+ ['entretiens','💼','Banque d\'histoires','Entretiens de stage, méthode STAR'],
+ ['bilan','🌙','Bilan','Bilan du soir et de la semaine'],
+ ['journal','📓','Journal','Une page par jour, gratitude, idées'],
+ ['cerveau','🧠','Second cerveau','Tout ce qui compte, relié'],
+ ['biblio','📚','Bibliothèque','Livres, articles, vidéos'],
+ ['style','🧥','Style & envies','Garde-robe, parfums, liste d\'envies'],
+ ['marque','🎨','Kit de marque','Couleurs, polices, site'],
+];
+function renderApps(badges){
+  $('apps').innerHTML=APPS.map(([k,i,n,d])=>`<a class="app" href="${L(k)}"${Store.inClaude?' target="_blank" rel="noopener"':''}><i aria-hidden="true">${i}</i><b>${esc(n)}</b><span>${esc(d)}</span>${badges&&badges[k]?`<span class="dot">${esc(badges[k])}</span>`:''}</a>`).join('')
+   +`<a class="app" href="${Moteur.BLOCUS}" target="_blank" rel="noopener"><i aria-hidden="true">🎓</i><b>Blocus Hub</b><span>Planning, Pomodoro, Quizlet, QCM, fiches</span>${badges&&badges.blocus?`<span class="dot">${esc(badges.blocus)}</span>`:''}</a>`;
+}
+
+let P=Reglages.get(),T={},mails=null,events=null,meteo=null,S=null;
 function tick(){const n=new Date();$('clock').textContent=n.getHours()+':'+String(n.getMinutes()).padStart(2,'0')}
 tick();setInterval(tick,30000);
 $('date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-function hello(){const h=new Date().getHours();$('hello').textContent=(h<18?'Bonjour':'Bonsoir')+(P.prenom?' '+P.prenom:'');$('sNom').value=P.prenom||'';$('sVille').value=P.ville||'';$('city').textContent=P.ville||''}
-function chips(){const c=[];if(events)c.push(events.length+' rendez-vous');if(mails)c.push(mails.length+' mails non lus');if(meteo&&meteo.temp!=null)c.push(Math.round(meteo.temp)+'° '+(meteo.ciel||''));$('chips').innerHTML=c.map(x=>`<span>${esc(x)}</span>`).join('')}
+$('origin').textContent=location.origin;
+function hello(){P=Reglages.get();const h=new Date().getHours();$('hello').textContent=(h<5||h>=18?'Bonsoir':'Bonjour')+(P.prenom?' '+P.prenom:'');$('sNom').value=P.prenom||'';$('sVille').value=P.ville||'';$('sGem').value=P.geminiKey||'';$('sGid').value=P.gClientId||'';$('city').textContent=P.ville||''}
+function chips(){const c=[];if(meteo&&meteo.temp!=null)c.push(meteo.icone+' '+Math.round(meteo.temp)+'°');if(events)c.push(events.length+' rendez-vous');if(mails)c.push(mails.length+' mails non lus');if(S&&S.exams[0])c.push('🎓 '+S.exams[0].nom+' J-'+S.exams[0].j);$('chips').innerHTML=c.map(x=>`<span>${esc(x)}</span>`).join('')}
 
-// ---- tâches ----
-function renderTasks(){const l=Object.entries(T).filter(([,t])=>t.date===ds||(!t.fait&&t.date<ds));$('tasks').innerHTML=l.map(([id,t])=>`<label class="task ${t.fait?'done':''}"><input type="checkbox" data-t="${esc(id)}" ${t.fait?'checked':''}><span>${esc(t.titre)}</span></label>`).join('')||'<p class="status">Rien pour aujourd\'hui.</p>'}
-$('tForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('tIn').value.trim();if(!v)return;const id=Store.id();T[id]={titre:v,date:ds,fait:false};$('tIn').value='';renderTasks();await Store.put('taches',id,T[id])});
-document.addEventListener('change',async e=>{const id=e.target.dataset.t;if(id){T[id]={...T[id],fait:e.target.checked};renderTasks();await Store.put('taches',id,T[id])}});
-$('sForm').addEventListener('submit',async e=>{e.preventDefault();const villeChange=$('sVille').value.trim()!==P.ville;P={prenom:$('sNom').value.trim(),ville:$('sVille').value.trim()};hello();await Store.put('reglages','profil',P);if(villeChange){meteo=null;weather(true)}});
-
-// ---- connecteurs ----
-const pad=n=>String(n).padStart(2,'0');
-const tomorrow=(()=>{const d=new Date();d.setDate(d.getDate()+1);return today(d)})();
-function renderAgenda(){if(!events)return;$('agenda').innerHTML=events.length?events.map(e=>{const s=e.start?.dateTime;const t=s?new Date(s):null;return `<div class="it"><time>${t?t.getHours()+'h'+pad(t.getMinutes()):'Journée'}</time><span>${esc(e.summary||'(sans titre)')}${e.location?`<br><small class="status">${esc(e.location)}</small>`:''}</span></div>`}).join(''):'<p class="status">Aucun rendez-vous aujourd\'hui.</p>';chips()}
-function renderMails(){if(!mails)return;$('mN').textContent=mails.length;$('mails').innerHTML=mails.length?mails.slice(0,6).map(m=>`<a class="mail" href="${/^https:\/\//.test(m.url)?esc(m.url):'https://mail.google.com/'}" target="_blank" rel="noopener"><b>${esc(m.de)}</b><span>${esc(m.sujet)}</span></a>`).join('')+(mails.length>6?`<p class="status">+ ${mails.length-6} autres</p>`:''):'<p class="status">Boîte de réception à jour.</p>';chips()}
-function parseMails(p){const th=(p&&p.threads)||[];return th.map(t=>{const m=(t.messages||[])[(t.messages||[]).length-1]||{};const n=(m.addressDisplayNames||[]).find(a=>a.emailAddress===m.sender);const labels=m.labelIds||[];return{de:(n&&n.displayName)||m.sender||'',sujet:m.subject||'',extrait:(m.snippet||'').replace(/[\u034f\s]+/g,' ').slice(0,160),url:t.viewUrl||m.viewUrl||'',cat:labels.find(l=>l.startsWith('CATEGORY_'))||'CATEGORY_PERSONAL'}})}
-async function connectors(){
-  let mcp=null;try{mcp=await window.claude?.use?.('mcp')}catch{}
-  if(!mcp){$('agenda').innerHTML=$('mails').innerHTML='<p class="status">Ouvre cette page dans Claude pour voir tes mails et ton agenda.</p>';events=events||[];mails=mails||[];recap();return}
-  mcp.watchTool('Google Calendar','list_events',{startTime:ds+'T00:00:00',endTime:tomorrow+'T00:00:00',orderBy:'startTime',pageSize:20},ev=>{
-    if(ev.type==='data'){const p=ev.result.payload||{};events=(p.events||[]).filter(e=>e.status!=='cancelled');renderAgenda();recap()}
-    else{const c=ev.error?.code;if(!events){$('agenda').innerHTML=`<p class="status">${c==='server_not_connected'||c==='needs_reauth'?'Connecte Google Agenda dans Claude (Réglages → Connecteurs).':'Agenda indisponible pour l\'instant.'}</p>`;events=[];recap()}}
-  },{refetchInterval:15*60e3});
-  mcp.watchTool('Gmail','search_threads',{query:'in:inbox is:unread newer_than:2d',pageSize:25,view:'THREAD_VIEW_SUMMARY'},ev=>{
-    if(ev.type==='data'){mails=parseMails(ev.result.payload);renderMails();recap()}
-    else{const c=ev.error?.code;if(!mails){$('mails').innerHTML=`<p class="status">${c==='server_not_connected'||c==='needs_reauth'?'Connecte Gmail dans Claude (Réglages → Connecteurs).':'Mails indisponibles pour l\'instant.'}</p>`;mails=[];recap()}}
-  },{refetchInterval:15*60e3});
+// ---------- KPI ----------
+function renderKpis(){if(!S)return;const k=[];const e=S.exams[0];
+  k.push(e?{t:'Prochain examen',v:'J-'+e.j,s:e.nom,u:Moteur.BLOCUS,a:e.j<=7&&!S.pomoAuj}:{t:'Études',v:Math.round(S.pomoAuj)+' min',s:'d\'étude aujourd\'hui',u:Moteur.BLOCUS});
+  k.push(S.budget.inc?{t:'Budget du jour',v:Math.round(S.budget.parJour)+' €',s:Math.round(S.budget.left)+' € restants ce mois',u:L('budget'),a:S.budget.pct>S.budget.mois+.1}:{t:'Budget du jour',v:'—',s:'configure ton budget',u:L('budget')});
+  k.push({t:'Sommeil (7 j)',v:S.sommeil!=null?S.sommeil+' h':'—',s:S.seancesSem+' séance(s) cette semaine',u:L('sport'),a:S.sommeil!=null&&S.sommeil<7});
+  const st=Math.max(S.pfr.serie,S.pen.serie);k.push({t:'Série d\'oral',v:st+' j',s:(S.pfr.aujourdhui||S.pen.aujourdhui)?'fait aujourd\'hui ✓':'pas encore aujourd\'hui',u:L('parolefr')});
+  $('kpis').innerHTML=k.map(x=>`<a class="kpi${x.a?' alerte':''}" href="${x.u}"${x.u.startsWith('http')?' target="_blank" rel="noopener"':''}><small>${esc(x.t)}</small><b>${esc(x.v)}</b><span>${esc(x.s)}</span></a>`).join('');
+  renderApps({italien:S.itaDues?S.itaDues+' à réviser':'',budget:S.budget.inc?Math.round(S.budget.parJour)+' €':'',blocus:e?'J-'+e.j:'',bilan:S.bilanAuj?'':'ce soir',entretiens:S.histoiresIncompletes?S.histoiresIncompletes+' à finir':''});
 }
 
-// ---- météo (Claude cherche sur le web, une fois par jour) ----
-function renderMeteo(){if(!meteo){$('temp').textContent='–';return}$('temp').innerHTML=(meteo.temp!=null?Math.round(meteo.temp)+'°':'–')+(meteo.min!=null?`<small> ${Math.round(meteo.min)}° / ${Math.round(meteo.max)}°</small>`:'');$('sky').textContent=meteo.ciel||'';$('wtip').textContent=meteo.conseil||'';chips()}
-async function weather(force){
-  if(!P.ville){$('sky').textContent='Indique ta ville dans Réglages (en bas).';return}
-  const key=ds+'-'+P.ville.toLowerCase().replace(/[^a-z0-9]+/g,'-');
-  if(!force){const c=(await Store.list('meteo'))[key];if(c){meteo=c;renderMeteo();recap();return}}
-  $('sky').textContent='Je regarde la météo…';
-  const t=await askClaude(`Quelle est la météo aujourd'hui (${ds}) à ${P.ville} ? Réponds uniquement en JSON : {"temp":nombre actuel en °C,"min":nombre,"max":nombre,"ciel":"2 à 4 mots en français","pluie":"probabilité en %","conseil":"une phrase courte : quoi porter ou s'il faut un parapluie"}`,{webSearch:true,modelTier:'default'});
-  if(!t){$('sky').textContent='Météo disponible quand la page est ouverte dans Claude.';recap();return}
-  try{meteo=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));renderMeteo();await Store.put('meteo',key,meteo)}catch{$('sky').textContent='Météo illisible, réessaie plus tard.'}
+// ---------- tâches ----------
+function renderTasks(){const l=Object.entries(T).filter(([,t])=>t.date===ds||(!t.fait&&t.date<ds));$('tasks').innerHTML=l.map(([id,t])=>`<label class="task ${t.fait?'done':''}"><input type="checkbox" data-t="${esc(id)}" ${t.fait?'checked':''}><span>${esc(t.titre)}${t.date<ds?' <small class="status">(reportée)</small>':''}</span><button type="button" data-tdel="${esc(id)}" aria-label="Supprimer">×</button></label>`).join('')||'<p class="status">Rien pour aujourd\'hui.</p>'}
+$('tForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('tIn').value.trim();if(!v)return;const id=Store.id();T[id]={titre:v,date:ds,fait:false};$('tIn').value='';renderTasks();await Store.put('taches',id,T[id])});
+$('tasks').addEventListener('click',async e=>{const b=e.target.closest('[data-tdel]');if(!b)return;e.preventDefault();delete T[b.dataset.tdel];renderTasks();await Store.del('taches',b.dataset.tdel)});
+
+// ---------- agenda & mails ----------
+const pad=n=>String(n).padStart(2,'0');
+function renderAgenda(){if(!events)return;$('agenda').innerHTML=events.length?events.map(e=>{const s=e.start?.dateTime;const t=s?new Date(s):null;return `<div class="it"><time>${t?t.getHours()+'h'+pad(t.getMinutes()):'Journée'}</time><span>${esc(e.summary||'(sans titre)')}${e.location?`<br><small class="status">${esc(e.location)}</small>`:''}</span></div>`}).join(''):'<p class="status">Aucun rendez-vous aujourd\'hui.</p>';chips()}
+function renderMails(){if(!mails)return;$('mN').textContent=mails.length;const imp=[...mails].sort((a,b)=>(a.cat==='CATEGORY_PERSONAL'?0:1)-(b.cat==='CATEGORY_PERSONAL'?0:1));$('mails').innerHTML=mails.length?imp.slice(0,6).map(m=>`<a class="mail" href="${/^https:\/\//.test(m.url)?esc(m.url):'https://mail.google.com/'}" target="_blank" rel="noopener"><b>${esc(m.de)}</b><span>${esc(m.sujet)}</span></a>`).join('')+(mails.length>6?`<p class="status">+ ${mails.length-6} autres</p>`:''):'<p class="status">Boîte de réception à jour.</p>';chips()}
+function noGoogle(why){const msg=why==='noclient'?'Pour voir ton agenda ici, ajoute ton ID client Google dans <b>Réglages</b> (gratuit, guide inclus).':'Touche « Connecter Google » en haut pour charger ton agenda et tes mails.';
+  if(!events)$('agenda').innerHTML=`<p class="status">${msg}</p>`;if(!mails)$('mails').innerHTML=`<p class="status">${msg}</p>`;$('gconn').hidden=why==='noclient';}
+async function googleData(interactive){
+  // dans Claude : connecteurs de Claude ; ailleurs : ton propre accès Google
+  if(Store.inClaude){let mcp=null;try{mcp=await window.claude.use('mcp')}catch{}
+    if(mcp){const tomorrow=addDays(ds,1);
+      mcp.watchTool('Google Calendar','list_events',{startTime:ds+'T00:00:00',endTime:tomorrow+'T00:00:00',orderBy:'startTime',pageSize:20},ev=>{if(ev.type==='data'){events=(ev.result.payload?.events||[]).filter(e=>e.status!=='cancelled');renderAgenda();recap()}else if(!events){events=[];renderAgenda();recap()}},{refetchInterval:15*60e3});
+      mcp.watchTool('Gmail','search_threads',{query:'in:inbox is:unread newer_than:2d',pageSize:25,view:'THREAD_VIEW_SUMMARY'},ev=>{if(ev.type==='data'){mails=(ev.result.payload?.threads||[]).map(t=>{const m=(t.messages||[]).slice(-1)[0]||{};const n=(m.addressDisplayNames||[]).find(a=>a.emailAddress===m.sender);return{de:n?.displayName||m.sender||'',sujet:m.subject||'',extrait:(m.snippet||'').slice(0,160),url:t.viewUrl||'',cat:(m.labelIds||[]).find(l=>l.startsWith('CATEGORY_'))||'CATEGORY_PERSONAL'}});renderMails();recap()}else if(!mails){mails=[];renderMails();recap()}},{refetchInterval:15*60e3});
+      return}}
+  try{
+    await Google.connect(interactive);$('gconn').hidden=true;
+    const [ev,ml]=await Promise.all([Google.agenda(ds,addDays(ds,1)),Google.mails('in:inbox is:unread newer_than:2d',20)]);
+    events=ev;mails=ml;renderAgenda();renderMails();
+    Store.put('cache','google',{date:ds,events,mails,t:Date.now()});
+    syncDrive();
+  }catch(e){
+    const c=Store.local('cache').google;if(c&&c.date===ds&&!events){events=c.events;mails=c.mails;renderAgenda();renderMails()}
+    if(e.message==='noclient'||e.message==='needclick')noGoogle(e.message);else{toast(e.message);noGoogle('needclick')}
+  }
   recap();
 }
+$('gconn').onclick=()=>googleData(true);
 
-// ---- récap du matin ----
-let recapTimer;
+// ---------- météo ----------
+function renderMeteo(){if(!meteo){$('temp').textContent='–';return}$('temp').innerHTML=meteo.icone+' '+Math.round(meteo.temp)+'°'+`<small> ${Math.round(meteo.min)}° / ${Math.round(meteo.max)}°</small>`;$('sky').textContent=meteo.ciel+(meteo.pluie?` · pluie ${meteo.pluie} %`:'')+(meteo.coucher?` · coucher ${meteo.coucher}`:'');$('wtip').textContent=meteo.conseil;
+  $('hours').innerHTML=(meteo.heures||[]).map(h=>`<div>${h.t.slice(11,13)}h<b>${Math.round(h.temp)}°</b>${h.pluie>=30?'💧'+h.pluie+'%':''}</div>`).join('');
+  $('tmrw').textContent=meteo.demain&&meteo.demain.min!=null?`Demain : ${meteo.demain.icone} ${Math.round(meteo.demain.min)}° / ${Math.round(meteo.demain.max)}°, ${meteo.demain.ciel.toLowerCase()}`:'';chips()}
+async function weather(force){
+  if(!P.ville){$('sky').textContent='Indique ta ville dans Réglages (en bas).';return}
+  try{meteo=await Moteur.meteo(force);renderMeteo()}catch(e){$('sky').textContent='Météo indisponible ('+e.message+').'}
+}
+
+// ---------- récap ----------
+let recapTimer,recapDone=false;
 async function recap(force){
   if(recapDone&&!force)return;
-  if(!force&&(!mails||!events)){clearTimeout(recapTimer);recapTimer=setTimeout(()=>recap(true),12000);return}
+  const gOk=Store.inClaude||Google.connected;
+  if(!force&&gOk&&(!mails||!events)){clearTimeout(recapTimer);recapTimer=setTimeout(()=>recap(true),10000);return}
   recapDone=true;clearTimeout(recapTimer);
-  const cache=(await Store.list('recaps'))[ds];
-  if(cache&&!force){$('recap').textContent=cache.texte;return}
-  const data={jour:new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}),ville:P.ville,meteo,agenda:(events||[]).map(e=>({titre:e.summary,debut:e.start?.dateTime||e.start?.date,lieu:e.location})),mails:(mails||[]).map(m=>({de:m.de,sujet:m.sujet,extrait:m.extrait,type:m.cat})),taches:Object.values(T).filter(t=>t.date===ds&&!t.fait).map(t=>t.titre)};
-  $('recap').textContent='Claude écrit ton récap…';
-  const t=await askClaude(`Tu es l'assistant personnel de ${P.prenom||'cette personne'}. Écris son récap du matin en français, en tutoyant, ton direct et chaleureux, 5 à 8 lignes maximum, sans titre : 1) la météo en une phrase, 2) les rendez-vous de la journée avec l'heure, 3) les mails qui comptent vraiment (ignore pubs, réseaux sociaux et newsletters, dis seulement combien il y en a), 4) une suggestion pour bien utiliser la journée. Données : ${JSON.stringify(data)}`,{modelTier:'default'});
-  if(!t){$('recap').textContent='Ton récap s\'écrit quand la page est ouverte dans Claude. En attendant : '+[(events||[]).length+' rendez-vous',(mails||[]).length+' mails non lus'].join(', ')+'.';return}
-  $('recap').textContent=t;await Store.put('recaps',ds,{texte:t,heure:new Date().toTimeString().slice(0,5)});
+  const cache=Store.local('recaps')[ds];
+  const ctx={P,m:meteo,ev:events,mails,s:S,taches:Object.values(T).filter(t=>t.date===ds&&!t.fait).map(t=>t.titre)};
+  if(cache&&!force&&(cache.ia||!iaDispo())&&(cache.complet||!gOk)){$('recap').textContent=cache.texte;$('recapSrc').textContent=`Écrit à ${cache.heure}${cache.ia?' par l\'IA':''}`;return}
+  $('recap').textContent=Moteur.recapLocal(ctx);$('recapSrc').textContent='';
+  let txt=null;if(iaDispo()){$('recapSrc').textContent='L\'IA écrit ton récap…';txt=await Moteur.recapIA(ctx)}
+  const final=txt||Moteur.recapLocal(ctx);$('recap').textContent=final;
+  $('recapSrc').textContent=txt?'Écrit par l\'IA à '+new Date().toTimeString().slice(0,5):iaDispo()?(iaErreur||''):'Ajoute ta clé Gemini gratuite pour un récap rédigé.';
+  await Store.put('recaps',ds,{texte:final,heure:new Date().toTimeString().slice(0,5),ia:!!txt,complet:!!(mails&&events)});
 }
-$('redo').onclick=()=>recap(true);
+$('redo').onclick=async()=>{await weather(true);if(!Store.inClaude&&Google.ready)await googleData(true);else recap(true)};
+$('listen').onclick=()=>{if(!window.speechSynthesis){toast('Lecture vocale non disponible ici');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance($('recap').textContent.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,''));u.lang='fr-FR';u.rate=1.05;speechSynthesis.speak(u)};
 
-// ---- habitudes ----
-const HAB_DEF=[['sport','Bouger (sport ou 8 000 pas)','https://claude.ai/artifact/9M4E8hX8JGVTCzp4yxc8Zu'],['parole','5 min d\'oral (Parole ou Speak English)','https://claude.ai/artifact/MYK7jyz87ViAiPXYh8keCJ'],['lecture','Lire 10 pages','https://claude.ai/artifact/DoJAE53HtjSfDwzQ1jgLUx'],['ecran','Moins de 1 h 30 d\'écran perso',''],['etude','Un bloc d\'étude sans téléphone','https://mmalaisse.github.io/App--tude-/'],['bilan','Bilan du soir','https://claude.ai/artifact/Cmjv8uL2jCrTpjSwTrqsKg']];
-let H={},S2={},PI={},pf='tout';
-function renderHabits(){const d=H[ds]||{};$('habits').innerHTML=HAB_DEF.map(([k,n,u])=>`<label class="hab"><input type="checkbox" data-h="${k}" ${d[k]?'checked':''}><span>${esc(n)}</span>${u?`<small><a href="${u}" target="_blank" rel="noopener">ouvrir</a></small>`:''}</label>`).join('');
-  const cnt=x=>{const h=H[today(x)];return h?HAB_DEF.filter(([k])=>h[k]).length:0};let st=0;const x=new Date();if(cnt(x)>=4)st++;x.setDate(x.getDate()-1);while(cnt(x)>=4&&st<999){st++;x.setDate(x.getDate()-1)}
-  const n=HAB_DEF.filter(([k])=>d[k]).length;$('hStreak').textContent=`${n} sur ${HAB_DEF.length} aujourd'hui · série de ${st} jour(s) à 4 habitudes ou plus`}
-document.addEventListener('change',async e=>{const k=e.target.dataset.h;if(k){H[ds]={...(H[ds]||{}),[k]:e.target.checked};renderHabits();await Store.put('habitudes',ds,H[ds])}});
-// ---- synthèse des apps (écrite chaque matin par la tâche automatique) ----
-function renderSynth(){const k=Object.keys(S2).sort().pop();if(!k)return;const s=S2[k];$('synth').innerHTML=`<p class="status">Mise à jour du ${esc(k)}</p>`+(s.points||[]).map(p=>`<div class="syn"><b>${esc(p.app||'')}</b><span>${esc(p.texte||'')}</span></div>`).join('')}
-// ---- pistes d'amélioration ----
+// ---------- habitudes (cochées automatiquement quand une app le prouve) ----------
+const HAB_DEF=[['sport','Bouger (séance ou 8 000 pas)','sport'],['parole','5 min d\'oral','parolefr'],['italien','10 min d\'italien','italien'],['lecture','Lire 10 pages','biblio'],['ecran','Moins de 1 h 20 d\'écran perso','focus'],['etude','Un bloc d\'étude sans téléphone','blocus'],['bilan','Bilan du soir','bilan']];
+let H={},PI={},pf='tout',AUTO={};
+function renderHabits(){const d=H[ds]||{};const val=k=>d[k]!=null?d[k]:!!AUTO[k];
+  $('habits').innerHTML=HAB_DEF.map(([k,n,a])=>`<label class="hab"><input type="checkbox" data-h="${k}" ${val(k)?'checked':''}><span>${esc(n)}</span><small>${AUTO[k]&&d[k]==null?'<span class="auto">auto</span>':''}<a href="${a==='blocus'?Moteur.BLOCUS:L(a)}"${a==='blocus'?' target="_blank" rel="noopener"':''}>ouvrir</a></small></label>`).join('');
+  const cnt=x=>{const h=H[today(x)]||{};const au=today(x)===ds?AUTO:{};return HAB_DEF.filter(([k])=>h[k]!=null?h[k]:au[k]).length};let st=0;const x=new Date();if(cnt(x)>=4)st++;x.setDate(x.getDate()-1);while(cnt(x)>=4&&st<999){st++;x.setDate(x.getDate()-1)}
+  $('hStreak').textContent=`${cnt(new Date())} sur ${HAB_DEF.length} aujourd'hui · série de ${st} jour(s) à 4 habitudes ou plus`}
+document.addEventListener('change',async e=>{const id=e.target.dataset.t;if(id){T[id]={...T[id],fait:e.target.checked};renderTasks();await Store.put('taches',id,T[id]);return}
+  const k=e.target.dataset.h;if(k){H[ds]={...(H[ds]||{}),[k]:e.target.checked};renderHabits();await Store.put('habitudes',ds,H[ds])}});
+
+// ---------- synthèse ----------
+function renderSynth(){const p=S?Moteur.synthese(S):[];$('synth').innerHTML=p.length?p.map(x=>`<a class="syn${x.alerte?' alerte':''}" href="${x.url||'#'}"${(x.url||'').startsWith('http')?' target="_blank" rel="noopener"':''}><b>${esc(x.app)}</b><span>${esc(x.texte)}</span></a>`).join(''):'<p class="status">Utilise tes apps quelques jours : ici s\'affichera l\'essentiel de chacune, mis à jour tout seul.</p>'}
+
+// ---------- pistes ----------
+const ORD={oui:0,undefined:1,null:1,fait:2,non:3};
 function renderPistes(){const cats=['tout',...new Set(Object.values(PI).map(p=>p.domaine).filter(Boolean))];$('pFilter').innerHTML=cats.map(c=>`<button class="fchip" data-pf="${esc(c)}" aria-pressed="${pf===c}">${esc(c==='tout'?'Tout':c)}</button>`).join('');
-  const l=Object.entries(PI).filter(([,p])=>pf==='tout'||p.domaine===pf).sort((a,b)=>({oui:0,undefined:1,fait:2,non:3}[a[1].statut]??1)-({oui:0,undefined:1,fait:2,non:3}[b[1].statut]??1)||(b[1].date||'').localeCompare(a[1].date||''));
-  $('pistes').innerHTML=l.map(([id,p])=>`<div class="pi ${p.statut==='non'?'non':''}"><small>${esc(p.domaine||'Idée')}${p.date?' · '+esc(p.date):''}</small><b>${esc(p.titre)}</b>${p.texte?`<p>${esc(p.texte)}</p>`:''}<div class="row"><button data-ps="oui" data-id="${esc(id)}" aria-pressed="${p.statut==='oui'}">Je veux</button><button data-ps="fait" data-id="${esc(id)}" aria-pressed="${p.statut==='fait'}">Fait</button><button data-ps="non" data-id="${esc(id)}" aria-pressed="${p.statut==='non'}">Pas utile</button></div></div>`).join('')||'<p class="status">Les premières pistes arrivent demain matin.</p>'}
+  const l=Object.entries(PI).filter(([,p])=>pf==='tout'||p.domaine===pf).sort((a,b)=>(ORD[a[1].statut]??1)-(ORD[b[1].statut]??1)||(b[1].date||'').localeCompare(a[1].date||''));
+  $('pistes').innerHTML=l.map(([id,p])=>`<div class="pi ${p.statut==='non'?'non':''}"><small>${esc(p.domaine||'Idée')}${p.date?' · '+esc(p.date):''}${p.source==='auto'?' · auto':p.source==='ia'?' · IA':''}</small><b>${esc(p.titre)}</b>${p.texte?`<p>${esc(p.texte)}</p>`:''}<div class="row"><button data-ps="oui" data-id="${esc(id)}" aria-pressed="${p.statut==='oui'}">Je veux</button><button data-ps="fait" data-id="${esc(id)}" aria-pressed="${p.statut==='fait'}">Fait</button><button data-ps="non" data-id="${esc(id)}" aria-pressed="${p.statut==='non'}">Pas utile</button></div></div>`).join('')||'<p class="status">Les premières pistes arrivent au prochain lancement.</p>'}
 document.addEventListener('click',async e=>{const f=e.target.closest('[data-pf]');if(f){pf=f.dataset.pf;renderPistes();return}const b=e.target.closest('[data-ps]');if(b){const id=b.dataset.id;PI[id]={...PI[id],statut:PI[id].statut===b.dataset.ps?null:b.dataset.ps};renderPistes();await Store.put('pistes',id,PI[id])}});
 $('pForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('pIn').value.trim();if(!v)return;const id=Store.id();PI[id]={titre:v,domaine:'Mes idées',date:ds,statut:'oui',source:'moi'};$('pIn').value='';renderPistes();await Store.put('pistes',id,PI[id])});
+async function autoPistes(){
+  const refus=new Set(Object.values(PI).filter(p=>p.statut==='non').map(p=>p.domaine));
+  for(const p of Moteur.pistes(S)){const base=p.id.replace(/-\d{4}-\d{2}-\d{2}$/,'');const dejaTraite=Object.entries(PI).some(([id,x])=>id.startsWith(base)&&(x.statut==='fait'||x.statut==='non'));const recente=Object.entries(PI).some(([id,x])=>id.startsWith(base)&&!x.statut);if(PI[p.id]||dejaTraite||recente)continue;PI[p.id]=p;await Store.put('pistes',p.id,p)}
+  // une fois par semaine : 2 pistes personnalisées par l'IA
+  const wk='ia-'+Moteur.monday(ds);if(iaDispo()&&!Object.keys(PI).some(k=>k.startsWith(wk))){
+    const t=await askIA(`Voici les données de la semaine d'un étudiant belge (ICHEC, Erasmus à Milan en 2026-27, kick boxing, objectifs : discipline, sport, oral, budget, créativité, DJ, photo). Propose 2 pistes d'amélioration concrètes et personnelles pour la semaine (pas génériques). Évite ces thèmes refusés : ${[...refus].join(', ')||'aucun'}. Pistes déjà proposées : ${Object.values(PI).slice(-15).map(p=>p.titre).join(' ; ')}. Réponds en JSON : [{"titre":"…","texte":"une ou deux phrases","domaine":"un mot"}]. Données : ${JSON.stringify(Moteur.synthese(S).map(x=>x.app+': '+x.texte))}`,{json:true});
+    const j=jsonDe(t);if(Array.isArray(j))for(const [i,x] of j.slice(0,2).entries()){const id=wk+'-'+i;PI[id]={titre:String(x.titre||''),texte:String(x.texte||''),domaine:String(x.domaine||'Idée'),date:ds,source:'ia'};await Store.put('pistes',id,PI[id])}}
+  renderPistes();
+}
 
-async function load(){[H,S2,PI]=await Promise.all([Store.list('habitudes'),Store.list('syntheses'),Store.list('pistes')]);renderHabits();renderSynth();renderPistes();const r=(await Store.list('reglages')).profil;if(r)P={...P,...r};T=await Store.list('taches');hello();renderTasks();if(!meteo)weather()}
-hello();renderTasks();renderHabits();renderPistes();load().then(()=>{$('st').textContent=Store.live?'Synchronisé · privé':'Copie locale'});Store.onLive(()=>load().then(()=>$('st').textContent='Synchronisé · privé'));
-connectors();
+// ---------- « À configurer » : tout ce qu'il me manque ----------
+function renderTodos(){
+  const R=Reglages.get(),B=Store.peek('budget','reglages').budget||{};
+  const l=[
+   [!!R.prenom&&!!R.ville,'Ton prénom et ta ville','Dans Réglages, juste en dessous.'],
+   [!!R.geminiKey,'Ta clé Gemini gratuite','Pour le récap rédigé, les conseils, les corrections d\'oral et d\'italien. Guide dans Réglages.'],
+   [!!R.gClientId||Store.inClaude,'Ton ID client Google','Pour voir agenda et mails ici et synchroniser ton téléphone et ton PC. Guide dans Réglages.'],
+   [!!localStorage.getItem('vie:_sync')||Store.inClaude,'Première synchronisation Drive','Réglages → « Synchroniser avec Google Drive », sur ton PC puis sur ton téléphone.'],
+   [!!localStorage.getItem('vie:_installee')||matchMedia('(display-mode: standalone)').matches,'Installer l\'app sur ton téléphone','Ouvre cette page dans Chrome (Android) ou Safari (iPhone) → « Ajouter à l\'écran d\'accueil ».'],
+   [!!localStorage.getItem('vie:_ics'),'Rappels dans ton agenda','Section « Rappels » → bouton .ics (les principaux sont déjà dans ton Google Agenda).'],
+   [!!num(B.revenus),'Tes revenus et ton loyer à Milan','Dans Budget Erasmus : bourse Erasmus, aide des parents, loyer, abonnement ATM.'],
+   [!!(S&&S.examsConfirmes),'Tes dates d\'examen confirmées','Dans Blocus Hub → Planning → Examens.'],
+   [!!(S&&S.objTotal>=5),'Tes objectifs 2027','Au moins 5 objectifs datés dans Mon année 2027.'],
+   [!!(S&&S.histoires>=3&&!S.histoiresIncompletes),'Tes histoires d\'entretien avec chiffres','Résultats IJC et Blocus Hub à compléter, et 3 autres expériences.'],
+   [!!(S&&Object.keys(S.D.sportJ).length>=3),'Ta montre ou tes données de sommeil','Semaine test du 4 au 10 janvier : note sommeil, VFC, FC repos chaque matin dans Athlete OS.'],
+  ];
+  const n=l.filter(x=>!x[0]).length;$('cfgN').textContent=n;$('cfgN').hidden=!n;
+  $('todos').innerHTML=l.sort((a,b)=>a[0]-b[0]).map(([ok,t,d])=>`<div class="todo${ok?' ok':''}"><i>${ok?'✓':''}</i><div><b>${esc(t)}</b><p>${esc(d)}</p></div></div>`).join('');
+}
+
+// ---------- rappels ----------
+const RAP_DEF=[{h:'07:30',t:'☀️ Ouvre Ma vie : ton récap du jour',j:'',u:'hub'},{h:'08:00',t:'🎙️ 5 min d\'oral (Parole ou Speak English)',j:'',u:'parolefr'},{h:'12:45',t:'🇮🇹 10 min d\'italien',j:'',u:'italien'},{h:'16:15',t:'🥊 Kick boxing à 17 h : prépare ton sac',j:'Ma',u:'sport'},{h:'18:00',t:'📅 Bilan de la semaine + plan',j:'D',u:'bilan'},{h:'21:30',t:'🌙 Bilan du soir (2 min)',j:'',u:'bilan'}];
+const rap=()=>Reglages.get().rappels||RAP_DEF;
+const JN={'':'Tous les jours','L-V':'Lun → ven','D':'Le dimanche','Ma':'Le mardi'};
+const lienRap=u=>u==='hub'?'./':L(u);
+function renderRaps(){$('raps').innerHTML=rap().map((r,i)=>`<div class="rap"><b>${esc(r.h)}</b><span>${esc(r.t)}</span><span class="status">${JN[r.j]||''}</span><button class="x" data-rdel="${i}" aria-label="Supprimer">×</button></div>`).join('')}
+$('raps').onclick=e=>{const b=e.target.closest('[data-rdel]');if(!b)return;const l=rap();l.splice(+b.dataset.rdel,1);Reglages.set({rappels:l});renderRaps()};
+$('rapForm').onsubmit=e=>{e.preventDefault();const t=$('rT').value.trim();if(!t)return;const l=rap();l.push({h:$('rH').value,t,j:$('rJ').value,u:'hub'});l.sort((a,b)=>a.h.localeCompare(b.h));Reglages.set({rappels:l});$('rT').value='';renderRaps()};
+const jourOk=(j,d=new Date())=>{const w=d.getDay();return !j||(j==='L-V'&&w>0&&w<6)||(j==='D'&&w===0)||(j==='Ma'&&w===2)};
+$('ics').onclick=()=>{const BY={'':'','L-V':';BYDAY=MO,TU,WE,TH,FR','D':';BYDAY=SU','Ma':';BYDAY=TU'};const st=ds.replace(/-/g,'');
+  const ev=rap().map((r,i)=>{const h=r.h.replace(':','')+'00';const url=new URL(lienRap(r.u),location.href).href;const t=r.t.replace(/[,;\\]/g,' ');return['BEGIN:VEVENT','UID:ma-vie-rappel-'+i+'-'+st+'@ma-vie','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;TZID=Europe/Brussels:'+st+'T'+h,'DURATION:PT5M','RRULE:FREQ='+(r.j==='D'||r.j==='Ma'?'WEEKLY':'DAILY')+BY[r.j],'SUMMARY:'+t,'DESCRIPTION:'+url,'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+t,'TRIGGER:PT0M','END:VALARM','END:VEVENT'].join('\r\n')});
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ma vie//FR','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='rappels-ma-vie.ics';a.click();localStorage.setItem('vie:_ics','1');renderTodos();toast('Ouvre le fichier : ton agenda te proposera d\'ajouter les rappels.')};
+async function notify(t,u){try{const reg=await navigator.serviceWorker?.getRegistration?.();const opt={body:'Ma vie',icon:'../icons/icon-192.png',badge:'../icons/icon-192.png',data:{url:new URL(lienRap(u||'hub'),location.href).href},tag:t};if(reg)await reg.showNotification(t,opt);else new Notification(t,opt)}catch(e){toast(t)}}
+$('notif').onclick=async()=>{if(!('Notification' in window)){toast('Notifications non disponibles sur ce navigateur');return}const p=await Notification.requestPermission();toast(p==='granted'?'Notifications activées':'Notifications refusées')};
+$('notifTest').onclick=()=>{if(window.Notification&&Notification.permission==='granted')notify('🔔 Test : ça marche !');else toast('Active d\'abord les notifications')};
+function checkRappels(){if(!window.Notification||Notification.permission!=='granted')return;const n=new Date(),hm=pad(n.getHours())+':'+pad(n.getMinutes());const h1=pad(Math.max(0,n.getHours()-1))+':'+pad(n.getMinutes());const done=JSON.parse(localStorage.getItem('vie:_rapfaits')||'{}');
+  for(const r of rap()){const k=ds+'-'+r.h+'-'+r.t;if(r.h<=hm&&r.h>=h1&&jourOk(r.j)&&!done[k]){done[k]=1;notify(r.t,r.u)}}
+  if(S&&n.getHours()>=22&&!done[ds+'-soir']&&!S.bilanAuj){done[ds+'-soir']=1;notify('🌙 Tu n\'as pas encore fait ton bilan du soir','bilan')}
+  localStorage.setItem('vie:_rapfaits',JSON.stringify(done))}
+
+// ---------- installation ----------
+let deferred=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});
+$('install').onclick=async()=>{if(!deferred)return;deferred.prompt();const r=await deferred.userChoice;if(r.outcome==='accepted')localStorage.setItem('vie:_installee','1');$('install').hidden=true};
+addEventListener('appinstalled',()=>{localStorage.setItem('vie:_installee','1');renderTodos()});
+
+// ---------- réglages, sauvegarde, synchro ----------
+$('sForm').addEventListener('submit',e=>{e.preventDefault();const villeChange=$('sVille').value.trim()!==P.ville;Reglages.set({prenom:$('sNom').value.trim(),ville:$('sVille').value.trim(),geminiKey:$('sGem').value.trim(),gClientId:$('sGid').value.trim()});hello();renderTodos();toast('Réglages enregistrés');if(villeChange)weather(true);if(Reglages.get().gClientId&&!Google.connected&&!Store.inClaude)$('gconn').hidden=false});
+function syncSt(){const t=+localStorage.getItem('vie:_sync');$('syncSt').textContent=t?'Dernière synchro : '+new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Jamais synchronisé. La synchro garde une copie privée de tes données dans un dossier caché de ton Google Drive, pour retrouver tout sur ton téléphone et ton PC.'}
+let syncing=false;async function syncDrive(interactive){if(syncing||Store.inClaude||!Google.ready)return;syncing=true;try{if(interactive)await Google.connect(true);await Google.sync();syncSt();$('st').textContent='Synchronisé avec Drive';if(interactive){toast('Synchronisé');setTimeout(()=>location.reload(),700)}}catch(e){if(interactive)toast(e.message==='noclient'?'Ajoute d\'abord ton ID client Google':e.message)}syncing=false}
+$('sync').onclick=()=>syncDrive(true);
+$('exp').onclick=()=>Google.exporter();
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const n=await Google.importer(f);toast(n+' collections importées');setTimeout(()=>location.reload(),900)}catch(err){toast('Fichier illisible')}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&Google.connected)syncDrive()});
+
+// ---------- démarrage : le « moteur du matin » ----------
+async function load(){
+  [H,PI,T]=await Promise.all([Store.list('habitudes'),Store.list('pistes'),Store.list('taches')]);
+  if(Store.inClaude){const r=(await Store.list('reglages')).profil;if(r&&!Reglages.get().prenom)Reglages.set({prenom:r.prenom,ville:r.ville})}
+  hello();S=Moteur.stats();AUTO=Moteur.habitudes(S);
+  renderTasks();renderHabits();renderSynth();renderKpis();renderPistes();renderTodos();renderRaps();syncSt();chips();
+  $('st').textContent=Store.live?'Synchronisé · privé':Google.connected?'Connecté à Google':'Sur cet appareil';
+}
+renderApps();hello();
+load().then(async()=>{
+  await weather();
+  if(!Store.inClaude&&!Google.ready){noGoogle('noclient');recap(true)}
+  else googleData(false);
+  autoPistes();
+});
+Store.onLive(()=>load());
+// mise à jour continue : synthèse et rappels chaque minute, météo/mails/agenda toutes les 15 min
+setInterval(()=>{S=Moteur.stats();AUTO=Moteur.habitudes(S);renderHabits();renderSynth();renderKpis();checkRappels()},60000);
+setInterval(()=>{weather();if(Google.connected)googleData(false)},15*60000);
+setTimeout(checkRappels,3000);
+// nouvelle journée pendant que l'app reste ouverte : on recharge tout
+setInterval(()=>{if(today()!==ds)location.reload()},5*60000);
 }
 </script>
 </body>
