@@ -64,6 +64,15 @@ label{font-size:13px;color:var(--mute);display:block}
 .phase div{display:grid;place-items:center;font-size:12px;color:#fff}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<style id="clair">
+:root{color-scheme:light!important;--bg:#f5f1ea;--ink:#1c1a17;--mute:#6f685e;--line:#e4ddd1}
+h1{font-family:"Instrument Serif",Georgia,serif!important;font-weight:400!important}
+:root{--glass:#fffdf9;--acc:#c2410c;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+.sky{background:#f5f1ea!important}.sky svg{display:none}.c,.days div{backdrop-filter:none!important;box-shadow:0 1px 2px #0000000a}
+input,select,textarea{background:#fff!important}.bars i{background:#ece5d9}.tag{background:#c2410c1a;color:#9a3412}
+h1 span,h1 em{color:var(--mute)!important}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
 </head>
 <body>
 <div class="sky"><svg viewBox="0 0 1200 300" preserveAspectRatio="none"><path d="M0 300 L0 190 L120 120 L210 160 L330 60 L420 130 L520 90 L640 170 L760 40 L880 140 L980 100 L1100 160 L1200 120 L1200 300Z" fill="#2a2f3e" opacity=".9"/><path d="M0 300 L0 230 L160 170 L300 220 L460 150 L620 230 L780 160 L960 220 L1200 180 L1200 300Z" fill="#141925"/></svg></div>
@@ -185,7 +194,7 @@ function readiness(ds){
   if(d.courbatures){s-=(d.courbatures-2.5)*4;n++}
   return n?Math.max(1,Math.min(99,Math.round(s))):null;
 }
-function ring(el,v,max,col){const p=v==null?0:Math.min(1,v/max),r=50,c=2*Math.PI*r;$(el).innerHTML=`<circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c*p} ${c}" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" font-size="30" font-weight="600" fill="currentColor">${v==null?'–':Math.round(v)}</text>`}
+function ring(el,v,max,col){const p=v==null?0:Math.min(1,v/max),r=50,c=2*Math.PI*r;$(el).innerHTML=`<circle cx="60" cy="60" r="${r}" fill="none" stroke="#ece5d9" stroke-width="10"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c*p} ${c}" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" font-size="30" font-weight="600" fill="currentColor">${v==null?'–':Math.round(v)}</text>`}
 function line(el,vals,col){const svg=$(el),W=svg.clientWidth||300,H=svg.clientHeight||80;const v=vals.map(x=>x==null||x===''?null:+x),ok=v.filter(x=>x!=null);if(ok.length<2){svg.innerHTML=`<text x="0" y="${H/2}" fill="currentColor" opacity=".5" font-size="13">Pas encore assez de données</text>`;return}const mn=Math.min(...ok),mx=Math.max(...ok),sp=mx-mn||1;let p='',pts='';v.forEach((x,i)=>{if(x==null)return;const X=i/(v.length-1)*(W-8)+4,Y=H-6-(x-mn)/sp*(H-16);p+=(p?'L':'M')+X+' '+Y;pts+=`<circle cx="${X}" cy="${Y}" r="2.5" fill="${col}"/>`});svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<path d="${p}" fill="none" stroke="${col}" stroke-width="2"/>${pts}`}
 function bars(el,vals,max,lbl){$(el).innerHTML=vals.map((x,i)=>`<i class="${i===vals.length-1?'now':''}" style="height:${x?Math.min(100,x/max*100):2}%" title="${x??''}"></i>`).join('');if(lbl)$(lbl).innerHTML=vals.map((_,i,a)=>`<span>${JOURS[add(new Date(),i-a.length+1).getDay()]}</span>`).join('')}
 

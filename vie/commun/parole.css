@@ -49,3 +49,13 @@ section{margin-top:26px}
 .tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .tip{background:var(--soft);border-radius:14px;padding:12px}.tip b{display:block}
 @media (prefers-reduced-motion:reduce){#rec.on{animation:none}}
+
+/* clair force, comme l'accueil */
+:root{color-scheme:light!important;--bg:#f5f1ea!important;--card:#fffdf9!important;--soft:#efe9df!important;--line:#e4ddd1!important;--ink:#1c1a17!important;--mute:#6f685e!important;--hero:#fffdf9!important}
+h1{font-family:"Instrument Serif",Georgia,serif!important;font-weight:400!important}
+.studio{color:var(--ink)!important;border:1px solid var(--line);box-shadow:0 1px 2px #0000000a}
+.studio .status{color:var(--mute)!important}
+.studio button:not(#rec),.studio .chip{color:var(--ink)!important;border-color:var(--line)!important;background:#fff!important}
+.studio button[aria-pressed=true]{background:var(--acc)!important;color:#fff!important}
+#rec{box-shadow:0 0 0 8px color-mix(in srgb,var(--acc) 15%,transparent)!important}
+.live{background:var(--soft)!important}
