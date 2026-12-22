@@ -236,9 +236,12 @@ nav.side a[aria-current=page]{background:var(--pink);color:var(--red);font-weigh
 <script>
 {
 const $=i=>document.getElementById(i);
+// étape du mois en cours et action de la semaine, si l'objectif en a
+function etapeDe(g){if(g.fait||(!g.etapes&&!g.semaine))return '';const now=new Date(),m=now.getFullYear()<2027?0:now.getMonth();const ks=Object.keys(g.etapes||{}).map(Number).filter(k=>k<=m).sort((a,b)=>b-a);const e=ks.length?g.etapes[ks[0]]:'';
+  return `<span style="display:block;font-size:13.5px;color:var(--mute);margin-top:2px">${e?'Ce mois-ci : '+esc(e):''}${e&&g.semaine?'<br>':''}${g.semaine?'Chaque semaine : '+esc(g.semaine):''}</span>`}
 const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
-const SUGG=['Finir un Ironman','Finir un demi-Ironman (70.3)','Acheter un vélo de route et rouler 3 000 km','Atteindre 1200 Elo aux échecs','Mixer mon premier set de DJ en public','Lire 12 livres','Cuisiner 4 fois par semaine','Suivre mes calories 6 jours sur 7','Passer le permis bateau','Découvrir 10 parfums et choisir ma signature','Moins de 1 h 20 d\'écran par jour'];
+const SUGG=['Finir un triathlon court','Ma première date de DJ payée','Développer mon freelance photo','Avoir mon permis de conduire','Acheter un vélo de route et rouler 3 000 km','Atteindre 1200 Elo aux échecs','Lire 12 livres','Cuisiner 4 fois par semaine','Suivre mes calories 6 jours sur 7','Passer le permis bateau','Découvrir 10 parfums et choisir ma signature','Moins de 1 h 20 d\'écran par jour'];
 const D=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const monday=d=>add(d,-((d.getDay()+6)%7));
@@ -264,7 +267,7 @@ function renderVision(){
   const ph=Object.entries(photos).sort((a,b)=>(a[1].t||0)-(b[1].t||0));
   $('photos').innerHTML=ph.map(([id,p])=>`<div class="ph" style="background-image:url('${esc(p.url)}')"><button data-delph="${esc(id)}" aria-label="Retirer la photo">×</button></div>`).join('')+`<button class="ph add" id="addPh">+ photo</button>`;
   const gs=Object.entries(goals).sort((a,b)=>(a[1].mois??12)-(b[1].mois??12));
-  $('goals').innerHTML=gs.map(([id,g],i)=>`<li class="${g.fait?'done':''}"><input type="checkbox" data-goal="${esc(id)}" ${g.fait?'checked':''} aria-label="Fait"><span><small>${String(i+1).padStart(2,'0')}</small> ${esc(g.titre)}</span><small>${g.mois!=null?'d\'ici '+esc(MOIS[g.mois]):''} <button class="pill" data-delg="${esc(id)}" style="min-height:28px;padding:2px 8px" aria-label="Supprimer">×</button></small></li>`).join('')||'<li><span style="grid-column:1/-1;color:#8a8073">Écris tes objectifs 2027 ici.</span></li>';
+  $('goals').innerHTML=gs.map(([id,g],i)=>`<li class="${g.fait?'done':''}"><input type="checkbox" data-goal="${esc(id)}" ${g.fait?'checked':''} aria-label="Fait"><span><small>${String(i+1).padStart(2,'0')}</small> ${esc(g.titre)}${etapeDe(g)}</span><small>${g.mois!=null?'d\'ici '+esc(MOIS[g.mois]):''} <button class="pill" data-delg="${esc(id)}" style="min-height:28px;padding:2px 8px" aria-label="Supprimer">×</button></small></li>`).join('')||'<li><span style="grid-column:1/-1;color:#8a8073">Écris tes objectifs 2027 ici.</span></li>';
   const have=new Set(Object.values(goals).map(g=>g.titre));
   $('sugg').innerHTML=SUGG.filter(s=>!have.has(s)).map(s=>`<button class="pill" data-sugg="${esc(s)}">${esc(s)}</button>`).join('');
   renderThree('three');
