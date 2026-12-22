@@ -219,13 +219,46 @@
   // extrait un objet/tableau JSON d'une réponse texte
   window.jsonDe = t => { if (!t) return null; try { const a = t.search(/[\[{]/), b = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']')); return JSON.parse(t.slice(a, b + 1)); } catch { return null; } };
 
-  // ---------- Hors de Claude : bouton retour vers Ma vie + app installable ----------
+  // ---------- Hors de Claude : le même menu sur le côté dans toutes les apps ----------
+  window.VIE_APPS = [
+    ['Aujourd\'hui', [['annee-2027', '#4338ca', '🗓️', 'Mon année 2027'], ['dossiers', '#0e7490', '🗂️', 'Mes dossiers'], ['bilan', '#5b21b6', '🌙', 'Bilan'], ['journal', '#9a3412', '📓', 'Journal']]],
+    ['Corps & santé', [['sport', '#c2410c', '🥊', 'Athlete OS'], ['repas', '#b45309', '🥗', 'Repas & courses'], ['focus', '#334155', '⏱️', 'Focus']]],
+    ['Argent & vie', [['budget', '#0f766e', '💶', 'Budget Erasmus'], ['voyages', '#0369a1', '✈️', 'Voyages'], ['style', '#57534e', '🧥', 'Style & envies']]],
+    ['Apprendre', [['italien', '#15803d', '🇮🇹', 'Italiano'], ['parole-fr', '#be123c', '🎙️', 'Parole'], ['parole-en', '#1d4ed8', '🇬🇧', 'Speak English'], ['bibliotheque', '#7c2d12', '📚', 'Bibliothèque'], ['entretiens', '#4d5b23', '💼', 'Banque d\'histoires'], ['cerveau', '#a21caf', '🧠', 'Second cerveau']]]
+  ];
   if (!inClaude && APP !== 'hub') {
     addEventListener('DOMContentLoaded', () => {
-      const a = document.createElement('a');
-      a.href = '../hub/'; a.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>'; a.setAttribute('aria-label', 'Retour à Ma vie'); a.className = 'vie-retour';
-      a.style.cssText = 'position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:50;width:48px;height:48px;display:flex;align-items:center;justify-content:center;background:#171717e6;color:#fff;border-radius:50%;text-decoration:none;box-shadow:0 6px 20px #0003;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)';
-      document.body.appendChild(a);
+      const dir = location.pathname.replace(/\/(index\.html)?$/, '').split('/').pop();
+      if (!document.querySelector('link[href*="Instrument+Serif"]')) { const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap'; document.head.appendChild(f); }
+      const css = document.createElement('style');
+      css.textContent = `
+.vie-side{position:fixed;inset:0 auto 0 0;width:236px;z-index:70;background:#15161a;color:#e9e7e2;padding:max(16px,env(safe-area-inset-top)) 12px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;font:14.5px/1.4 Inter,system-ui,sans-serif;scrollbar-width:thin}
+.vie-side .b{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;padding:4px 8px 12px;color:#fff;text-decoration:none}.vie-side .b i{font-style:normal;width:30px;height:30px;border-radius:9px;background:#fff;color:#15161a;display:grid;place-items:center;font-weight:800}
+.vie-side .g{font:600 11px Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#8b8a86;padding:13px 10px 4px}
+.vie-side a.l{display:flex;align-items:center;gap:10px;color:#d8d6d0;text-decoration:none;padding:7px 10px;border-radius:9px;min-height:36px}
+.vie-side a.l:hover{background:#ffffff12;color:#fff}.vie-side a.l[aria-current=page]{background:#ffffff1f;color:#fff;font-weight:600}
+.vie-side a.l i{font-style:normal;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;flex:none}
+body.vie-on{padding-left:236px}
+body.vie-on h1:not(nav h1),body.vie-on .view>h2:first-child{font-family:"Instrument Serif",Georgia,serif!important;font-weight:400!important;letter-spacing:-.01em!important}
+body.vie-on .app{grid-template-columns:minmax(0,1fr)!important}
+body.vie-on nav.side{position:sticky;top:0;z-index:5;flex-direction:row!important;overflow-x:auto;padding:10px!important;border-right:0!important}
+body.vie-on .app>nav:not(.vie-side){flex-direction:row!important;height:auto!important;overflow-x:auto;position:sticky;top:0;z-index:5;border-right:0!important;width:auto!important}body.vie-on .app>nav:not(.vie-side) a{flex:none}
+body.vie-on nav.side h1{display:none}body.vie-on nav.side a{flex:none}
+.vie-side{flex-direction:column!important;height:auto!important;border:0!important;align-items:stretch!important;justify-content:flex-start!important}
+.vie-side a.l,.vie-side a.b{flex-direction:row!important;text-align:left!important;width:auto!important;height:auto!important;justify-content:flex-start!important;font:inherit!important;margin:0!important;background-color:transparent;box-shadow:none!important}.vie-side a.b{font-weight:600!important;font-size:16px!important}.vie-side a.l[aria-current=page]{background:#ffffff1f!important;font-weight:600!important}.vie-side a.l::before,.vie-side a.b::before{display:none!important}
+.vie-menu{display:none}
+.vie-scrim{position:fixed;inset:0;background:#0006;z-index:65;display:none}
+@media(max-width:900px){body.vie-on{padding-left:0}.vie-side{transform:translateX(-102%);transition:transform .25s;width:min(290px,86vw);box-shadow:20px 0 60px #0006}.vie-side.open{transform:none}.vie-scrim.on{display:block}
+.vie-menu{display:flex;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;width:50px;height:50px;align-items:center;justify-content:center;background:#15161ae8;color:#fff;border:0;border-radius:50%;box-shadow:0 6px 20px #0003;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer}}
+@media print{.vie-side,.vie-menu{display:none}body.vie-on{padding-left:0}}`;
+      document.head.appendChild(css);
+      const n = document.createElement('nav'); n.className = 'vie-side'; n.setAttribute('aria-label', 'Toutes tes apps');
+      n.innerHTML = '<a class="b" href="../hub/"><i>M</i>Ma vie</a><a class="l" href="../hub/"><i style="background:#d9603f">🏠</i>Accueil</a>' + VIE_APPS.map(([g, l]) => '<div class="g">' + g + '</div>' + l.map(([d, c, e, t]) => '<a class="l" href="../' + d + '/"' + (d === dir ? ' aria-current="page"' : '') + '><i style="background:' + c + '">' + e + '</i>' + t + '</a>').join('')).join('') + '<a class="l" href="https://mmalaisse.github.io/App--tude-/" target="_blank" rel="noopener"><i style="background:#1e3a5f">🎓</i>Blocus Hub</a>';
+      const sc = document.createElement('div'); sc.className = 'vie-scrim';
+      const m = document.createElement('button'); m.className = 'vie-menu vie-retour'; m.setAttribute('aria-label', 'Ouvrir le menu des apps'); m.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+      const ferme = () => { n.classList.remove('open'); sc.classList.remove('on'); };
+      m.onclick = () => { n.classList.add('open'); sc.classList.add('on'); }; sc.onclick = ferme; addEventListener('keydown', e => { if (e.key === 'Escape') ferme(); });
+      document.body.append(n, sc, m); document.body.classList.add('vie-on');
     });
   }
   if (!inClaude && location.protocol.startsWith('http')) {
