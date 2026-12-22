@@ -375,7 +375,7 @@ function viewPomo() {
   const wmax = Math.max(goal, ...week.map((d) => T.sessions(d).length));
   const fpct = logs.filter((l) => l.focusPct != null);
   const avgFocus = fpct.length ? Math.round(fpct.reduce((a, l) => a + l.focusPct, 0) / fpct.length) : null;
-  const ICON = { phone: "📵", absent: "🚶", away: "👀", sleepy: "😴" };
+  const ICON = { phone: "📵", absent: "🚶" };
   const el = render(`
     <header class="page-h"><div><p class="eyebrow">Pomodoro</p><h1>Focus.</h1></div></header>
     <section class="pomo">
@@ -425,27 +425,50 @@ function viewPomo() {
     const box = $("#fcbox"); if (!box) return;
     const f = FC.state, s = f.session && T.timer().workId === f.session.key ? f.session : null;
     if (!f.on) {
-      box.innerHTML = `<h3>📷 Tracker de concentration</h3><p class="muted small">Pendant tes sessions de focus, la caméra vérifie que tu travailles : <b>visage absent</b>, <b>téléphone en main</b>, <b>tête tournée</b> ou <b>yeux fermés</b>. Tout est analysé sur ton ordinateur : aucune image n'est enregistrée ni envoyée.</p>
+      box.innerHTML = `<h3>📷 Capteur de concentration</h3><p class="muted small">Pendant tes sessions de focus, la caméra comprend ce que tu fais et ne réagit qu'à <b>deux choses</b> : quand tu es <b>sur ton téléphone</b> 📵 et quand tu <b>quittes la pièce</b> 🚶. Regarder ailleurs, écrire sur ta feuille ou lire tes notes, c'est du travail : aucune alerte.<br>Il combine ton visage (inclinaison de la tête, regard), ton corps, tes mains et le téléphone, et confirme sur plusieurs secondes avant d'alerter. Tout est analysé sur ton ordinateur : aucune image n'est enregistrée ni envoyée.</p>
         ${f.error ? `<p class="banner soft">${esc(f.error)}</p>` : ""}
-        <button class="btn" id="fcon" ${f.loading ? "disabled" : ""}>${f.loading ? `<span class="spin"></span> Chargement du modèle…` : "📷 Activer la caméra"}</button>`;
+        <button class="btn" id="fcon" ${f.loading ? "disabled" : ""}>${f.loading ? `<span class="spin"></span> Chargement des modèles…` : "📷 Activer le capteur"}</button>`;
       $("#fcon")?.addEventListener("click", () => FC.start());
       return;
     }
     if (!$("#fccv")) {
-      box.innerHTML = `<h3>📷 Tracker de concentration</h3><div class="fcrow"><div class="fcview"><canvas id="fccv" width="320" height="240"></canvas><span id="fcst" class="fcst"></span></div>
-        <div class="fcside"><div id="fcstats" class="small"></div>
-        <label class="row small" style="gap:6px"><input type="checkbox" id="fca" ${f.alerts ? "checked" : ""} style="width:auto"> Bip + message si je décroche</label>
+      box.innerHTML = `<h3>📷 Capteur de concentration</h3><div class="fcrow"><div class="fcview"><canvas id="fccv" width="320" height="240"></canvas><span id="fcst" class="fcst"></span></div>
+        <div class="fcside"><div id="fcgauges" class="fcg"></div><div id="fcstats" class="small"></div>
+        <label class="row small" style="gap:6px"><input type="checkbox" id="fca" ${f.alerts ? "checked" : ""} style="width:auto"> Bip + message (téléphone / départ)</label>
         <label class="row small" style="gap:6px"><input type="checkbox" id="fcp" ${f.autoPause ? "checked" : ""} style="width:auto"> Pause auto si je pars plus d'1 min</label>
-        <button class="btn ghost sm" id="fcoff">Éteindre la caméra</button></div></div>`;
+        <label class="row small" style="gap:6px"><input type="checkbox" id="fcpp" ${f.phonePause ? "checked" : ""} style="width:auto"> Pause auto après 30 s de téléphone</label>
+        <label class="row small" style="gap:6px"><input type="checkbox" id="fcov" ${f.overlay ? "checked" : ""} style="width:auto"> Montrer ce que le capteur voit</label>
+        <div class="row"><button class="btn ghost sm" id="fccal" title="À faire si tu changes de position ou de caméra">🎯 Recalibrer</button><button class="btn ghost sm" id="fcoff">Éteindre</button></div></div></div>`;
       $("#fca").onchange = (e) => FC.setPref("alerts", e.target.checked);
       $("#fcp").onchange = (e) => FC.setPref("autoPause", e.target.checked);
+      $("#fcpp").onchange = (e) => FC.setPref("phonePause", e.target.checked);
+      $("#fcov").onchange = (e) => FC.setPref("overlay", e.target.checked);
+      $("#fccal").onclick = () => FC.recalibrate();
       $("#fcoff").onclick = () => FC.stop();
       const cv = $("#fccv"), ctx = cv.getContext("2d");
-      const frame = () => { if (!cv.isConnected || !FC.state.on) return; const v = FC.videoEl(); if (v?.readyState >= 2) { ctx.save(); ctx.scale(-1, 1); ctx.drawImage(v, -cv.width, 0, cv.width, cv.height); ctx.restore(); } requestAnimationFrame(frame); };
+      const frame = () => {
+        if (!cv.isConnected || !FC.state.on) return;
+        const v = FC.videoEl(), W = cv.width, H = cv.height;
+        if (v?.readyState >= 2) {
+          ctx.save(); ctx.scale(-1, 1); ctx.drawImage(v, -W, 0, W, H); ctx.restore();
+          const L = FC.state.live?.sig;
+          if (L && FC.state.overlay) {
+            const X = (x) => W - x * W; // image en miroir
+            ctx.lineWidth = 2; ctx.font = "11px system-ui";
+            if (L.faceBox) { ctx.strokeStyle = "#3f7f4f"; ctx.strokeRect(X(L.faceBox.x + L.faceBox.w), L.faceBox.y * H, L.faceBox.w * W, L.faceBox.h * H); }
+            for (const p of L.phones) { ctx.strokeStyle = "#b4553f"; ctx.strokeRect(X(p.box.x + p.box.w), p.box.y * H, p.box.w * W, p.box.h * H); ctx.fillStyle = "#b4553f"; ctx.fillText("📱 " + Math.round(p.score * 100) + "%", X(p.box.x + p.box.w), p.box.y * H - 3); }
+            for (const h of L.hands) { ctx.fillStyle = "#3f6f95"; ctx.beginPath(); ctx.arc(X(h.x), h.y * H, 6, 0, 7); ctx.fill(); }
+          }
+        }
+        requestAnimationFrame(frame);
+      };
       frame();
     }
     $("#fcst").className = "fcst " + f.status; $("#fcst").textContent = f.label;
-    $("#fcstats").innerHTML = s ? `Session en cours : <b>${Math.round((s.focus / Math.max(1, s.total)) * 100)} %</b> de concentration · ${Math.round(s.total / 60)} min suivies<br>Distractions : 📵 ${s.distractions.phone} · 🚶 ${s.distractions.absent} · 👀 ${s.distractions.away} · 😴 ${s.distractions.sleepy}` : `<span class="muted">Lance un focus : le suivi démarre avec le minuteur.</span>`;
+    const L = f.live, gauge = (lbl, v, bad) => `<div class="fcgi"><span>${lbl}</span><div class="bar"><i style="width:${Math.round(v * 100)}%;--c:${bad ? "#b4553f" : "#3f7f4f"}"></i></div></div>`;
+    $("#fcgauges").innerHTML = L ? gauge("Présence", L.presentConf, L.presentConf < 0.5) + gauge("Téléphone", L.phoneConf, L.phoneConf > 0.5) + gauge("Tête baissée", L.lookingDown, false)
+      + `<p class="muted small">Je vois : ${[L.sig.face && "ton visage", L.sig.person && "ton corps", L.sig.hands.length && `${L.sig.hands.length} main(s)`, L.sig.phones.length && "un téléphone"].filter(Boolean).join(", ") || "personne"}${L.calibrated ? "" : " · calibrage en cours"}</p>` : "";
+    $("#fcstats").innerHTML = s ? `Session : <b>${Math.round((s.focus / Math.max(1, s.total)) * 100)} %</b> de concentration · ${Math.round(s.total / 60)} min suivies<br>📵 ${s.distractions.phone} fois (${Math.round(s.phoneSec / 60)} min) · 🚶 ${s.distractions.absent} fois (${Math.round(s.absentSec / 60)} min)` : `<span class="muted">Lance un focus : le suivi démarre avec le minuteur.</span>`;
   };
   fcDraw();
   cleanup.push(FC.onUpdate(fcDraw));
