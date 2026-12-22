@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="claude:search" content="Tableau de bord personnel du matin : récap de la journée, météo, rendez-vous, mails non lus, tâches, examens, budget, habitudes cochées automatiquement, puis un centre d'information avec un bouton vert pour chaque application personnelle. Style clair et chaleureux.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f5f1ea,#14120f);--card:light-dark(#fffdf9,#1f1c18);--line:light-dark(#e7dfd2,#34302a);--ink:light-dark(#1d1a16,#f3eee6);--mute:light-dark(#7a7166,#a69d91);--acc:#d9603f;--green:#1f9d55;--green2:#178045;--warn:#c4462c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -121,12 +121,54 @@ label{font-size:13px;color:var(--mute);display:block}
 .sw input:checked+i{background:var(--green)}.sw input:checked+i::after{transform:translateX(18px)}.sw input:focus-visible+i{outline:2px solid var(--green);outline-offset:2px}
 .addr{margin-top:10px}.addr summary{cursor:pointer;font-weight:600;color:var(--green)}
 @media (prefers-reduced-motion:reduce){.app{transition:none}}
+
+/* ---- v3 : menu sur le côté + collage d'objectifs (comme la vidéo) ---- */
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;overflow-y:auto;background:#15161a;color:#e9e7e2;padding:max(18px,env(safe-area-inset-top)) 12px 24px;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
+.side .brand{display:flex;align-items:center;gap:10px;font:600 16px Inter;padding:4px 8px 14px}
+.side .brand i{font-style:normal;width:30px;height:30px;border-radius:9px;background:#fff;color:#15161a;display:grid;place-items:center;font-weight:800}
+.side .grp{font:600 11px Inter;letter-spacing:.09em;text-transform:uppercase;color:#8b8a86;padding:14px 10px 4px}
+.side a{display:flex;align-items:center;gap:10px;color:#d8d6d0;text-decoration:none;padding:7px 10px;border-radius:9px;font-size:14.5px;min-height:36px}
+.side a:hover{background:#ffffff12;color:#fff}.side a.on{background:#ffffff1c;color:#fff;font-weight:600}
+.side a i{font-style:normal;width:22px;height:22px;border-radius:6px;background:var(--c,#333);display:grid;place-items:center;font-size:12px;flex:none}
+.side a small{margin-left:auto;background:#d9603f;color:#fff;border-radius:99px;padding:0 7px;font-size:11px;font-weight:700}
+.side .bottom{margin-top:auto;padding-top:16px;border-top:1px solid #ffffff14}
+.topbar{display:none}
+.shell .wrap{max-width:1180px;width:100%}
+.collage{display:grid;grid-auto-flow:dense;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:clamp(52px,5.4vw,78px);gap:6px;margin:0 0 22px;border-radius:18px;overflow:hidden}
+.collage>*{position:relative;overflow:hidden;background:#ddd5c8 center/cover no-repeat;border-radius:4px}
+.collage .t{display:flex;flex-direction:column;justify-content:flex-end;padding:10px;color:#fff;font:600 14px/1.2 Inter;text-shadow:0 1px 6px #0007}
+.collage .t b{font:400 clamp(18px,2.2vw,26px)/1.05 "Instrument Serif",Georgia,serif;text-shadow:0 1px 8px #0006}
+.collage .t span{font-size:28px;position:absolute;top:8px;left:10px;text-shadow:none}
+.collage .add{display:grid;place-items:center;background:var(--card);border:1.5px dashed var(--line);color:var(--mute);font:600 13px Inter;cursor:pointer;text-align:center;padding:6px}
+.collage .add:hover{color:var(--ink);border-color:var(--mute)}
+.collage .x{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:0;background:#0009;color:#fff;cursor:pointer;opacity:0;transition:.2s}
+.collage>*:hover .x,.collage>*:focus-within .x{opacity:1}
+.kicker{font:600 12px Inter;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+header #hello{font:400 clamp(38px,5vw,56px)/1 "Instrument Serif",Georgia,serif!important;letter-spacing:-.01em}
+@media(max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:60;transform:translateX(-102%);transition:transform .25s;box-shadow:20px 0 60px #0006}
+  .side.open{transform:none}
+  .scrim{position:fixed;inset:0;background:#0006;z-index:55;display:none}.scrim.on{display:block}
+  .topbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:40;padding:max(8px,env(safe-area-inset-top)) 12px 8px;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .topbar button{border:0;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:12px;width:44px;height:44px;font-size:20px;cursor:pointer}
+  .topbar b{font:600 16px Inter}
+  .collage{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:clamp(40px,11vw,58px);border-radius:14px;gap:4px}.collage .t{padding:7px;font-size:12px}.collage .t b{font-size:16px}.collage .t span{font-size:20px;top:5px;left:7px}
+  header #hello{font-size:40px!important}
+}
 </style>
 </head>
 <body>
+<div class="topbar"><button id="menuB" aria-label="Ouvrir le menu" aria-expanded="false">☰</button><b>Ma vie</b></div>
+<div class="scrim" id="scrim"></div>
+<div class="shell">
+<nav class="side" id="side" aria-label="Toutes tes apps"><div class="brand"><i>M</i>Ma vie</div><div id="sideL"></div>
+  <div class="bottom"><a href="#rapCard" data-open="rapCard"><i style="--c:#444">🔔</i>Notifications</a><a href="#cfgSet" data-open="cfgSet"><i style="--c:#444">⚙️</i>Réglages</a></div></nav>
 <div class="wrap">
+  <section class="collage" id="collage" aria-label="Mes objectifs en photos"></section>
   <header>
-    <div><h1 id="hello">Bonjour</h1><p class="sub" id="date"></p></div>
+    <div><p class="kicker" id="date" style="margin:0 0 4px"></p><h1 id="hello">Bonjour</h1></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="status" id="st">Chargement…</span><button class="btn sm ghost" id="install" hidden>Installer l'app</button></div>
   </header>
 
@@ -140,10 +182,6 @@ label{font-size:13px;color:var(--mute);display:block}
     <div class="note"><b>Aujourd'hui</b><p id="recap">Je prépare ton récap…</p><p class="status" id="recapSrc" style="color:#7a5a48"></p></div>
   </section>
 
-  <section class="centre" aria-labelledby="hApps">
-    <h2 id="hApps">Tes apps</h2>
-    <div class="apps" id="apps"></div>
-  </section>
 
   <section class="mode card" id="modeCard" aria-label="Mode">
     <div class="mtop"><div><b id="modeT">🏙️ Mode normal</b><p class="status" id="modeD" style="margin:2px 0 0"></p></div>
@@ -167,6 +205,11 @@ label{font-size:13px;color:var(--mute);display:block}
   </div>
 
 
+  <section class="centre" aria-labelledby="hApps">
+    <h2 id="hApps">Tes apps</h2>
+    <div class="apps" id="apps"></div>
+  </section>
+
   <section class="centre">
     <h2>Pistes d'amélioration</h2>
     <p class="status" style="margin:-4px 0 12px">Tout ce que tu peux améliorer, au même endroit. De nouvelles pistes arrivent toutes seules selon tes données ; garde ce qui t'intéresse.</p>
@@ -188,7 +231,7 @@ label{font-size:13px;color:var(--mute);display:block}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost" id="notifTest">Envoyer un test</button><button class="btn ghost" id="ics">Fichier agenda (.ics)</button><button class="btn ghost" id="rapReset">Rappels par défaut</button></div>
   </details>
 
-  <details class="card"><summary>Réglages</summary>
+  <details class="card" id="cfgSet"><summary>Réglages</summary>
     <form class="set" id="sForm">
       <label>Prénom<input id="sNom" autocomplete="given-name"></label>
       <label>Ville (pour la météo)<input id="sVille" placeholder="Milan"></label>
@@ -211,6 +254,7 @@ label{font-size:13px;color:var(--mute);display:block}
     <p class="status" id="syncSt"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g" id="sync">Synchroniser avec Google Drive</button><button class="btn ghost" id="exp">Télécharger une sauvegarde</button><label class="btn ghost" style="font-size:14px;color:inherit">Importer un fichier<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
   </details>
+</div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <script src="../commun/store.js"></script>
@@ -243,7 +287,7 @@ const APPS=[
  ['biblio','#7c2d12','📚','Bibliothèque','Livres, articles, vidéos'],
  ['style','#292524','🧥','Style & envies','Garde-robe, parfums, liste d\'envies'],
 ];
-function renderApps(badges){
+function renderApps(badges){if(window.renderSide)try{renderSide(badges)}catch{}
   $('apps').innerHTML=APPS.map(([k,c,i,n,d])=>`<a class="app" style="--c:${c}" href="${L(k)}"${Store.inClaude?' target="_blank" rel="noopener"':''}><i aria-hidden="true">${i}</i><b>${esc(n)}</b><span>${esc(d)}</span>${badges&&badges[k]?`<span class="dot">${esc(badges[k])}</span>`:''}</a>`).join('')
    +`<a class="app" style="--c:#1e3a5f" href="${Moteur.BLOCUS}" target="_blank" rel="noopener"><i aria-hidden="true">🎓</i><b>Blocus Hub</b><span>Planning, Pomodoro, Quizlet, QCM, fiches</span>${badges&&badges.blocus?`<span class="dot">${esc(badges.blocus)}</span>`:''}</a>`;
 }
@@ -477,6 +521,39 @@ async function renderLock(){const b=$('lockBox');if(!b)return;
   if($('pinBio'))$('pinBio').onclick=async()=>{try{await Verrou.ajouterBio();toast('Face ID / empreinte ajouté');renderLock()}catch(e){toast('Pas possible sur cet appareil')}};
   $('pinOff').onclick=async()=>{if(await Verrou.desactiver($('pin2').value.trim())){toast('Verrou retiré');renderLock()}else toast('Code incorrect')}}
 renderLock();
+
+// ---------- menu sur le côté ----------
+const GROUPES=[['Aujourd\'hui',['annee','dossiers','bilan','journal']],['Corps & santé',['sport','repas','focus']],['Argent & vie',['budget','voyages','style']],['Apprendre',['italien','parolefr','paroleen','biblio','entretiens','cerveau']]];
+function renderSide(badges){const A=Object.fromEntries(APPS.map(a=>[a[0],a]));const lien=k=>{const [, c,i,n]=A[k];return `<a href="${L(k)}"${Store.inClaude?' target="_blank" rel="noopener"':''}><i style="--c:${c}">${i}</i>${esc(n)}${badges&&badges[k]?`<small>${/^\d/.test(badges[k])?esc(String(badges[k]).split(' ')[0]):'•'}</small>`:''}</a>`};
+  $('sideL').innerHTML=`<a href="#top" class="on"><i style="--c:#d9603f">🏠</i>Accueil</a>`+GROUPES.map(([g,l])=>`<div class="grp">${g}</div>`+l.filter(k=>A[k]).map(lien).join('')).join('')+`<a href="${Moteur.BLOCUS}" target="_blank" rel="noopener"><i style="--c:#1e3a5f">🎓</i>Blocus Hub</a>`}
+const fermeMenu=()=>{$('side').classList.remove('open');$('scrim').classList.remove('on');$('menuB').setAttribute('aria-expanded','false')};
+$('menuB').onclick=()=>{$('side').classList.add('open');$('scrim').classList.add('on');$('menuB').setAttribute('aria-expanded','true')};
+$('scrim').onclick=fermeMenu;
+$('side').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;const o=a.dataset.open;if(o){const d=$(o);if(d)d.open=true}if(a.getAttribute('href')==='#top'){e.preventDefault();scrollTo({top:0,behavior:'smooth'})}fermeMenu()});
+addEventListener('keydown',e=>{if(e.key==='Escape')fermeMenu()});
+
+// ---------- collage de mes objectifs (photos de Mon année 2027) ----------
+const OBJ_DEF=[['🏊','Finir un Ironman','#1d4ed8,#0ea5e9'],['♟️','Progresser aux échecs','#334155,#64748b'],['🚴','Mon vélo, plus de sorties','#15803d,#84cc16'],['🎧','Mixer mon premier set','#7c3aed,#ec4899'],['📚','Lire plus','#9a3412,#f59e0b'],['🥗','Bien manger, cuisiner','#b45309,#fbbf24'],['⛵','Permis bateau','#0369a1,#67e8f9'],['🌸','Les parfums','#be185d,#f9a8d4']];
+const TMOB=[[4,4],[2,2],[2,2],[3,2],[3,2],[2,2],[2,2]];const TAILLES=[[4,4],[3,2],[2,2],[3,4],[3,2],[2,2],[2,2],[3,2],[2,2],[2,2]];
+function renderCollage(){const ph=Object.entries(Store.peek('annee2027','photos')||{}).filter(([,p])=>p&&p.url).sort((a,b)=>(b[1].t||0)-(a[1].t||0)).slice(0,10);
+  const goals=Object.values(Store.peek('annee2027','objectifs')||{}).filter(g=>g&&g.titre&&!g.fait).map(g=>g.titre);
+  const mob=matchMedia('(max-width:900px)').matches,col=mob?6:12;
+  const T=[];// [balise, attributs, style, contenu]
+  ph.slice(0,mob?6:10).forEach(([id,p])=>T.push(['div',`class="${p.obj?'t':''}" role="img" aria-label="${esc(p.obj||'Photo d\'objectif')}"`,`background-image:${p.obj?'linear-gradient(180deg,#0000 45%,#000a),':''}url('${p.url.replace(/'/g,'%27')}')`,`${p.obj?`<span>${esc(p.emoji||'')}</span><b>${esc(p.obj)}</b>`:''}<button class="x" data-dph="${id}" aria-label="Retirer la photo">×</button>`]));
+  const libres=(goals.length?goals.map((g,i)=>[OBJ_DEF[i%OBJ_DEF.length][0],g,OBJ_DEF[i%OBJ_DEF.length][2]]):OBJ_DEF).slice(0,Math.max(0,(mob?6:8)-T.length));
+  libres.forEach(([e,t,g])=>T.push(['a',`class="t" href="${L('annee')}"`,`background:linear-gradient(135deg,${g});text-decoration:none`,`<span>${e}</span><b>${esc(t)}</b>`]));
+  T.push(['label','class="add"','',`<input type="file" accept="image/*" multiple hidden id="colIn">＋ Ajouter une photo de mes objectifs`]);
+  let used=0;$('collage').innerHTML=T.map(([tag,at,st,c],i)=>{let [w,h]=(mob?TMOB:TAILLES)[i%(mob?TMOB:TAILLES).length];
+    if(i===T.length-1){w=2;h=2}used+=w;
+    return `<${tag} ${at} style="grid-column:span ${w};grid-row:span ${h};${st}">${c}</${tag}>`}).join('')}
+$('collage').addEventListener('change',async e=>{if(e.target.id!=='colIn')return;for(const f of e.target.files){try{const url=await Photos.reduire(f,900,.74);Store.poke('annee2027','photos','h'+Store.id(),{url,t:Date.now()})}catch{toast('Photo illisible')}}renderCollage();toast('Ajouté à ton tableau 2027')});
+$('collage').addEventListener('click',e=>{const b=e.target.closest('[data-dph]');if(!b)return;e.preventDefault();if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='?';return}const all=Store.peek('annee2027','photos');delete all[b.dataset.dph];localStorage.setItem('vie:annee2027:photos',JSON.stringify(all));const t=JSON.parse(localStorage.getItem('vie:_suppr')||'{}');t['vie:annee2027:photos/'+b.dataset.dph]=Date.now();localStorage.setItem('vie:_suppr',JSON.stringify(t));renderCollage()});
+addEventListener('resize',()=>{clearTimeout(window._rc);window._rc=setTimeout(renderCollage,200)});
+renderCollage();renderSide();
+
+// ---------- le récap se met à jour tout seul, sans Claude ----------
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(new Date().toLocaleDateString('sv-SE')!==ds){location.reload();return}
+  const c=Store.local('recaps')[ds];if(c&&c.heure){const [h,m]=c.heure.split(':').map(Number);const age=(new Date().getHours()*60+new Date().getMinutes())-(h*60+m);if(age>240)recap(true)}});
 renderApps();hello();
 load().then(async()=>{
   await weather();
