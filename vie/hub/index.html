@@ -231,7 +231,7 @@ function renderMails(){if(!mails)return;$('mN').textContent=mails.length;const i
 function noGoogle(why){const msg=why==='noclient'?'Pour voir ton agenda ici, ajoute ton ID client Google dans <b>Réglages</b> (gratuit, guide inclus).':'Touche « Connecter Google » en haut pour charger ton agenda et tes mails.';
   if(!events)$('agenda').innerHTML=`<p class="status">${msg}</p>`;if(!mails)$('mails').innerHTML=`<p class="status">${msg}</p>`;$('gconn').hidden=why==='noclient';}
 async function googleData(interactive){
-  // dans Claude : connecteurs de Claude ; ailleurs : ton propre accès Google
+  // dans Claude : connecteurs de l’IA ; ailleurs : ton propre accès Google
   if(Store.inClaude){let mcp=null;try{mcp=await window.claude.use('mcp')}catch{}
     if(mcp){const tomorrow=addDays(ds,1);
       mcp.watchTool('Google Calendar','list_events',{startTime:ds+'T00:00:00',endTime:tomorrow+'T00:00:00',orderBy:'startTime',pageSize:20},ev=>{if(ev.type==='data'){events=(ev.result.payload?.events||[]).filter(e=>e.status!=='cancelled');renderAgenda();recap()}else if(!events){events=[];renderAgenda();recap()}},{refetchInterval:15*60e3});
@@ -302,7 +302,7 @@ $('pForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('pIn
 async function autoPistes(){
   const refus=new Set(Object.values(PI).filter(p=>p.statut==='non').map(p=>p.domaine));
   for(const p of Moteur.pistes(S)){const base=p.id.replace(/-\d{4}-\d{2}-\d{2}$/,'');const dejaTraite=Object.entries(PI).some(([id,x])=>id.startsWith(base)&&(x.statut==='fait'||x.statut==='non'));const recente=Object.entries(PI).some(([id,x])=>id.startsWith(base)&&!x.statut);if(PI[p.id]||dejaTraite||recente)continue;PI[p.id]=p;await Store.put('pistes',p.id,p)}
-  // une fois par semaine : 2 pistes personnalisées par l'IA
+  // une fois par semaine : 2 pistes personnalisées par l’IA
   const wk='ia-'+Moteur.monday(ds);if(iaDispo()&&!Object.keys(PI).some(k=>k.startsWith(wk))){
     const t=await askIA(`Voici les données de la semaine d'un étudiant belge (ICHEC, Erasmus à Milan en 2026-27, kick boxing, objectifs : discipline, sport, oral, budget, créativité, DJ, photo). Propose 2 pistes d'amélioration concrètes et personnelles pour la semaine (pas génériques). Évite ces thèmes refusés : ${[...refus].join(', ')||'aucun'}. Pistes déjà proposées : ${Object.values(PI).slice(-15).map(p=>p.titre).join(' ; ')}. Réponds en JSON : [{"titre":"…","texte":"une ou deux phrases","domaine":"un mot"}]. Données : ${JSON.stringify(Moteur.synthese(S).map(x=>x.app+': '+x.texte))}`,{json:true});
     const j=jsonDe(t);if(Array.isArray(j))for(const [i,x] of j.slice(0,2).entries()){const id=wk+'-'+i;PI[id]={titre:String(x.titre||''),texte:String(x.texte||''),domaine:String(x.domaine||'Idée'),date:ds,source:'ia'};await Store.put('pistes',id,PI[id])}}

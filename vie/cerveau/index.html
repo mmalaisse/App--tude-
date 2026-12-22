@@ -56,7 +56,7 @@ dialog form{display:flex;flex-direction:column;gap:10px}
   <header>
     <div>
       <h1>Ton second cerveau</h1>
-      <p>Tout ce qu'on se dit, rangé et relié. Claude le complète à chaque conversation.</p>
+      <p>Tout ce qu'on se dit, rangé et relié. Il se remplit avec tes apps, ton journal et nos conversations.</p>
     </div>
     <div class="stats"><div><b id="sN">0</b><span>notes</span></div><div><b id="sC">0</b><span>conversations</span></div><div><b id="sL">0</b><span>liens</span></div></div>
   </header>
@@ -189,7 +189,7 @@ $('dlg').addEventListener('close',async()=>{
 
 async function load(){
   notes=await Store.list('notes');convs=await Store.list('conversations');
-  $('st').textContent=Store.live?'Synchronisé avec Claude · privé':'Copie locale (ouvre la page dans Claude pour la synchroniser)';
+  $('st').textContent=Store.live?'Synchronisé avec Claude · privé':'Sur cet appareil · synchronisé avec Drive depuis Ma vie';
   render();
 }
 load();Store.onLive(load);

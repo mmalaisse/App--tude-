@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Banque d'histoires — entretiens</title>
-<meta name="claude:search" content="Banque d'histoires pour préparer les entretiens de stage et d'emploi avec la méthode STAR (situation, tâche, action, résultat) : fiches par compétence, couverture des questions classiques, version 90 secondes réécrite par Claude, questions probables pour une entreprise. Style fiches cartonnées sur fond sombre, accent jaune.">
+<meta name="claude:search" content="Banque d'histoires pour préparer les entretiens de stage et d'emploi avec la méthode STAR (situation, tâche, action, résultat) : fiches par compétence, couverture des questions classiques, version 90 secondes réécrite par l’IA, questions probables pour une entreprise. Style fiches cartonnées sur fond sombre, accent jaune.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -76,7 +76,7 @@ textarea{min-height:76px;resize:vertical}
         <div class="star"><span class="L">A</span><div><label for="a">Action <small>— ce que TOI tu as fait (dis « je »)</small></label><textarea id="a" style="min-height:110px"></textarea></div></div>
         <div class="star"><span class="L">R</span><div><label for="r">Résultat <small>— un chiffre si possible, et ce que tu en as appris</small></label><textarea id="r"></textarea></div></div>
         <label>Compétences montrées</label><div class="tags" id="comp"></div>
-        <div class="row"><button class="btn" id="save">Enregistrer</button><button class="btn ghost" id="polish">Version 90 s par Claude</button><button class="btn ghost" id="en">Version anglaise</button><button class="btn danger" id="del" hidden>Supprimer</button></div>
+        <div class="row"><button class="btn" id="save">Enregistrer</button><button class="btn ghost" id="polish">Version 90 s par l’IA</button><button class="btn ghost" id="en">Version anglaise</button><button class="btn danger" id="del" hidden>Supprimer</button></div>
         <div class="out" id="pout" hidden></div>
       </div>
     </div>
@@ -159,9 +159,9 @@ $('save').onclick=async()=>{const d=Object.assign({},sel?H[sel]:{},{titre:$('tit
 $('del').onclick=async()=>{if(!sel)return;const b=$('del');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer ?';setTimeout(()=>{b.dataset.c='';b.textContent='Supprimer'},2500);return}
   const id=sel;delete H[id];edit(null);await Store.del('histoires',id);b.dataset.c='';b.textContent='Supprimer'};
 async function rewrite(lang){const h={titre:$('titre').value,s:$('s').value,t:$('t').value,a:$('a').value,r:$('r').value};if(!h.a&&!h.s)return;
-  const o=$('pout');o.hidden=false;o.textContent='Claude réécrit…';
+  const o=$('pout');o.hidden=false;o.textContent='L’IA réécrit…';
   const t=await askClaude(`Réécris cette expérience d'étudiant (business school ICHEC, Erasmus à Milan) en réponse d'entretien ${lang==='en'?'EN ANGLAIS, naturel et fluide':'en français oral, naturel'}, méthode STAR, environ 200 mots (90 secondes à voix haute). Phrases courtes, « je », un résultat concret à la fin et une phrase sur ce qu'il en a appris. N'invente aucun fait ni chiffre : si un chiffre manque, mets [chiffre]. Pas de titres ni de markdown.\n\nTitre : ${h.titre}\nSituation : ${h.s}\nTâche : ${h.t}\nAction : ${h.a}\nRésultat : ${h.r}`);
-  o.textContent=t||'Claude n\'est pas disponible ici. Ouvre la page dans Claude.';
+  o.textContent=t||'Ajoute ta clé Gemini gratuite dans Ma vie → Réglages.';
   if(t&&sel){H[sel][lang==='en'?'en':'v90']=t;await Store.put('histoires',sel,H[sel])}}
 $('polish').onclick=()=>rewrite('fr');$('en').onclick=()=>rewrite('en');
 
@@ -183,10 +183,10 @@ $('go').onclick=()=>{clearInterval(tm);let s=90;const f=()=>{$('timer').textCont
 function renderPrep(){const e=Object.entries(PR).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
   $('preps').innerHTML=e.length?e.map(([id,p])=>`<details class="card" style="margin-bottom:8px"><summary><b>${esc(p.entreprise)}</b> — ${esc(p.poste||'')} <span class="sub">${esc(p.date||'')}</span></summary><div class="out">${esc(p.texte)}</div></details>`).join(''):'<p class="empty">Rien pour l\'instant.</p>'}
 $('prep').onclick=async()=>{const co=$('co').value.trim(),ro=$('role').value.trim();if(!co){$('co').focus();return}
-  const o=$('prepout');o.hidden=false;o.textContent='Claude cherche des infos sur '+co+'…';
+  const o=$('prepout');o.hidden=false;o.textContent='L’IA cherche des infos sur '+co+'…';
   const hs=Object.values(H).map(h=>`- ${h.titre} (${(h.competences||[]).join(', ')}) : ${h.r||h.a||''}`).join('\n')||'aucune';
   const t=await askClaude(`Un étudiant en business (ICHEC Bruxelles, Erasmus Politecnico di Milano) prépare un entretien chez ${co} pour : ${ro||'un stage'}. Cherche sur le web ce que l'entreprise valorise et comment se passent ses entretiens. Réponds en français, sans markdown, en 4 parties courtes séparées par une ligne vide : 1) Ce qu'il faut savoir sur ${co} (3 lignes, faits récents). 2) 6 questions probables. 3) Pour chacune, l'histoire de sa banque à utiliser (titre exact) ou « à préparer ». 4) 2 questions intelligentes à poser à la fin.\n\nSes histoires :\n${hs}`,{webSearch:true});
-  o.textContent=t||'Claude n\'est pas disponible ici.';
+  o.textContent=t||'IA indisponible : ajoute ta clé Gemini gratuite dans Ma vie → Réglages.';
   if(t){const id=Store.id();PR[id]={entreprise:co,poste:ro,texte:t,date:today()};renderPrep();await Store.put('preparations',id,PR[id])}};
 
 (async()=>{const load=async()=>{[H,PR]=await Promise.all([Store.list('histoires'),Store.list('preparations')]);const r=await Store.list('reglages');M=r.mapping||{};renderList();renderQ();renderPrep()};

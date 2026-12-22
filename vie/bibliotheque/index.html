@@ -42,7 +42,7 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 <div class="wrap">
   <h1>La bibliothèque de ta vie</h1>
   <p class="sub">Livres, articles, newsletters, vidéos : tout ce que tu lis ou regardes, et surtout ce que tu en retiens.</p>
-  <form class="ask" id="askF"><input id="q" placeholder="Qu'est-ce que j'ai appris sur… (ex. la discipline, le focus)"><button class="btn">Chercher</button><button class="btn ghost" type="button" id="askAi">Demander à Claude</button></form>
+  <form class="ask" id="askF"><input id="q" placeholder="Qu'est-ce que j'ai appris sur… (ex. la discipline, le focus)"><button class="btn">Chercher</button><button class="btn ghost" type="button" id="askAi">Demander à l’IA</button></form>
   <div class="res" id="res"></div>
   <div class="cols">
     <div class="card"><h2>Ajouter</h2>
@@ -84,7 +84,7 @@ function search(q){const w=q.toLowerCase().replace(/qu'est-ce que j'ai appris su
   const hl=s=>{let r=esc(s);w.forEach(k=>{r=r.replace(new RegExp('('+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')});return r};
   $('res').innerHTML=hits.length?hits.slice(0,6).map(([,x])=>`<div class="r"><b>${hl(x.titre)}</b> <span class="status">${esc(x.auteur||'')}</span><div>${hl((x.notes||'').slice(0,300))}</div></div>`).join(''):'<p class="status">Rien trouvé dans tes notes.</p>';return hits.map(h=>h[1])}
 $('askF').addEventListener('submit',e=>{e.preventDefault();search($('q').value)});
-$('askAi').onclick=async()=>{const q=$('q').value.trim();if(!q)return;const items=Object.values(L).map(x=>({titre:x.titre,auteur:x.auteur,notes:x.notes}));$('res').innerHTML='<p class="status">Claude relit ta bibliothèque…</p>';
+$('askAi').onclick=async()=>{const q=$('q').value.trim();if(!q)return;const items=Object.values(L).map(x=>({titre:x.titre,auteur:x.auteur,notes:x.notes}));$('res').innerHTML='<p class="status">L’IA relit ta bibliothèque…</p>';
   const r=await askClaude(`Voici la bibliothèque personnelle de quelqu'un (titres et notes qu'il a prises). Réponds à sa question en français en t'appuyant UNIQUEMENT sur ses notes, en citant le titre de chaque source entre guillemets. Si ses notes ne disent rien sur le sujet, dis-le et propose quoi lire dans sa liste. Question : ${q}\nBibliothèque : ${JSON.stringify(items)}`);
   if(!r){search(q);return}$('res').innerHTML=`<div class="card out">${esc(r)}</div>`};
 async function load(){L=await Store.list('elements');render()}

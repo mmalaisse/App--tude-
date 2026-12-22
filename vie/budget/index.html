@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Budget Erasmus</title>
-<meta name="claude:search" content="Suivi de budget étudiant pour un Erasmus à Milan : budget du mois, dépenses rapides par catégorie, frais fixes, reste à dépenser par jour et cagnotte voyages, conseils de Claude. Style ticket de caisse sur fond crème, accent vert foncé.">
+<meta name="claude:search" content="Suivi de budget étudiant pour un Erasmus à Milan : budget du mois, dépenses rapides par catégorie, frais fixes, reste à dépenser par jour et cagnotte voyages, conseils de l’IA. Style ticket de caisse sur fond crème, accent vert foncé.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -119,7 +119,7 @@ input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var
         <div><div class="num" style="font-size:22px;font-weight:600" id="goaltxt">—</div><div class="sub" style="margin:4px 0" id="goalsub"></div></div></div>
       <div class="row" style="margin-top:12px"><input id="gname" placeholder="Objectif (ex. week-end à Rome)" aria-label="Nom de l'objectif"><input id="gamt" inputmode="decimal" placeholder="€" aria-label="Montant de l'objectif" style="flex:0 1 100px"><button class="btn ghost" id="gsave">Enregistrer</button></div>
       <div class="row" style="margin-top:8px"><label style="flex:1 1 160px">Déjà dans la cagnotte (€)<input id="gin" inputmode="decimal" class="num"></label><button class="btn ghost" id="gplus" style="align-self:flex-end">+ épargne du mois</button></div>
-      <h2 style="margin-top:22px">Conseil de Claude</h2>
+      <h2 style="margin-top:22px">Conseil de l’IA</h2>
       <button class="btn" id="ask">Analyser mon mois</button>
       <div class="advice" id="advice" hidden></div>
     </section>
@@ -193,10 +193,10 @@ $('gin').onchange=()=>{S.cagnotte=num($('gin').value);render();saveS()};
 $('gplus').onclick=()=>{const k=mk(cur);if(S.versements&&S.versements[k]){toast('Déjà ajoutée pour ce mois');return}S.versements=Object.assign({},S.versements,{[k]:num(S.epargne)});S.cagnotte=num(S.cagnotte)+num(S.epargne);render();saveS();toast('Cagnotte : +'+eur0(num(S.epargne)))};
 $('prev').onclick=()=>{cur.setMonth(cur.getMonth()-1);render()};
 $('next').onclick=()=>{cur.setMonth(cur.getMonth()+1);render()};
-$('ask').onclick=async()=>{const b=$('ask');b.disabled=true;b.textContent='Claude regarde…';
+$('ask').onclick=async()=>{const b=$('ask');b.disabled=true;b.textContent='L’IA regarde…';
   const list=monthData().map(([,d])=>`${d.date} ${CL[d.categorie]} ${d.montant}€ ${d.note||''}`).join('\n');
   const t=await askClaude(`Tu aides un étudiant belge en Erasmus à Milan à tenir son budget. Mois : ${$('mlabel').textContent}. Revenus ${num(S.revenus)} €, épargne voulue ${num(S.epargne)} €, frais fixes : ${Object.values(F).map(f=>f.nom+' '+f.montant+'€').join(', ')||'aucun'}. Objectif voyage : ${S.objectifNom||'aucun'} ${S.objectifMontant||''}. Dépenses :\n${list||'aucune'}\n\nRéponds en français, tutoiement, 6 lignes maximum : 1) où part l'argent, 2) une alerte s'il y en a une, 3) deux astuces concrètes et locales à Milan pour économiser sur ses plus grosses catégories (ex. abonnement ATM étudiant, aperitivo, marchés), 4) une phrase d'encouragement. Pas de titres ni de markdown.`);
-  b.disabled=false;b.textContent='Analyser mon mois';const a=$('advice');a.hidden=false;a.textContent=t||'Claude n\'est pas disponible ici. Ouvre la page dans Claude pour avoir un conseil.'};
+  b.disabled=false;b.textContent='Analyser mon mois';const a=$('advice');a.hidden=false;a.textContent=t||'IA indisponible : ajoute ta clé Gemini gratuite dans Ma vie → Réglages. Ajoute ta clé Gemini gratuite dans Ma vie → Réglages.'};
 
 (async()=>{
   [D,F]=await Promise.all([Store.list('depenses'),Store.list('fixes')]);

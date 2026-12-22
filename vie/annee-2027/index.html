@@ -139,7 +139,7 @@ dialog form{display:grid;gap:10px}
     </div>
   </div></div>
   <h3 style="margin-top:28px">D'où tu viens</h3>
-  <div class="past"><figure style="margin:0"><img src="vision-2025.jpg" alt="Vision board 2025 : photo, cinéma, discipline, guitare, permis, lecture, salle et course"><figcaption class="status">2025 · My year</figcaption></figure><figure style="margin:0"><img src="vision-2026.jpg" alt="Vision board 2026 : DJ et musique, running, vélo, voyages, bureau, temps d'écran bas"><figcaption class="status">2026 · 2026 is my year</figcaption></figure></div>
+  <div class="past"><figure style="margin:0"><img src="vision-2025.jpg" onerror="this.closest('figure').hidden=true" alt="Vision board 2025 : photo, cinéma, discipline, guitare, permis, lecture, salle et course"><figcaption class="status">2025 · My year</figcaption></figure><figure style="margin:0"><img src="vision-2026.jpg" onerror="this.closest('figure').hidden=true" alt="Vision board 2026 : DJ et musique, running, vélo, voyages, bureau, temps d'écran bas"><figcaption class="status">2026 · 2026 is my year</figcaption></figure></div>
 </section>
 
 <section class="view" id="v-jour">
@@ -256,7 +256,11 @@ document.addEventListener('change',async e=>{const g=e.target.dataset.goal;if(g)
 $('file').addEventListener('change',async()=>{
   const f=$('file').files[0];if(!f)return;$('file').value='';
   let assets=null;try{assets=await window.claude?.use?.('assets')}catch{}
-  if(!assets){$('st').textContent='Pour ajouter des photos, ouvre cette page dans Claude.';return}
+  if(!assets){
+    // hors de l’IA : la photo est réduite et gardée sur cet appareil (et dans la synchro Drive)
+    try{const url=await new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,700/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};img.onerror=rej;img.src=URL.createObjectURL(f)});
+      const id=Store.id();photos[id]={url,t:Date.now()};render();await Store.put('photos',id,photos[id]);$('st').textContent='Photo ajoutée'}catch{$('st').textContent='Photo illisible'}
+    return}
   try{$('st').textContent='Envoi de la photo…';const r=await assets.upload(f);const id=Store.id();photos[id]={url:r.url,asset:r.id,t:Date.now()};render();await Store.put('photos',id,photos[id]);$('st').textContent='Photo ajoutée'}catch(err){$('st').textContent='Photo refusée : '+(err.message||err.code)}
 });
 

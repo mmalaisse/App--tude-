@@ -149,7 +149,7 @@ label{font-size:13px;color:var(--mute);display:block}
   <div class="c"><h3>Semaine test avec la montre</h3><p>Porte ta montre 7 jours d'affilée, jour et nuit. Chaque jour rempli (à la main ou importé) s'allume. Au bout de 7 jours, lance l'analyse.</p>
     <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label>Début de la semaine test<input id="tStart" type="date"></label><button class="btn ghost" id="tSave">Démarrer</button></div>
     <div class="days" id="tDays" style="margin-top:14px"></div>
-    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="analyse">Analyser avec Claude</button><span class="status" id="aSt"></span></div>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="analyse">Analyser avec l’IA</button><span class="status" id="aSt"></span></div>
     <p class="out" id="aOut"></p>
   </div>
 </section>
@@ -228,9 +228,9 @@ $('tSave').onclick=async()=>{T={...T,debut:$('tStart').value||today()};render();
 $('analyse').onclick=async()=>{
   const d=T.debut?[...Array(7)].map((_,i)=>today(add(D(T.debut),i))):last(7);
   const data={jours:d.map(x=>({date:x,...(J[x]||{})})),seances:Object.values(S).filter(s=>d.includes(s.date)),plan:P};
-  $('aSt').textContent='Claude analyse ta semaine…';
+  $('aSt').textContent='L’IA analyse ta semaine…';
   const t=await askClaude(`Tu es un coach sportif et de récupération. Analyse cette semaine de données d'un étudiant sportif (course, kick boxing). Réponds en français, ton direct, en 4 parties courtes avec des puces : 1) Ce qui va bien, 2) Ce qui coince (sommeil, récupération, charge), 3) Les liens que tu vois (ex. sommeil court → VFC basse le lendemain), 4) Trois actions concrètes pour la semaine prochaine. Si des données manquent, dis-le simplement. Données : ${JSON.stringify(data)}`,{modelTier:'default'});
-  if(!t){$('aSt').textContent='L\'analyse marche quand la page est ouverte dans Claude.';return}
+  if(!t){$('aSt').textContent='L\'Ajoute ta clé Gemini gratuite dans Ma vie → Réglages.';return}
   $('aOut').textContent=t;$('aSt').textContent='Analyse du '+today();T={...T,analyse:t};await Store.put('test','semaine',T)};
 $('imp').addEventListener('change',async()=>{const f=$('imp').files[0];if(!f)return;const txt=await f.text();let rows=[];try{if(f.name.endsWith('.json')){const j=JSON.parse(txt);rows=Array.isArray(j)?j:(j.jours||j.days||[])}else{const L=txt.trim().split(/\r?\n/),h=L[0].split(/[;,]/).map(x=>x.trim().toLowerCase());rows=L.slice(1).map(l=>{const c=l.split(/[;,]/);return Object.fromEntries(h.map((k,i)=>[k,c[i]?.trim()]))})}}catch(err){$('impSt').textContent='Fichier illisible';return}
   let nj=0,ns=0;for(const r of rows){const ds=(r.date||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(ds))continue;if(r.type||r.duree){const id=Store.id();S[id]={date:ds,type:r.type||'Autre',duree:num(r.duree||''),distance:num(r.distance||''),effort:num(r.effort||''),fc:num(r.fc||''),note:'importé'};await Store.put('seances',id,S[id]);ns++}else{const d={...(J[ds]||{})};for(const k of ['sommeil','vfc','fc_repos','fatigue','poids','pas','proteines'])if(r[k]!=null&&r[k]!=='')d[k]=+String(r[k]).replace(',','.');d.source='import';J[ds]=d;await Store.put('jours',ds,d);nj++}}

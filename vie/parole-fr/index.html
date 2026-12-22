@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Parole</title>
-<meta name="claude:search" content="Coach d'expression orale en français : on parle au micro sur un sujet, une question d'entretien ou un pitch, et la page mesure le débit, les tics de langage comme « du coup » ou « genre », les pauses et la richesse du vocabulaire, puis Claude donne des conseils et une version reformulée. Trois mots de vocabulaire par jour et une courbe de progression. Ambiance studio d'enregistrement sombre avec voyant « on air » orange.">
+<meta name="claude:search" content="Coach d'expression orale en français : on parle au micro sur un sujet, une question d'entretien ou un pitch, et la page mesure le débit, les tics de langage comme « du coup » ou « genre », les pauses et la richesse du vocabulaire, puis L’IA donne des conseils et une version reformulée. Trois mots de vocabulaire par jour et une courbe de progression. Ambiance studio d'enregistrement sombre avec voyant « on air » orange.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -16,18 +16,18 @@
 <body>
 <div class="wrap">
   <h1>Parle mieux, chaque jour</h1>
-  <p class="sub">5 minutes par jour : tu parles, je mesure ton débit, tes pauses et tes tics, et Claude te coache. Pour les entretiens, les oraux et la prise de parole en public.</p>
+  <p class="sub">5 minutes par jour : tu parles, je mesure ton débit, tes pauses et tes tics, et L’IA te coache. Pour les entretiens, les oraux et la prise de parole en public.</p>
   <div class="modes" id="modes"></div>
   <p class="status" id="mDesc" style="margin:6px 0 0"></p>
   <div class="stage">
     <div class="studio">
       <div id="prompt"></div>
-      <div class="row"><button class="btn ghost" id="next">Autre sujet</button><button class="btn ghost" id="aiTopic">Sujet par Claude</button><button class="btn ghost needTts" id="listen" hidden>Écouter le modèle</button></div>
+      <div class="row"><button class="btn ghost" id="next">Autre sujet</button><button class="btn ghost" id="aiTopic">Sujet par l’IA</button><button class="btn ghost needTts" id="listen" hidden>Écouter le modèle</button></div>
       <div class="live" id="live">Appuie sur le bouton et parle.</div>
       <div class="mic"><button id="rec">Parler</button><div><div id="clock">1:00</div><div class="status" id="micInfo"></div></div></div>
       <details><summary style="cursor:pointer">Pas de micro ? Écris ou colle ce que tu as dit</summary><textarea id="typed" rows="4" style="color:#fff;border-color:#fff6;margin-top:8px"></textarea><div class="row" style="margin-top:8px"><input id="typedSecs" type="number" placeholder="Durée en secondes" style="color:#fff;border-color:#fff6;flex:1"><button class="btn ghost" id="analyseTyped">Analyser</button></div></details>
     </div>
-    <div class="card" id="result"><h2>Ton résultat</h2><p class="status">Après ta prise de parole : ton score, ton débit, tes tics, tes pauses et les conseils de Claude.</p>
+    <div class="card" id="result"><h2>Ton résultat</h2><p class="status">Après ta prise de parole : ton score, ton débit, tes tics, tes pauses et les conseils de l’IA.</p>
       <div class="tips">
         <div class="tip"><b>Le bon débit</b>Entre 130 et 170 mots par minute. Plus lent pour un discours, plus vif pour un pitch.</div>
         <div class="tip"><b>La pause plutôt que « euh »</b>Quand tu cherches un mot, tais-toi une seconde : ça paraît réfléchi, pas hésitant.</div>
@@ -37,7 +37,7 @@
   </div>
 
   <section>
-    <div class="row" style="justify-content:space-between"><h2>Tes 3 mots du jour</h2><button class="btn" id="newWords">Nouveaux mots avec Claude</button></div>
+    <div class="row" style="justify-content:space-between"><h2>Tes 3 mots du jour</h2><button class="btn" id="newWords">Nouveaux mots avec l’IA</button></div>
     <p class="status" style="margin:-4px 0 10px">Défi : place-les dans ta prise de parole d'aujourd'hui.</p>
     <div class="grid3" id="words"></div>
   </section>
@@ -83,7 +83,7 @@ words:[
 coachPrompt:(s,m)=>`Tu es un coach d'expression orale francophone exigeant et bienveillant. L'élève est un étudiant qui veut mieux parler pour des entretiens et des prises de parole en public. Exercice : « ${m.name} ». Sujet : « ${s.sujet} ». Transcription (la reconnaissance vocale peut avoir effacé des « euh ») : « ${s.texte} ». Mesures : ${s.wpm} mots/min (idéal 130-170), tics ${JSON.stringify(s.tics)}, ${s.ticsMin} tics par minute, richesse du vocabulaire ${s.richesse} %, ${s.pausesLongues} pauses trop longues, mots répétés : ${s.motsRepetes.join(', ')||'aucun'}. Réponds en français, en tutoyant, sans titre, en 4 parties courtes : 1) Ce qui est bien (1 phrase). 2) Les 2 points à travailler en priorité, concrets. 3) Trois mots ou expressions plus précis ou plus soutenus pour remplacer ce qu'il a dit (format : « dit » → « mieux »). 4) Une version reformulée de son passage en 3 à 4 phrases, claire, structurée, sans tics.`,
 topicPrompt:m=>m.read?'Écris une seule phrase de 25 à 40 mots, style discours inspirant, avec des barres « / » là où il faut marquer une pause. Réponds avec la phrase seule.':`Propose un seul sujet ou une seule question pour l'exercice « ${m.name} » (${m.desc}) adapté à un étudiant en école de commerce, sportif et créatif. Réponds avec le sujet seul, en une phrase.`,
 wordsPrompt:k=>`Donne 3 mots ou expressions de français soutenu mais utiles à l'oral (entretiens, présentations), différents de : ${k.join(', ')}. Réponds uniquement en JSON : [{"mot":"…","sens":"définition simple","exemple":"phrase d'exemple naturelle"}]`,
-t:{micDict:'Micro : transcription par Claude',micBrowser:'Micro : reconnaissance du navigateur',micNone:'Micro indisponible ici : écris ton texte en dessous',listening:'Je t\'écoute…',stop:'Stop',rec:'Parler',typeIt:'Micro indisponible : écris ce que tu as dit dans le champ ci-dessous.',micRefused:'Micro refusé. Autorise-le dans le menu Permissions de la page.',nothing:'Je n\'ai rien entendu. Réessaie un peu plus près du micro.',noTics:'Aucun tic détecté, bravo',accuracy:'% de mots bien prononcés',score:'sur 100',pace:'Débit',wpm:'mots/min',ticsMin:'Tics par minute',vocab:'Richesse du vocabulaire',pauses:'Pauses',tooLong:'trop longues',missHint:'Mots en rouge : non reconnus. Clique pour les entendre.',ticsTitle:'Tes tics',repeated:'Mots trop répétés',coach:'Le conseil de Claude',coachWait:'Claude analyse ta prise de parole…',coachOff:'Les conseils de Claude s\'affichent quand la page est ouverte dans Claude.',readThis:'Lis à voix haute',yourTopic:'Ton sujet',thinking:'Claude réfléchit…',hear:'Écouter',sessions:'Séances',streak:'Série',days:'jours',avgScore:'Score moyen',noSessions:'Ta première séance apparaîtra ici.',noTicsYet:'Pas encore de données.'}
+t:{micDict:'Micro : transcription par l’IA',micBrowser:'Micro : reconnaissance du navigateur',micNone:'Micro indisponible ici : écris ton texte en dessous',listening:'Je t\'écoute…',stop:'Stop',rec:'Parler',typeIt:'Micro indisponible : écris ce que tu as dit dans le champ ci-dessous.',micRefused:'Micro refusé. Autorise-le dans le menu Permissions de la page.',nothing:'Je n\'ai rien entendu. Réessaie un peu plus près du micro.',noTics:'Aucun tic détecté, bravo',accuracy:'% de mots bien prononcés',score:'sur 100',pace:'Débit',wpm:'mots/min',ticsMin:'Tics par minute',vocab:'Richesse du vocabulaire',pauses:'Pauses',tooLong:'trop longues',missHint:'Mots en rouge : non reconnus. Clique pour les entendre.',ticsTitle:'Tes tics',repeated:'Mots trop répétés',coach:'Le conseil de l’IA',coachWait:'L’IA analyse ta prise de parole…',coachOff:'Les conseils de l’IA s\'Ajoute ta clé Gemini gratuite dans Ma vie → Réglages.',readThis:'Lis à voix haute',yourTopic:'Ton sujet',thinking:'L’IA réfléchit…',hear:'Écouter',sessions:'Séances',streak:'Série',days:'jours',avgScore:'Score moyen',noSessions:'Ta première séance apparaîtra ici.',noTicsYet:'Pas encore de données.'}
 };
 </script>
 <script src="../commun/parole.js"></script>

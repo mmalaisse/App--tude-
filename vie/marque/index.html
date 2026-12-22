@@ -50,7 +50,7 @@ input,textarea,select{font:16px Inter;color:var(--ink);background:transparent;bo
     <label for="act">Ce que tu fais</label><input id="act" placeholder="ex. vidéos, musique, sport">
     <label for="val">Tes valeurs (3 mots)</label><input id="val" placeholder="ex. discipline, créativité, liberté">
     <label for="ton">Ton</label><select id="ton"><option value="chaud">Chaleureux</option><option value="premium">Premium</option><option value="energie">Énergique</option><option value="calme">Calme</option><option value="brut">Brut, street</option></select>
-    <div class="row"><button class="btn" id="gen">Nouvelle palette</button><button class="btn ghost" id="ai">Proposer avec Claude</button></div>
+    <div class="row"><button class="btn" id="gen">Nouvelle palette</button><button class="btn ghost" id="ai">Proposer avec l’IA</button></div>
     <p class="status" id="st"></p>
     <h2>Mes kits enregistrés</h2><div id="saved" class="comp"></div>
     <div class="row"><button class="btn ghost" id="save">Enregistrer ce kit</button><button class="btn ghost" id="copy">Copier les couleurs</button></div>
@@ -93,9 +93,9 @@ $('gen').onclick=()=>{gen();render()};
 document.addEventListener('click',async e=>{const l=e.target.closest('[data-lock]');if(l){K.lock[+l.dataset.lock]=!K.lock[+l.dataset.lock];save();render()}const ld=e.target.closest('[data-load]');if(ld){K={...saved[ld.dataset.load]};['nom','act','val','ton'].forEach(i=>$(i).value=K[i]||'');render()}});
 $('save').onclick=async()=>{const id=Store.id();saved[id]=JSON.parse(JSON.stringify(K));render();await Store.put('kits',id,saved[id]);$('st').textContent='Kit enregistré'};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(K.pal.map((c,i)=>['Principale','Accent','Soutien','Encre','Fond'][i]+' '+c).join('\n'));$('st').textContent='Couleurs copiées'}catch{$('st').textContent=K.pal.join(' · ')}};
-$('ai').onclick=async()=>{$('st').textContent='Claude réfléchit à ta marque…';const r=await askClaude(`Propose un kit de marque. Marque : ${K.nom}. Activité : ${K.act}. Valeurs : ${K.val}. Ton : ${K.ton}. Réponds en JSON strict : {"pal":["#hex principale","#hex accent","#hex soutien","#hex encre très foncée","#hex fond très clair"],"titre":"une police Google Fonts pour les titres","texte":"une police Google Fonts pour le texte","slogan":"une phrase d'accroche en français"}`);
-  if(!r){$('st').textContent='Disponible quand la page est ouverte dans Claude.';return}
-  try{const j=JSON.parse(r.slice(r.indexOf('{'),r.lastIndexOf('}')+1));if(Array.isArray(j.pal)&&j.pal.every(c=>/^#[0-9a-f]{6}$/i.test(c)))K.pal=j.pal.slice(0,5);if(j.titre&&j.texte&&/^[\w ]+$/.test(j.titre+j.texte))K.fonts=[[j.titre,'serif'],[j.texte,'sans-serif']];K.slogan=String(j.slogan||'');save();render();$('st').textContent='Proposition de Claude'}catch{$('st').textContent='Réponse illisible, réessaie'}};
+$('ai').onclick=async()=>{$('st').textContent='L’IA réfléchit à ta marque…';const r=await askClaude(`Propose un kit de marque. Marque : ${K.nom}. Activité : ${K.act}. Valeurs : ${K.val}. Ton : ${K.ton}. Réponds en JSON strict : {"pal":["#hex principale","#hex accent","#hex soutien","#hex encre très foncée","#hex fond très clair"],"titre":"une police Google Fonts pour les titres","texte":"une police Google Fonts pour le texte","slogan":"une phrase d'accroche en français"}`);
+  if(!r){$('st').textContent='Ajoute ta clé Gemini gratuite dans Ma vie → Réglages.';return}
+  try{const j=JSON.parse(r.slice(r.indexOf('{'),r.lastIndexOf('}')+1));if(Array.isArray(j.pal)&&j.pal.every(c=>/^#[0-9a-f]{6}$/i.test(c)))K.pal=j.pal.slice(0,5);if(j.titre&&j.texte&&/^[\w ]+$/.test(j.titre+j.texte))K.fonts=[[j.titre,'serif'],[j.texte,'sans-serif']];K.slogan=String(j.slogan||'');save();render();$('st').textContent='Proposition de l’IA'}catch{$('st').textContent='Réponse illisible, réessaie'}};
 async function load(){const b=(await Store.list('brouillon')).actuel;if(b)K={...K,...b};saved=await Store.list('kits');['nom','act','val','ton'].forEach(i=>$(i).value=K[i]||'');if(!K.ton)K.ton='chaud';$('ton').value=K.ton;render()}
 load();Store.onLive(load);
 }

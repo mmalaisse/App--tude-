@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Speak English</title>
-<meta name="claude:search" content="Coach de prononciation et d'expression orale en anglais : on lit des phrases à voix haute et la page montre les mots mal prononcés, on écoute le modèle, on travaille les sons difficiles comme th, ship et sheep, puis on s'entraîne aux entretiens et au small talk en anglais avec les conseils de Claude. Progression et trois mots par jour. Ambiance bleu nuit et rouge.">
+<meta name="claude:search" content="Coach de prononciation et d'expression orale en anglais : on lit des phrases à voix haute et la page montre les mots mal prononcés, on écoute le modèle, on travaille les sons difficiles comme th, ship et sheep, puis on s'entraîne aux entretiens et au small talk en anglais avec les conseils de l’IA. Progression et trois mots par jour. Ambiance bleu nuit et rouge.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -16,13 +16,13 @@
 <body>
 <div class="wrap">
   <h1>Speak English with confidence</h1>
-  <p class="sub">Prononciation et expression orale : tu lis ou tu parles, je repère les mots mal prononcés, tes tics et ton débit, et Claude te corrige comme un prof particulier.</p>
+  <p class="sub">Prononciation et expression orale : tu lis ou tu parles, je repère les mots mal prononcés, tes tics et ton débit, et L’IA te corrige comme un prof particulier.</p>
   <div class="modes" id="modes"></div>
   <p class="status" id="mDesc" style="margin:6px 0 0"></p>
   <div class="stage">
     <div class="studio">
       <div id="prompt"></div>
-      <div class="row"><button class="btn ghost" id="next">Autre phrase</button><button class="btn ghost" id="aiTopic">Nouvelle par Claude</button><button class="btn ghost needTts" id="listen" hidden>Écouter le modèle</button><button class="btn ghost needTts" id="slow" hidden>Lentement</button></div>
+      <div class="row"><button class="btn ghost" id="next">Autre phrase</button><button class="btn ghost" id="aiTopic">Nouvelle par l’IA</button><button class="btn ghost needTts" id="listen" hidden>Écouter le modèle</button><button class="btn ghost needTts" id="slow" hidden>Lentement</button></div>
       <div class="live" id="live">Appuie sur le bouton et parle en anglais.</div>
       <div class="mic"><button id="rec">Speak</button><div><div id="clock">0:00</div><div class="status" id="micInfo"></div></div></div>
       <details><summary style="cursor:pointer">Pas de micro ? Écris ce que tu as dit</summary><textarea id="typed" rows="4" style="color:#fff;border-color:#fff6;margin-top:8px"></textarea><div class="row" style="margin-top:8px"><input id="typedSecs" type="number" placeholder="Durée en secondes" style="color:#fff;border-color:#fff6;flex:1"><button class="btn ghost" id="analyseTyped">Analyser</button></div></details>
@@ -38,7 +38,7 @@
   </div>
 
   <section>
-    <div class="row" style="justify-content:space-between"><h2>Tes 3 mots du jour</h2><button class="btn" id="newWords">Nouveaux mots avec Claude</button></div>
+    <div class="row" style="justify-content:space-between"><h2>Tes 3 mots du jour</h2><button class="btn" id="newWords">Nouveaux mots avec l’IA</button></div>
     <p class="status" style="margin:-4px 0 10px">Écoute-les, répète-les trois fois, puis place-les dans ta prochaine réponse.</p>
     <div class="grid3" id="words"></div>
   </section>
@@ -81,7 +81,7 @@ words:[
 coachPrompt:(s,m)=>m.read?`Tu es un professeur d'anglais spécialiste de la prononciation pour les francophones. L'élève devait lire : « ${s.sujet} ». La reconnaissance vocale a entendu : « ${s.texte} ». Mots bien reconnus : ${s.juste} %. Réponds en français, en tutoyant, court et concret : 1) les mots ou sons probablement mal prononcés et pourquoi (erreurs typiques des francophones), 2) pour chacun, comment placer la bouche ou la langue, avec une écriture phonétique simple (ex. « THINK = langue entre les dents »), 3) un mini exercice de 30 secondes à refaire.`:`Tu es un coach d'anglais oral pour un étudiant francophone qui prépare des entretiens. Exercice : « ${m.name} ». Question : « ${s.sujet} ». Ce qu'il a dit (transcription) : « ${s.texte} ». Débit ${s.wpm} mots/min, tics ${JSON.stringify(s.tics)}, richesse ${s.richesse} %. Réponds en français, en tutoyant, en 4 parties courtes : 1) ce qui est bien, 2) les erreurs de grammaire ou de vocabulaire (format : « dit » → « correct ») et les faux amis, 3) les mots probablement difficiles à prononcer pour lui, 4) une meilleure réponse modèle en anglais de 4 à 5 phrases, naturelle et professionnelle.`,
 topicPrompt:m=>m.read?`Write one English sentence of 12 to 20 words for a French speaker to practise pronunciation (${m.name}: ${m.desc}). Include several "th", "h" or long/short vowel sounds. Reply with the sentence only.`:`Give one English question for the exercise "${m.name}" (${m.desc}) for a business student who loves sport and creative projects. Reply with the question only.`,
 wordsPrompt:k=>`Donne 3 mots ou expressions anglais utiles pour des entretiens ou des présentations, souvent mal prononcés ou mal utilisés par les francophones, différents de : ${k.join(', ')}. Réponds uniquement en JSON : [{"mot":"…","sens":"traduction et astuce de prononciation en français","exemple":"exemple en anglais"}]`,
-t:{micDict:'Micro : transcription par Claude',micBrowser:'Micro : reconnaissance du navigateur',micNone:'Micro indisponible ici : écris ton texte en dessous',listening:'Listening…',stop:'Stop',rec:'Speak',typeIt:'Micro indisponible : écris ce que tu as dit dans le champ ci-dessous.',micRefused:'Micro refusé. Autorise-le dans le menu Permissions de la page.',nothing:'Je n\'ai rien entendu. Réessaie un peu plus près du micro.',noTics:'Aucun tic détecté, bravo',accuracy:'% de mots bien reconnus',score:'sur 100',pace:'Débit',wpm:'mots/min',ticsMin:'Tics par minute',vocab:'Richesse du vocabulaire',pauses:'Pauses',tooLong:'trop longues',missHint:'Mots en rouge : à retravailler. Clique pour les entendre.',ticsTitle:'Tes tics',repeated:'Mots trop répétés',coach:'Le conseil de Claude',coachWait:'Claude analyse ta prononciation…',coachOff:'Les conseils de Claude s\'affichent quand la page est ouverte dans Claude.',readThis:'Read aloud',yourTopic:'Question',thinking:'Claude réfléchit…',hear:'Écouter',sessions:'Séances',streak:'Série',days:'jours',avgScore:'Score moyen',noSessions:'Ta première séance apparaîtra ici.',noTicsYet:'Pas encore de données.'}
+t:{micDict:'Micro : transcription par l’IA',micBrowser:'Micro : reconnaissance du navigateur',micNone:'Micro indisponible ici : écris ton texte en dessous',listening:'Listening…',stop:'Stop',rec:'Speak',typeIt:'Micro indisponible : écris ce que tu as dit dans le champ ci-dessous.',micRefused:'Micro refusé. Autorise-le dans le menu Permissions de la page.',nothing:'Je n\'ai rien entendu. Réessaie un peu plus près du micro.',noTics:'Aucun tic détecté, bravo',accuracy:'% de mots bien reconnus',score:'sur 100',pace:'Débit',wpm:'mots/min',ticsMin:'Tics par minute',vocab:'Richesse du vocabulaire',pauses:'Pauses',tooLong:'trop longues',missHint:'Mots en rouge : à retravailler. Clique pour les entendre.',ticsTitle:'Tes tics',repeated:'Mots trop répétés',coach:'Le conseil de l’IA',coachWait:'L’IA analyse ta prononciation…',coachOff:'Les conseils de l’IA s\'Ajoute ta clé Gemini gratuite dans Ma vie → Réglages.',readThis:'Read aloud',yourTopic:'Question',thinking:'L’IA réfléchit…',hear:'Écouter',sessions:'Séances',streak:'Série',days:'jours',avgScore:'Score moyen',noSessions:'Ta première séance apparaîtra ici.',noTicsYet:'Pas encore de données.'}
 };
 </script>
 <script src="../commun/parole.js"></script>

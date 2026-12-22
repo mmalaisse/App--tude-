@@ -64,7 +64,7 @@ ol.imp li b{background:var(--acc);color:#fff;border-radius:50%;width:24px;height
         <p class="status" id="wTxt"></p>
         <h2 style="margin-top:16px;font-size:20px">À améliorer</h2>
         <ol class="imp" id="imp"></ol>
-        <div class="row"><button class="btn ghost" id="ai">Bilan de la semaine avec Claude</button></div>
+        <div class="row"><button class="btn ghost" id="ai">Bilan de la semaine avec l’IA</button></div>
         <p class="out" id="aiOut"></p>
       </div>
     </div>
@@ -98,9 +98,9 @@ function render(){
   const all=Object.entries(B).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,14);
   $('hist').innerHTML=all.length?all.map(([ds,v])=>`<div class="h"><time>${esc(D(ds).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}))}</time><div>${v.plus?`<div class="plus">+ ${esc(v.plus)}</div>`:''}${v.moins?`<div class="minus">− ${esc(v.moins)}</div>`:''}<div class="status">Énergie ${esc(v.energie??'–')} · Focus ${esc(v.focus??'–')}${v.demain?' · Demain : '+esc(v.demain):''}</div></div></div>`).join(''):'<p class="status">Ton premier bilan apparaîtra ici.</p>';
 }
-$('ai').onclick=async()=>{const d=wk().map(x=>({date:x,...(B[x]||{})}));$('aiOut').textContent='Claude relit ta semaine…';
+$('ai').onclick=async()=>{const d=wk().map(x=>({date:x,...(B[x]||{})}));$('aiOut').textContent='L’IA relit ta semaine…';
   const r=await askClaude(`Tu es un coach de productivité bienveillant mais direct. Voici les bilans du soir d'un étudiant sur 7 jours (énergie et focus sur 5). Réponds en JSON strict : {"texte":"bilan en français de 4 à 6 phrases","points":["3 actions concrètes et courtes pour la semaine suivante"]}. Données : ${JSON.stringify(d)}`);
-  if(!r){$('aiOut').textContent='Le bilan avec Claude marche quand la page est ouverte dans Claude.';return}
+  if(!r){$('aiOut').textContent='Ajoute ta clé Gemini gratuite dans Ma vie → Réglages.';return}
   let j;try{j=JSON.parse(r.slice(r.indexOf('{'),r.lastIndexOf('}')+1))}catch{j={texte:r,points:[]}}
   const key=today(add(new Date(),-((new Date().getDay()+6)%7)));W[key]=j;render();await Store.put('semaines',key,j)};
 async function load(){[B,W]=await Promise.all([Store.list('jours'),Store.list('semaines')]);fill();render()}
