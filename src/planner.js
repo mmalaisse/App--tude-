@@ -217,7 +217,7 @@ const BOX_DAYS = [0, 1, 2, 4, 8, 16];
 export function dueCards(deckFilter) {
   const t = todayISO();
   const out = [];
-  for (const d of get().decks) {
+  for (const d of get().decks) { if (d.archived) continue;
     if (deckFilter && !deckFilter(d)) continue;
     for (const c of d.cards) if (!c.due || c.due <= t) out.push({ deck: d, card: c });
   }

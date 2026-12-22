@@ -5,7 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { pdfTextFromBase64 } from "./files.js";
 
 const MODEL = "claude-opus-5-5";
-const GEMINI_MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
+const GEMINI_MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta";
 
 // Les clés viennent des réglages (branché par main.js)
@@ -84,13 +84,15 @@ async function toContents(messages) {
   return contents;
 }
 let modelIdx = 0;
+let quiet = false; // tâches de fond : pas de message à l'écran pendant les réessais
 async function gemini({ system, messages, schema, tools, maxTokens, onText }) {
   const key = keysFn().gemini;
   const contents = await toContents(messages);
   const sys = Array.isArray(system) ? system.map((s) => s.text || "").join("\n") : system || "";
   let useSchema = !!schema;
   let tries429 = 0;
-  for (let attempt = 0; attempt < 10; attempt++) {
+  let fails5xx = 0;
+  for (let attempt = 0; attempt < 14; attempt++) {
     const model = GEMINI_MODELS[modelIdx % GEMINI_MODELS.length];
     const body = {
       contents,
@@ -117,10 +119,17 @@ async function gemini({ system, messages, schema, tools, maxTokens, onText }) {
         if (tries429 > 4) throw new Error("Trop de contenu pour la version gratuite de Gemini en une fois : décoche quelques sources (ou des fichiers très longs) et réessaie.");
         const delay = (err.details || []).find((d) => d.retryDelay)?.retryDelay;
         const secs = Math.min(70, Math.max(5, parseFloat(delay) || 20 * tries429));
-        notice(`Limite gratuite de Gemini atteinte : je réessaie dans ${Math.round(secs)} s…`);
+        if (!quiet) notice(`Limite gratuite de Gemini atteinte : je réessaie dans ${Math.round(secs)} s…`);
         await sleep(secs * 1000); continue;
       }
-      if (r.status >= 500) { notice("Gemini est surchargé, je réessaie…"); await sleep(3000 * (attempt + 1)); if (attempt % 2) modelIdx++; continue; }
+      if (r.status >= 500) {
+        // « surchargé » (503) : c'est Google, pas toi. On attend de plus en plus et on passe à un autre modèle Gemini.
+        fails5xx++;
+        if (!quiet) notice(`Gemini est surchargé, je réessaie${fails5xx > 1 ? " avec un autre modèle" : ""}…`);
+        modelIdx++;
+        await sleep(Math.min(30000, 2500 * 2 ** Math.min(4, fails5xx - 1)) + Math.random() * 1000);
+        continue;
+      }
       throw new Error(`Erreur Gemini ${r.status} : ${msg}`);
     }
     // Lecture du flux SSE
@@ -160,7 +169,7 @@ async function gemini({ system, messages, schema, tools, maxTokens, onText }) {
     const hasTool = blocks.some((b) => b.type === "tool_use");
     return { role: "assistant", content: blocks, stop_reason: hasTool ? "tool_use" : finish === "MAX_TOKENS" ? "max_tokens" : "end_turn" };
   }
-  throw new Error("Gemini ne répond pas pour l'instant, réessaie dans une minute.");
+  throw new Error("Gemini est surchargé pour l'instant (problème du côté de Google). Réessaie dans quelques minutes.");
 }
 
 // Lecture robuste d'une réponse JSON
@@ -436,6 +445,48 @@ N'invente AUCUNE date : si elle n'est pas écrite dans les documents, laisse "".
   const msg = await request({
     system: "Tu aides un étudiant à configurer son site d'études à partir de ses propres fichiers. Tu es précis et tu n'inventes rien. Réponds en français.",
     messages: [{ role: "user", content }], schema, maxTokens: 32000,
+  });
+  return parseJSON(textOf(msg));
+}
+
+// ---------- Analyse d'UN cours (petite requête, texte seulement : rapide et léger pour la version gratuite) ----------
+export async function analyzeCourse(apiKey, { name, files, today }, { background = false } = {}) {
+  const S = (t) => ({ type: t });
+  const schema = { type: "object", additionalProperties: false, required: ["name", "short", "chapters", "exam_date", "exam_time", "exam_type", "info", "other_dates"],
+    properties: { name: S("string"), short: S("string"), exam_date: S("string"), exam_time: S("string"), exam_type: S("string"), info: S("string"),
+      chapters: { type: "array", items: { type: "object", additionalProperties: false, required: ["title", "hours"], properties: { title: S("string"), hours: S("number") } } },
+      other_dates: { type: "array", items: { type: "object", additionalProperties: false, required: ["date", "time", "text"], properties: { date: S("string"), time: S("string"), text: S("string") } } } } };
+  const doc = files.map((f) => `##### ${f.path}\n${f.excerpt}`).join("\n\n");
+  quiet = background;
+  try {
+    const msg = await request({
+      system: "Tu aides un étudiant à configurer son espace d'étude à partir des fichiers d'UN cours. Tu es précis et tu n'inventes rien. Réponds en français.",
+      messages: [{ role: "user", content: [{ type: "document", title: "Fichiers du cours", source: { type: "text", media_type: "text/plain", data: doc || "(aucun texte lisible)" } }, { type: "text", text: `Dossier du cours : « ${name} ». Nous sommes le ${today}.
+Donne : name = nom complet du cours (tel qu'écrit dans les fichiers, sinon le nom du dossier, propre) ; short = nom court (≤ 16 caractères) ;
+chapters = les chapitres / thèmes à étudier dans l'ordre du cours (4 à 15), avec hours = travail estimé (apprendre + réviser), de 1 à 8 ;
+exam_date (AAAA-MM-JJ), exam_time (HH:MM), exam_type (écrit, oral, QCM, projet…), info (poids, matière autorisée…) SEULEMENT si c'est écrit dans les fichiers, sinon "" ;
+other_dates = autres échéances écrites (remises de travaux, présentations, partiels…).` }] }],
+      schema, maxTokens: 8000,
+    });
+    return parseJSON(textOf(msg));
+  } finally { quiet = false; }
+}
+
+// Calendrier d'examens (un document) → dates de tous les cours
+export async function examSchedule(apiKey, { courses, doc, today }) {
+  const S = (t) => ({ type: t });
+  const content = [];
+  if (doc.kind === "pdf") content.push({ type: "document", title: doc.name, source: { type: "base64", media_type: "application/pdf", data: doc.base64 } });
+  else if (doc.kind === "image") content.push({ type: "image", source: { type: "base64", media_type: doc.mime, data: doc.base64 } });
+  else content.push({ type: "document", title: doc.name, source: { type: "text", media_type: "text/plain", data: doc.text.slice(0, 120000) } });
+  content.push({ type: "text", text: `Voici le calendrier / horaire d'examens de l'étudiant. Ses cours : ${courses.map((c) => `${c.id} = ${c.name}`).join(" ; ")}. Nous sommes le ${today}.
+Pour chaque cours qui apparaît dans le document, donne courseId, date (AAAA-MM-JJ), heure (HH:MM ou ""), type, salle. Ignore les cours qui ne sont pas dans sa liste. Ajoute dans other_dates les autres échéances utiles.` });
+  const msg = await request({
+    system: "Tu lis un calendrier d'examens avec précision. Tu n'inventes aucune date. Réponds en français.",
+    messages: [{ role: "user", content }], maxTokens: 6000,
+    schema: { type: "object", additionalProperties: false, required: ["exams", "other_dates"], properties: {
+      exams: { type: "array", items: { type: "object", additionalProperties: false, required: ["courseId", "date", "time", "type", "room"], properties: { courseId: S("string"), date: S("string"), time: S("string"), type: S("string"), room: S("string") } } },
+      other_dates: { type: "array", items: { type: "object", additionalProperties: false, required: ["date", "time", "text"], properties: { date: S("string"), time: S("string"), text: S("string") } } } } },
   });
   return parseJSON(textOf(msg));
 }

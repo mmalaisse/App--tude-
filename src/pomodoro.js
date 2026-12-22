@@ -9,7 +9,7 @@ export const phaseLabel = (p) => LABEL[p];
 export function timer() {
   const t = get().timer;
   if (t) return t;
-  return { phase: "work", running: false, remaining: get().settings.pomodoro.work * 60, count: 0, courseId: get().courses[0].id, task: "" };
+  return { phase: "work", running: false, remaining: get().settings.pomodoro.work * 60, count: 0, courseId: get().courses[0]?.id || "", task: "" };
 }
 
 export function remaining() {

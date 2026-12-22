@@ -48,7 +48,8 @@ function aiGuard() { if (!key()) { toast("Ajoute ta clé IA gratuite (Gemini) da
 
 // ===================== Sidebar =====================
 function sidebar() {
-  $("#courseNav").innerHTML = st().courses.map((c) => `<a href="#/course/${c.id}"><i style="background:${c.color}"></i>${esc(c.name)}</a>`).join("");
+  $("#courseNav").innerHTML = st().courses.map((c, i) => { const j = SU.jobOf(c.id); const w = j && ["import", "wait", "ai"].includes(j.step); return `<a href="#/course/${c.id}"><i style="background:${c.color}"></i><span class="grow">${esc(c.name)}</span>${w ? `<span class="spin xs" title="${j.step === "import" ? "Import des fichiers" : "L'IA complète le cours"}"></span>` : ""}</a>`; }).join("")
+    + `<a href="#/setup" class="addc">＋ Ajouter un cours</a>`;
 }
 function backupBanner() {
   const b = BK.status(), box = $("#bkbox");
@@ -146,7 +147,7 @@ function viewHome() {
   const next = ups[0];
   const due = P.dueCards().length;
   const el = render(`
-    ${!st().personalizedAt ? `<div class="banner setupban"><b>🎓 Personnalise le site</b> : choisis ton dossier « erasmus » et l'IA y trouve tes cours et tes dates d'examen. <a class="btn sm primary" href="#/setup">Commencer</a></div>` : !st().examsConfirmed ? `<div class="banner">Certaines dates d'examen manquent : <a href="#/plan">complète-les dans Planning → Examens</a>.</div>` : ""}
+    ${!st().personalizedAt ? `<div class="banner setupban"><b>🎓 Ajoute tes cours</b> : glisse le dossier de chaque cours (ou ton dossier « erasmus ») : chaque dossier devient un cours, avec ses fichiers comme sources. <a class="btn sm primary" href="#/setup">Commencer</a></div>` : !st().examsConfirmed ? `<div class="banner">Certaines dates d'examen manquent : <a href="#/plan">complète-les dans Planning → Examens</a>.</div>` : ""}
     <header class="hero">
       <div>
         <p class="eyebrow">${P.fmtDate(today)}</p>
@@ -495,7 +496,7 @@ function viewPomo() {
 function viewCards(a, b, c) {
   if (a === "review") return studyCards(P.dueCards(b ? (d) => d.courseId === b : null).map((x) => x.card), "Révision du jour" + (b ? " — " + S.course(b)?.short : ""), "flash", true);
   if (a === "deck" && b) return viewDeck(b, c);
-  const decks = st().decks;
+  const decks = st().decks.filter((d) => !d.archived);
   const el = render(`
     <header class="page-h"><div><p class="eyebrow">Quizlet</p><h1>Tes sets de révision</h1></div>
       <div class="row"><a class="btn primary" href="#/cards/review">Réviser les cartes du jour (${P.dueCards().length})</a><button class="btn" data-a="new">+ Nouveau set à la main</button></div></header>

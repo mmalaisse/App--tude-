@@ -23,6 +23,11 @@ export function viewQCM(a, id) {
 }
 
 async function home() {
+  if (!st().courses.length) {
+    api.render(`<header class="page-h"><div><p class="eyebrow">QCM</p><h1>Entraîne-toi comme à l'examen</h1></div></header>
+      <div class="card"><p>Ajoute d'abord tes cours : <a class="btn sm primary" href="#/setup">🎓 Mes cours</a></p></div>`);
+    return;
+  }
   const cid = localStorage.getItem("qcm-course") || st().courses[0].id;
   const c = S.course(cid) || st().courses[0];
   const sources = await api.activeSources(c.id);
