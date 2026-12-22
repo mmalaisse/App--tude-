@@ -137,6 +137,9 @@
     const cartes = Object.values(D.italien); s.itaCartes = cartes.length; s.itaDues = cartes.filter(c => !c.due || c.due <= ds).length; s.itaAuj = Object.values(D.italienS).some(x => x.date === ds);
     s.focusAuj = Object.values(D.focus).filter(x => x.date === ds).reduce((a, x) => a + (x.minutes || 0), 0);
     s.repasAuj = D.repas[ds] || null;
+    const ec = Store.peek('focus', 'ecran'); s.ecranAuj = ec[ds] ? num(ec[ds].minutes) : null; s.ecranObj = num(localStorage.getItem('vie:focus:objectif')) || 80;
+    const e7 = last7().map(d => ec[d]).filter(Boolean); s.ecranMoy = e7.length ? Math.round(e7.reduce((x, y) => x + num(y.minutes), 0) / e7.length) : null;
+    s.protAuj = s.repasAuj ? num(s.repasAuj.proteines) : null;
     s.journalAuj = !!D.journal[ds];
     const vs = Object.values(D.voyages).filter(v => v.depart && v.depart >= ds).sort((a, b) => a.depart.localeCompare(b.depart)); s.voyage = vs[0] || null;
     return s;
@@ -154,6 +157,8 @@
     if (s.objTotal) p.push({ app: '2027', k: 'annee', texte: `${s.objFaits}/${s.objTotal} objectifs atteints.${s.trois.length ? ` Aujourd'hui : ${s.troisFaites}/${s.trois.length} de tes 3 choses.` : ' Tes 3 choses du jour ne sont pas encore écrites.'}` });
     if (s.itaCartes) p.push({ app: 'Italien', k: 'italien', texte: `${s.itaDues} carte(s) à réviser aujourd'hui.`, alerte: s.itaDues > 20 });
     if (s.voyage) p.push({ app: 'Voyages', k: 'voyages', texte: `${s.voyage.titre || s.voyage.destination} dans ${daysBetween(ds, s.voyage.depart)} jours.` });
+    if (s.ecranMoy != null) p.push({ app: 'Écran', k: 'focus', texte: `${s.ecranMoy} min d'écran perso par jour en moyenne (objectif ${s.ecranObj}).`, alerte: s.ecranMoy > s.ecranObj });
+    if (s.protAuj != null) p.push({ app: 'Repas', k: 'repas', texte: `${Math.round(s.protAuj)} g de protéines notés aujourd'hui.` });
     if (s.enCours.length) p.push({ app: 'Lecture', k: 'biblio', texte: `En cours : ${s.enCours.slice(0, 2).map(x => x.titre).join(', ')}.` });
     if (s.histoires) p.push({ app: 'Entretiens', k: 'entretiens', texte: `${s.histoires} histoire(s) prête(s)${s.histoiresIncompletes ? ', dont ' + s.histoiresIncompletes + ' à compléter avec un chiffre' : ''}.` });
     // apps oubliées
@@ -173,7 +178,8 @@
       parole: s.pfr.aujourdhui || s.pen.aujourdhui,
       etude: s.pomoAuj >= 25 || s.focusAuj >= 25,
       bilan: s.bilanAuj,
-      italien: s.itaAuj
+      italien: s.itaAuj,
+      ecran: s.ecranAuj != null && s.ecranAuj <= s.ecranObj
     };
   }
 
@@ -193,6 +199,7 @@
     if (s.bilansSem < 3) add('bilan', 'Bilan du soir 5 jours sur 7', `Tu en as fait ${s.bilansSem} cette semaine. 2 minutes avant de dormir suffisent.`, 'Habitudes');
     if (s.seancesSem < 2 && new Date().getDay() >= 4) add('sport', 'Caser une séance avant dimanche', `${s.seancesSem} séance cette semaine. Une course de 30 min suffit.`, 'Sport');
     if (!s.itaCartes) add('ita', 'Commencer l\'italien', 'Dix minutes par jour dans Italiano : tu seras plus à l\'aise dès ton arrivée à Milan.', 'Erasmus');
+    if (s.ecranMoy != null && s.ecranMoy > s.ecranObj) add('ecran', 'Réduire l\'écran perso', `Tu es à ${s.ecranMoy} min par jour pour un objectif de ${s.ecranObj}. Mets Instagram et TikTok dans un dossier sur la 2e page, et active le mode Concentration après 22 h.`, 'Écran');
     if (s.enCours.length === 0 && s.livres) add('lecture', 'Reprendre un livre', 'Aucun livre en cours dans ta bibliothèque. Choisis-en un pour 10 pages par jour.', 'Lecture');
     return out;
   }

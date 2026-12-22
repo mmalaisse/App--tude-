@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="style">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Style & envies</title>
+<meta name="theme-color" content="#1b1b1b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ee,#111110);--card:light-dark(#ffffff,#1b1a19);--line:light-dark(#e2ded8,#2f2d2a);--ink:light-dark(#161514,#f0eeea);--mute:light-dark(#6f6a63,#a29c93);--acc:light-dark(#8a5a2b,#e0a86b);--soft:light-dark(#f5efe7,#26221d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 16px 80px}
+h1{font:800 clamp(32px,5vw,50px)/1 Archivo,sans-serif;margin:0;letter-spacing:-.02em;text-transform:uppercase}
+h2{font:800 20px Archivo;margin:0 0 12px;text-transform:uppercase;letter-spacing:.02em}
+.sub{color:var(--mute);margin:6px 0 18px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:9px 15px;font:600 15px Inter;cursor:pointer;min-height:42px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--card)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.ootd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;align-items:center;margin-bottom:16px}@media(max-width:760px){.ootd{grid-template-columns:minmax(0,1fr)}}
+.ootd .w{font:800 44px Archivo}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.item h3{margin:0;font:600 17px Inter}.item p{margin:0;font-size:14px;color:var(--mute)}
+.prio{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--acc)}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.btn{background:var(--ink);color:var(--card);border:0;border-radius:12px;padding:10px 16px;font:600 15px Inter;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{min-height:34px;padding:5px 11px;font-size:13px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{font:16px Inter;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+label{font-size:13px;color:var(--mute);display:block}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;align-items:end;margin-bottom:14px}
+.sw{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:inline-block;vertical-align:middle}
+.tot{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px}.tot div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}.tot small{display:block;color:var(--mute);font-size:13px}.tot b{font:800 24px Archivo}
+.out{white-space:pre-wrap;background:var(--soft);border-radius:12px;padding:12px;margin-top:8px}
+.done{opacity:.55}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Style & envies</h1>
+  <p class="sub">« Act like the person you want to become. » Ta liste d'envies, ta garde-robe et tes parfums, au même endroit.</p>
+  <div class="card ootd"><div><small class="prio">Tenue du jour</small><div class="w" id="w">—</div><p class="sub" id="wTxt" style="margin:0"></p></div><div><p id="ootd" style="margin:0;font-size:17px"></p><div class="row" style="margin-top:10px"><button class="btn sm ghost" id="ootdNew">Une autre idée</button><button class="btn sm ghost" id="ootdIA">✨ Avec l'IA</button></div></div></div>
+  <div class="tabs" role="tablist"><button role="tab" data-v="envies" aria-selected="true">Envies</button><button role="tab" data-v="garde" aria-selected="false">Garde-robe</button><button role="tab" data-v="parfums" aria-selected="false">Parfums</button></div>
+
+  <section id="v-envies">
+    <div class="tot" id="eTot"></div>
+    <form class="form" id="eF"><label>Envie<input id="eN" required placeholder="Contrôleur DJ, Rode, vélo…"></label><label>Prix (€)<input id="eP" inputmode="decimal"></label><label>Priorité<select id="eR"><option value="1">Haute</option><option value="2" selected>Moyenne</option><option value="3">Un jour</option></select></label><label>Lien<input id="eL" type="url" placeholder="https://…"></label><button class="btn">Ajouter</button></form>
+    <div class="grid" id="envies"></div>
+  </section>
+  <section id="v-garde" hidden>
+    <form class="form" id="gF"><label>Pièce<input id="gN" required placeholder="Veste en laine marine"></label><label>Type<select id="gT"><option>Haut</option><option>Bas</option><option>Veste</option><option>Chaussures</option><option>Accessoire</option></select></label><label>Couleur<input id="gC" type="color" value="#1f2a44"></label><label>Saison<select id="gS"><option value="toutes">Toutes</option><option value="froid">Froid</option><option value="chaud">Chaud</option></select></label><button class="btn">Ajouter</button></form>
+    <p class="sub" id="gStat"></p>
+    <div class="grid" id="garde"></div>
+  </section>
+  <section id="v-parfums" hidden>
+    <form class="form" id="pF"><label>Parfum<input id="pN" required placeholder="Nom et marque"></label><label>Notes<input id="pT" placeholder="Bois, agrumes, vanille…"></label><label>Moment<select id="pM"><option>Journée</option><option>Soirée</option><option>Été</option><option>Hiver</option><option>Sport</option></select></label><label>Statut<select id="pS"><option value="ai">Je l'ai</option><option value="veux">Je le veux</option><option value="tester">À tester</option></select></label><button class="btn">Ajouter</button></form>
+    <div class="grid" id="parfums"></div>
+  </section>
+</div>
+<script src="../commun/store.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const ds=today();
+const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:0};
+// envies de départ, tirées des vision boards 2025-2026 (prix à corriger)
+const SEED=[['Contrôleur DJ débutant',250,1,'DJ'],['Micro Rode pour vidéos',120,2,'Vidéo'],['DJI Osmo (vidéo)',350,2,'Vidéo'],['Appareil photo argentique',150,2,'Photo'],['Vélo de route d\'occasion',600,3,'Sport'],['Chaussures de running',130,1,'Sport'],['Setup de bureau (écran, lampe)',300,3,'Setup'],['Plateau d\'échecs en bois',40,3,'Jeux'],['Parfum signature',110,2,'Style']];
+let E={},G={},PF={},oIdx=0,meteo=null;
+async function seed(){E=await Store.list('envies');if(Object.keys(E).length||localStorage.getItem('vie:style:seeded'))return;localStorage.setItem('vie:style:seeded','1');for(const [i,[n,p,r,c]] of SEED.entries()){const id='s'+i;E[id]={nom:n,prix:p,prio:r,cat:c,epargne:0,fait:false};await Store.put('envies',id,E[id])}}
+function renderEnvies(){const l=Object.entries(E).sort((a,b)=>(a[1].fait-b[1].fait)||(a[1].prio-b[1].prio)||(a[1].prix-b[1].prix));const tot=l.filter(([,e])=>!e.fait).reduce((a,[,e])=>a+num(e.prix),0);const sav=l.filter(([,e])=>!e.fait).reduce((a,[,e])=>a+num(e.epargne),0);
+  const B=Store.peek('budget','reglages').budget||{};$('eTot').innerHTML=`<div><small>Total des envies</small><b>${Math.round(tot)} €</b></div><div><small>Déjà mis de côté</small><b>${Math.round(sav)} €</b></div>${num(B.epargne)?`<div><small>À ton rythme d'épargne</small><b>${Math.ceil((tot-sav)/num(B.epargne))} mois</b></div>`:''}`;
+  $('envies').innerHTML=l.map(([id,e])=>`<article class="item${e.fait?' done':''}"><span class="prio">${['','Priorité haute','Priorité moyenne','Un jour'][e.prio]||''}${e.cat?' · '+esc(e.cat):''}</span><h3>${esc(e.nom)}</h3><p>${num(e.prix)?num(e.prix)+' €':'prix ?'}${num(e.epargne)?' · '+num(e.epargne)+' € de côté':''}</p>${num(e.prix)?`<div class="bar"><i style="width:${Math.min(100,num(e.epargne)/num(e.prix)*100)}%"></i></div>`:''}
+    <div class="row" style="margin-top:auto">${e.fait?'<span class="sub" style="margin:0">Obtenu ✓</span>':`<button class="btn sm ghost" data-sv="${id}">+20 € de côté</button><button class="btn sm ghost" data-ok="${id}">Obtenu</button>`}${e.lien&&/^https?:\/\//.test(e.lien)?`<a class="btn sm ghost" href="${esc(e.lien)}" target="_blank" rel="noopener">Lien</a>`:''}<button class="btn sm ghost" data-ed="${id}" aria-label="Supprimer">×</button></div></article>`).join('')}
+$('eF').onsubmit=async e=>{e.preventDefault();const id=Store.id();E[id]={nom:$('eN').value.trim(),prix:num($('eP').value),prio:+$('eR').value,lien:$('eL').value.trim(),epargne:0,fait:false};e.target.reset();renderEnvies();await Store.put('envies',id,E[id])};
+$('envies').onclick=async e=>{const sv=e.target.closest('[data-sv]'),ok=e.target.closest('[data-ok]'),ed=e.target.closest('[data-ed]');const id=(sv||ok||ed)?.dataset.sv||(sv||ok||ed)?.dataset.ok||(sv||ok||ed)?.dataset.ed;if(!id)return;
+  if(ed){delete E[id];renderEnvies();await Store.del('envies',id);return}if(sv)E[id].epargne=num(E[id].epargne)+20;if(ok)E[id].fait=true;renderEnvies();await Store.put('envies',id,E[id])};
+// garde-robe
+function renderGarde(){const l=Object.entries(G);const by={};l.forEach(([,g])=>by[g.type]=(by[g.type]||0)+1);$('gStat').textContent=l.length?Object.entries(by).map(([k,v])=>v+' '+k.toLowerCase()+(v>1?'s':'')).join(' · '):'Ajoute tes pièces principales (10 à 30 suffisent) : l\'app te proposera une tenue chaque jour selon la météo.';
+  $('garde').innerHTML=l.map(([id,g])=>`<article class="item"><span class="prio">${esc(g.type)} · ${esc(g.saison)}</span><h3><span class="sw" style="background:${esc(g.couleur)}"></span> ${esc(g.nom)}</h3><div class="row"><span class="sub" style="margin:0">Porté ${g.porte||0} fois</span><button class="btn sm ghost" data-gd="${id}" aria-label="Supprimer">×</button></div></article>`).join('')}
+$('gF').onsubmit=async e=>{e.preventDefault();const id=Store.id();G[id]={nom:$('gN').value.trim(),type:$('gT').value,couleur:$('gC').value,saison:$('gS').value,porte:0};$('gN').value='';renderGarde();ootd();await Store.put('garde',id,G[id])};
+$('garde').onclick=async e=>{const b=e.target.closest('[data-gd]');if(!b)return;delete G[b.dataset.gd];renderGarde();await Store.del('garde',b.dataset.gd)};
+// parfums
+function renderParfums(){const l=Object.entries(PF).sort((a,b)=>a[1].statut.localeCompare(b[1].statut));$('parfums').innerHTML=l.map(([id,p])=>`<article class="item"><span class="prio">${{ai:'Je l\'ai',veux:'Je le veux',tester:'À tester'}[p.statut]} · ${esc(p.moment)}</span><h3>${esc(p.nom)}</h3><p>${esc(p.notes||'')}</p><button class="btn sm ghost" data-pd="${id}" style="margin-top:auto;align-self:flex-start">Supprimer</button></article>`).join('')||'<p class="sub">Ajoute les parfums que tu as et ceux que tu veux tester.</p>'}
+$('pF').onsubmit=async e=>{e.preventDefault();const id=Store.id();PF[id]={nom:$('pN').value.trim(),notes:$('pT').value.trim(),moment:$('pM').value,statut:$('pS').value};e.target.reset();renderParfums();await Store.put('parfums',id,PF[id])};
+$('parfums').onclick=async e=>{const b=e.target.closest('[data-pd]');if(!b)return;delete PF[b.dataset.pd];renderParfums();await Store.del('parfums',b.dataset.pd)};
+// tenue du jour (selon la météo prise par Ma vie)
+function ootd(){const m=meteo;const cold=m?m.max<14:new Date().getMonth()<3||new Date().getMonth()>9;const rain=m&&m.pluie>=50;
+  $('w').textContent=m?Math.round(m.temp)+'°':'—';$('wTxt').textContent=m?`${m.ciel}, ${Math.round(m.min)}° / ${Math.round(m.max)}°${rain?', pluie probable':''}`:'Ouvre Ma vie pour avoir la météo.';
+  const l=Object.values(G).filter(g=>g.saison==='toutes'||g.saison===(cold?'froid':'chaud'));const pick=t=>{const x=l.filter(g=>g.type===t);return x.length?x[(oIdx+x.length)%x.length]:null};
+  if(l.length<3){$('ootd').textContent=cold?'Base sobre : pull fin ou sweat neutre, jean brut, manteau long foncé, sneakers blanches propres. '+(rain?'Un imperméable.':''):'T-shirt blanc de qualité, chino beige, sneakers blanches, lunettes de soleil.';return}
+  const t=[pick('Haut'),pick('Bas'),cold?pick('Veste'):null,pick('Chaussures'),pick('Accessoire')].filter(Boolean);$('ootd').innerHTML=t.map(g=>`<span class="sw" style="background:${esc(g.couleur)}"></span> ${esc(g.nom)}`).join('<br>')+(rain?'<br>☔ Prends un parapluie.':'')}
+$('ootdNew').onclick=()=>{oIdx++;ootd()};
+$('ootdIA').onclick=async()=>{if(!iaDispo()){$('ootd').textContent='Ajoute ta clé Gemini dans Ma vie → Réglages.';return}$('ootd').textContent='…';
+  const t=await askIA(`Tu es styliste. Météo à Milan aujourd'hui : ${meteo?JSON.stringify({temp:meteo.temp,min:meteo.min,max:meteo.max,ciel:meteo.ciel,pluie:meteo.pluie}):'inconnue (hiver)'}. Garde-robe d'un étudiant de 21 ans au style sobre et soigné : ${Object.values(G).map(g=>g.type+': '+g.nom).join(' ; ')||'basiques'}. Propose UNE tenue avec ses pièces (sinon des basiques), en 3 lignes, et un conseil de style. Français, sans markdown.`);$('ootd').textContent=t||iaErreur};
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[role=tab]');if(!b)return;document.querySelectorAll('[role=tab]').forEach(t=>t.setAttribute('aria-selected',t===b));['envies','garde','parfums'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v)};
+(async()=>{await seed();const mm=Store.peek('hub','meteo');const k=Object.keys(mm).filter(k=>k.startsWith(ds)).pop();meteo=k?mm[k]:null;
+  const load=async()=>{[G,PF]=await Promise.all([Store.list('garde'),Store.list('parfums')]);E=await Store.list('envies');renderEnvies();renderGarde();renderParfums();ootd()};await load();Store.onLive(load)})();
+</script>
+</body>
+</html>

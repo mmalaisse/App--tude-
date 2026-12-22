@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="voyages">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voyages depuis Milan</title>
+<meta name="theme-color" content="#1d4f73">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f1f4f6,#0f1316);--card:light-dark(#ffffff,#182027);--line:light-dark(#dde4ea,#2b3640);--ink:light-dark(#14212b,#e9eff3);--mute:light-dark(#5f6f7b,#98a8b4);--acc:light-dark(#1d4f73,#7ab8e6);--accbg:#1d4f73;--sun:#f2a541;--soft:light-dark(#e6eef4,#1d2a34)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 16px 80px}
+h1{font:800 clamp(32px,5vw,48px)/1 Fraunces,Georgia,serif;margin:0}
+h2{font:600 22px Fraunces,serif;margin:0 0 12px}
+.sub{color:var(--mute);margin:6px 0 18px}
+.next{background:linear-gradient(120deg,#1d4f73,#2f7fb3 60%,#f2a541);color:#fff;border-radius:22px;padding:22px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
+.next .j{font:800 clamp(48px,9vw,80px)/1 Fraunces}.next b{font:600 24px Fraunces;display:block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:9px 15px;font:600 15px Inter;cursor:pointer;min-height:42px}
+.tabs button[aria-selected=true]{background:var(--accbg);color:#fff;border-color:var(--accbg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.idea{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.idea h3{margin:0;font:600 19px Fraunces}.idea p{margin:0;font-size:14px;color:var(--mute)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}.tag{font-size:12px;background:var(--soft);border-radius:99px;padding:2px 9px;font-weight:600}
+.btn{background:var(--accbg);color:#fff;border:0;border-radius:12px;padding:10px 16px;font:600 15px Inter;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{min-height:34px;padding:5px 11px;font-size:13px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{font:16px Inter;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+label{font-size:13px;color:var(--mute);display:block}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;align-items:end}
+.trip{border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;background:var(--card)}
+.trip header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.trip h3{margin:0;font:600 22px Fraunces}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:12px}@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.ck{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:15px}.ck input{width:20px;height:20px;accent-color:var(--accbg)}.ck.done span{text-decoration:line-through;color:var(--mute)}
+.bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--sun)}
+.out{white-space:pre-wrap;background:var(--soft);border-radius:12px;padding:12px;font-size:15px;margin-top:8px}
+.x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:18px}
+.past{opacity:.7}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Voyages</h1>
+  <p class="sub">Milan est au centre de tout : lacs, montagnes, Venise, Florence, la Suisse. Planifie tes week-ends ici.</p>
+  <div class="next" id="next"></div>
+  <div class="tabs" role="tablist"><button role="tab" data-v="mes" aria-selected="true">Mes voyages</button><button role="tab" data-v="idees" aria-selected="false">Idées de week-end</button></div>
+
+  <section id="v-mes">
+    <div class="card" style="margin-bottom:14px">
+      <h2>Nouveau voyage</h2>
+      <form class="form" id="tF">
+        <label>Destination<input id="tD" required placeholder="Côme, Venise…"></label>
+        <label>Départ<input id="tA" type="date" required></label>
+        <label>Retour<input id="tR" type="date"></label>
+        <label>Budget (€)<input id="tB" inputmode="decimal"></label>
+        <label>Avec qui<input id="tW" placeholder="Seul, coloc, amis Erasmus…"></label>
+        <button class="btn">Ajouter</button>
+      </form>
+    </div>
+    <div id="trips"></div>
+  </section>
+
+  <section id="v-idees" hidden>
+    <p class="sub" style="margin-top:0">Temps et prix indicatifs en train depuis Milano Centrale (aller simple, en réservant tôt). Vérifie toujours sur Trenitalia ou Italo.</p>
+    <div class="ideas" id="ideas"></div>
+  </section>
+</div>
+<script src="../commun/store.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const ds=today();
+const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:0};
+const days=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const IDEAS=[
+ ['Côme et Bellagio','Lac de Côme','1 h','≈ 5 €','Journée','Ferry pour Bellagio, balade à Brunate en funiculaire.'],
+ ['Bergame','Lombardie','50 min','≈ 6 €','Journée','Città Alta, les remparts, la polenta.'],
+ ['Turin','Piémont','1 h (Frecciarossa)','≈ 15-30 €','Week-end','Musée égyptien, Mole Antonelliana, aperitivo.'],
+ ['Vérone','Vénétie','1 h 15','≈ 15-25 €','Journée','Arènes, balcon de Juliette, Castelvecchio.'],
+ ['Venise','Vénétie','2 h 25','≈ 20-35 €','Week-end','Pars tôt, perds-toi loin de San Marco, Burano.'],
+ ['Gênes','Ligurie','1 h 30','≈ 10-20 €','Journée','Le port, la focaccia, les ruelles du centre.'],
+ ['Cinque Terre','Ligurie','3 h','≈ 20-30 €','Week-end','Randonnée Monterosso → Vernazza, hors saison si possible.'],
+ ['Florence','Toscane','1 h 55','≈ 25-40 €','Week-end','Duomo, piazzale Michelangelo au coucher du soleil.'],
+ ['Bologne','Émilie-Romagne','1 h','≈ 15-30 €','Journée','Les portiques, les tagliatelle, la tour Asinelli.'],
+ ['Lugano','Suisse','1 h 15','≈ 15 €','Journée','Lac, monte Brè. Prends ta carte d\'identité.'],
+ ['Lac Majeur (Stresa)','Piémont','1 h','≈ 8 €','Journée','Îles Borromées en bateau.'],
+ ['Rome','Latium','3 h','≈ 30-60 €','3 jours','Réserve le Colisée et le Vatican à l\'avance.'],
+ ['Dolomites','Trentin','3 h 30','≈ 30 €','Week-end','Randonnée l\'été, ski l\'hiver depuis Bolzano.'],
+ ['Nice','France','4 h 30','≈ 30-50 €','Week-end','Côte d\'Azur en train panoramique par la Ligurie.'],
+];
+const CHECK=['Carte d\'identité','Carte européenne d\'assurance maladie','Billets (train / vol) dans le téléphone','Chargeur + batterie externe','Logement réservé','Carte bancaire + un peu de cash','Tenue de rechange','Trousse de toilette','Gourde','Appareil photo / film','Parapluie ou k-way'];
+let V={};
+function renderNext(){const up=Object.entries(V).filter(([,v])=>v.depart>=ds).sort((a,b)=>a[1].depart.localeCompare(b[1].depart));
+  if(!up.length){$('next').innerHTML=`<div><small>Prochain voyage</small><b>Aucun de prévu</b><span>Choisis une idée de week-end ci-dessous.</span></div>`;return}
+  const v=up[0][1],j=days(ds,v.depart);$('next').innerHTML=`<div><small>Prochain voyage</small><b>${esc(v.destination)}</b><span>${new Date(v.depart+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</span></div><div class="j">${j===0?'Aujourd\'hui !':'J-'+j}</div>`}
+function renderTrips(){const l=Object.entries(V).sort((a,b)=>(a[1].depart<ds)-(b[1].depart<ds)||a[1].depart.localeCompare(b[1].depart));
+  $('trips').innerHTML=l.map(([id,v])=>{const dep=(v.depenses||[]).reduce((a,d)=>a+num(d.m),0);const ck=v.check||{};const n=CHECK.length+(v.extra||[]).length;const done=Object.values(ck).filter(Boolean).length;const past=(v.retour||v.depart)<ds;
+    return `<article class="trip${past?' past':''}"><header><h3>${esc(v.destination)}</h3><span class="sub" style="margin:0">${fmt(v.depart)}${v.retour&&v.retour!==v.depart?' → '+fmt(v.retour):''}${v.avec?' · '+esc(v.avec):''}</span><div class="row"><a class="btn ghost sm" href="https://www.trenitalia.com/" target="_blank" rel="noopener">Trenitalia</a><a class="btn ghost sm" href="https://www.italotreno.com/" target="_blank" rel="noopener">Italo</a><a class="btn ghost sm" href="https://www.google.com/maps/dir/Milano/${encodeURIComponent(v.destination)}" target="_blank" rel="noopener">Itinéraire</a><button class="btn ghost sm" data-del="${id}">Supprimer</button></div></header>
+    <div class="cols"><div><b>Budget</b> <span class="sub">${Math.round(dep)} € dépensés${v.budget?' sur '+num(v.budget)+' €':''}</span>${v.budget?`<div class="bar"><i style="width:${Math.min(100,dep/num(v.budget)*100)}%"></i></div>`:''}
+      ${(v.depenses||[]).map((d,i)=>`<div class="row" style="font-size:14px;justify-content:space-between"><span>${esc(d.n)}</span><span>${num(d.m)} € <button class="x" data-dd="${id}|${i}" aria-label="Retirer">×</button></span></div>`).join('')}
+      <form class="row" data-dep="${id}" style="margin-top:6px"><input name="n" placeholder="Train, logement, resto…" aria-label="Dépense" style="flex:2"><input name="m" inputmode="decimal" placeholder="€" aria-label="Montant" style="flex:1"><button class="btn sm">+</button></form>
+      <div style="margin-top:12px"><b>Programme</b> <button class="btn ghost sm" data-plan="${id}">✨ Proposer un programme</button>${v.plan?`<div class="out">${esc(v.plan)}</div>`:''}</div>
+      <label style="margin-top:10px">Notes<textarea data-notes="${id}" rows="3">${esc(v.notes||'')}</textarea></label></div>
+    <div><b>Checklist</b> <span class="sub">${done}/${n}</span>${[...CHECK,...(v.extra||[])].map(c=>`<label class="ck${ck[c]?' done':''}"><input type="checkbox" data-ck="${id}" data-item="${esc(c)}" ${ck[c]?'checked':''}><span>${esc(c)}</span></label>`).join('')}
+      <form class="row" data-extra="${id}" style="margin-top:6px"><input name="x" placeholder="Autre chose à prendre" aria-label="Élément de checklist" style="flex:1"><button class="btn sm ghost">+</button></form></div></div></article>`}).join('')||'<p class="sub">Aucun voyage. Ajoute le premier !</p>'}
+const fmt=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+async function save(id){renderTrips();renderNext();await Store.put('voyages',id,V[id])}
+$('tF').onsubmit=async e=>{e.preventDefault();const id=Store.id();V[id]={destination:$('tD').value.trim(),depart:$('tA').value,retour:$('tR').value||$('tA').value,budget:num($('tB').value),avec:$('tW').value.trim(),titre:$('tD').value.trim(),check:{},depenses:[]};e.target.reset();await save(id)};
+$('trips').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;if(f.dataset.dep){const id=f.dataset.dep;const n=f.n.value.trim(),m=num(f.m.value);if(!n||!m)return;V[id].depenses=[...(V[id].depenses||[]),{n,m}];await save(id);
+    // ajoute aussi la dépense au Budget Erasmus (catégorie voyages)
+    Store.poke('budget','depenses','v'+Store.id(),{montant:m,categorie:'voyage',note:V[id].destination+' : '+n,date:ds,t:Date.now()})}
+  if(f.dataset.extra){const id=f.dataset.extra;const x=f.x.value.trim();if(!x)return;V[id].extra=[...(V[id].extra||[]),x];await save(id)}});
+$('trips').addEventListener('change',async e=>{const c=e.target.dataset.ck;if(c){V[c].check={...(V[c].check||{}),[e.target.dataset.item]:e.target.checked};await save(c);return}const n=e.target.dataset.notes;if(n){V[n].notes=e.target.value;await Store.put('voyages',n,V[n])}});
+$('trips').addEventListener('click',async e=>{const d=e.target.closest('[data-del]');if(d){const b=d;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer ?';return}delete V[b.dataset.del];renderTrips();renderNext();await Store.del('voyages',b.dataset.del);return}
+  const dd=e.target.closest('[data-dd]');if(dd){const [id,i]=dd.dataset.dd.split('|');V[id].depenses.splice(+i,1);await save(id);return}
+  const p=e.target.closest('[data-plan]');if(p){const id=p.dataset.plan,v=V[id];if(!iaDispo()){p.textContent='Clé Gemini manquante (Ma vie → Réglages)';return}p.textContent='…';
+    const t=await askIA(`Programme de voyage pour un étudiant Erasmus parti de Milan : ${v.destination}, du ${v.depart} au ${v.retour}, budget ${v.budget||'serré'} €, ${v.avec||'seul'}. Donne en français, sans markdown, un programme heure par heure court (matin / midi / après-midi / soir pour chaque jour), le transport depuis Milan, 2 adresses pas chères où manger, 1 chose à éviter. 12 lignes maximum.`,{webSearch:true});
+    V[id].plan=t||iaErreur;await save(id)}});
+$('ideas').innerHTML=IDEAS.map(([n,r,t,p,d,x])=>`<article class="idea"><h3>${esc(n)}</h3><div class="tags"><span class="tag">🚆 ${esc(t)}</span><span class="tag">${esc(p)}</span><span class="tag">${esc(d)}</span></div><p>${esc(r)} · ${esc(x)}</p><div class="row" style="margin-top:auto"><button class="btn sm" data-add="${esc(n)}">Planifier</button><a class="btn ghost sm" href="https://www.google.com/maps/search/${encodeURIComponent(n)}" target="_blank" rel="noopener">Carte</a></div></article>`).join('');
+$('ideas').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;$('tD').value=b.dataset.add;document.querySelector('[data-v=mes]').click();$('tA').focus()};
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[role=tab]');if(!b)return;document.querySelectorAll('[role=tab]').forEach(t=>t.setAttribute('aria-selected',t===b));['mes','idees'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v)};
+(async()=>{const load=async()=>{V=await Store.list('voyages');renderTrips();renderNext()};await load();Store.onLive(load)})();
+</script>
+</body>
+</html>

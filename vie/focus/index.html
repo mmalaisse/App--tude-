@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="focus">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus — écran et blocs sans téléphone</title>
+<meta name="theme-color" content="#14161c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1115;--card:#181b22;--line:#2a2f3a;--ink:#eef0f4;--mute:#9aa0ad;--acc:#7c9cff;--ok:#5fd39a;--warn:#ff8a6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#23283a,transparent),var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:1040px;margin:0 auto;padding:24px 16px 80px}
+h1{font:800 clamp(32px,5vw,48px)/1 Sora,sans-serif;margin:0;letter-spacing:-.02em}
+h2{font:600 20px Sora;margin:0 0 12px}
+.sub{color:var(--mute);margin:6px 0 18px}
+.quote{font:600 clamp(18px,2.4vw,22px)/1.4 Sora;color:var(--acc);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.timer{font:800 clamp(64px,13vw,120px)/1 Sora;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:-.03em;margin:10px 0}
+.presets{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:8px 14px;font:600 14px Inter;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--acc);color:#0f1115;border-color:var(--acc)}
+.btn{background:var(--acc);color:#0f1115;border:0;border-radius:14px;padding:12px 20px;font:700 16px Inter;cursor:pointer;min-height:48px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px;font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input{font:16px Inter;color:var(--ink);background:#0f1115;border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+.bars{display:flex;align-items:flex-end;gap:6px;height:150px;margin-top:10px;position:relative}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.bars i{width:100%;border-radius:6px 6px 3px 3px;background:var(--ok);min-height:3px}.bars i.over{background:var(--warn)}
+.bars small{font-size:11px;color:var(--mute)}
+.goal{position:absolute;left:0;right:0;border-top:2px dashed #ffffff40}
+.big{font:800 36px Sora}.big small{font:500 15px Inter;color:var(--mute)}
+.urge{width:100%;min-height:64px;font-size:18px}
+.chal{background:linear-gradient(135deg,#2b3350,#1c2132);border-radius:16px;padding:16px;margin-top:10px}
+.chal b{font:600 19px Sora;display:block}
+.log .l{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.full{position:fixed;inset:0;background:#07080b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:20;text-align:center;padding:20px}
+.full .timer{font-size:clamp(80px,22vw,200px)}
+.full p{color:var(--mute);max-width:480px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Focus</h1>
+  <p class="sub">Moins d'écran, plus de vie. Objectif : <b id="goalTxt">1 h 20</b> d'écran perso par jour.</p>
+  <p class="quote">« Do more things that make you forget to check your phone. »</p>
+  <div class="grid">
+    <section class="card" aria-labelledby="h-t">
+      <h2 id="h-t">Bloc sans téléphone</h2>
+      <div class="presets" id="presets"></div>
+      <div class="timer" id="timer" aria-live="off">25:00</div>
+      <input id="label" placeholder="Sur quoi tu travailles ? (Macro, CV, guitare…)" aria-label="Sujet du bloc">
+      <div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="start">Commencer</button><button class="btn ghost" id="stop" hidden>Arrêter</button></div>
+      <p class="sub" style="text-align:center;margin:12px 0 0" id="today"></p>
+    </section>
+    <section class="card" aria-labelledby="h-e">
+      <h2 id="h-e">Temps d'écran</h2>
+      <p class="sub" style="margin-top:0">Chaque soir, regarde « Temps d'écran » (iPhone) ou « Bien-être numérique » (Android) et note le total hors travail.</p>
+      <div class="row"><input id="ecr" inputmode="numeric" placeholder="Minutes aujourd'hui (ex. 95)" aria-label="Minutes d'écran aujourd'hui" style="flex:1"><button class="btn sm" id="ecrOk">Noter</button></div>
+      <div class="row" style="margin-top:12px;justify-content:space-between"><div class="big" id="avg">—</div><label style="font-size:13px;color:var(--mute)">Objectif (min)<input id="goal" inputmode="numeric" style="width:90px"></label></div>
+      <div class="bars" id="bars"></div>
+    </section>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <section class="card">
+      <h2>Envie de prendre ton téléphone ?</h2>
+      <p class="sub" style="margin-top:0">Touche le bouton au lieu de le prendre. Juste le noter suffit à casser l'automatisme.</p>
+      <button class="btn urge" id="urge">J'ai eu envie 📱</button>
+      <p class="sub" id="urgeTxt" style="text-align:center"></p>
+      <div class="chal" id="chal"></div>
+    </section>
+    <section class="card log">
+      <h2>Tes blocs</h2>
+      <div id="log"></div>
+    </section>
+  </div>
+</div>
+<div class="full" id="full" hidden><p id="fLabel"></p><div class="timer" id="fTimer">25:00</div><p>Téléphone face cachée, dans une autre pièce si possible. Tu peux le faire.</p><button class="btn ghost" id="fStop">Arrêter</button></div>
+<script src="../commun/store.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const ds=today();
+const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:0};
+const CHAL=['Joue 20 min de guitare','Une partie d\'échecs sur un vrai plateau','Sors courir 30 min sans musique','Cuisine une nouvelle recette','Prends 10 photos à l\'argentique (ou sans écran)','Mixe 30 min (DJ)','Lis 20 pages','Appelle un ami au lieu de lui écrire','Balade à pied dans un quartier de Milan que tu ne connais pas','Range ton bureau et ton setup','Écris une page dans ton journal','Va au marché acheter des fruits','Dessine ou fais un plan sur papier','Médite 10 min'];
+let S={},E={},U={},dur=25,end=null,tick=null,wake=null,label='';
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+$('presets').innerHTML=[25,50,90].map(m=>`<button class="chip" data-m="${m}" aria-pressed="${m===dur}">${m} min</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||end)return;dur=+b.dataset.m;[...$('presets').children].forEach(c=>c.setAttribute('aria-pressed',c===b));$('timer').textContent=fmt(dur*60)};
+async function start(){label=$('label').value.trim();end=Date.now()+dur*60e3;localStorage.setItem('vie:focus:encours',JSON.stringify({end,dur,label}));
+  $('start').hidden=true;$('stop').hidden=false;$('full').hidden=false;$('fLabel').textContent=label||'Concentration';
+  try{wake=await navigator.wakeLock?.request('screen')}catch{}
+  if(window.Notification&&Notification.permission==='default')Notification.requestPermission();
+  run()}
+function run(){clearInterval(tick);tick=setInterval(()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));$('timer').textContent=$('fTimer').textContent=fmt(s);document.title=fmt(s)+' · Focus';if(s<=0)done(true)},500)}
+async function done(full){clearInterval(tick);const st=JSON.parse(localStorage.getItem('vie:focus:encours')||'null');localStorage.removeItem('vie:focus:encours');
+  const mins=full?st?.dur||dur:Math.round((Date.now()-(end-dur*60e3))/60e3);end=null;try{wake&&wake.release()}catch{}
+  $('start').hidden=false;$('stop').hidden=true;$('full').hidden=true;$('timer').textContent=fmt(dur*60);document.title='Focus';
+  if(mins>=5){const id=Store.id();S[id]={date:ds,minutes:mins,label:st?.label||label,complet:!!full,t:Date.now()};await Store.put('sessions',id,S[id])}
+  if(full){try{new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=').play()}catch{}
+    try{const r=await navigator.serviceWorker?.getRegistration?.();const t='✅ Bloc terminé : '+mins+' min';r?r.showNotification(t,{body:'Prends 5 min de pause, loin de l\'écran.',icon:'../icons/icon-192.png'}):new Notification(t)}catch{}}
+  render()}
+$('start').onclick=start;$('stop').onclick=()=>done(false);$('fStop').onclick=()=>done(false);
+// écran
+function goal(){return num(localStorage.getItem('vie:focus:objectif'))||80}
+$('goal').value=goal();$('goal').onchange=()=>{localStorage.setItem('vie:focus:objectif',num($('goal').value)||80);render()};
+$('ecrOk').onclick=async()=>{const m=num($('ecr').value);if(!m)return;E[ds]={date:ds,minutes:m};$('ecr').value='';render();await Store.put('ecran',ds,E[ds])};
+$('urge').onclick=async()=>{const u=U[ds]||{date:ds,n:0};u.n++;U[ds]=u;render();newChal();await Store.put('envies',ds,u)};
+function newChal(){const c=CHAL[Math.floor(Math.random()*CHAL.length)];$('chal').innerHTML=`<small style="color:var(--mute)">Défi hors écran</small><b>${esc(c)}</b><button class="btn ghost sm" id="chalN" style="margin-top:10px">Un autre</button>`;$('chalN').onclick=newChal}
+function render(){const g=goal();$('goalTxt').textContent=Math.floor(g/60)+' h '+String(g%60).padStart(2,'0');
+  const days=[];for(let i=13;i>=0;i--)days.push(addDays(ds,-i));const vals=days.map(d=>E[d]?.minutes);const mx=Math.max(g*1.5,...vals.filter(Boolean));
+  $('bars').innerHTML=`<span class="goal" style="bottom:${g/mx*100}%" title="objectif"></span>`+days.map((d,i)=>`<div title="${d}: ${vals[i]??'—'} min"><i class="${vals[i]>g?'over':''}" style="height:${vals[i]?vals[i]/mx*100+'%':'0;min-height:0'}"></i><small>${new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'narrow'})}</small></div>`).join('');
+  const v7=vals.slice(-7).filter(Boolean);$('avg').innerHTML=v7.length?Math.round(v7.reduce((a,b)=>a+b,0)/v7.length)+' min<small> en moyenne sur 7 jours</small>':'—<small> pas encore de donnée</small>';
+  const tod=Object.values(S).filter(s=>s.date===ds);const tm=tod.reduce((a,s)=>a+s.minutes,0);$('today').textContent=tod.length?`Aujourd'hui : ${tod.length} bloc(s), ${tm} min de concentration.`:'Aucun bloc aujourd\'hui. Commence par 25 min.';
+  $('urgeTxt').textContent=U[ds]?.n?`${U[ds].n} envie(s) notée(s) aujourd'hui, et tu as résisté.`:'';
+  const l=Object.values(S).sort((a,b)=>b.t-a.t).slice(0,10);$('log').innerHTML=l.map(s=>`<div class="l"><span>${esc(s.label||'Bloc')} <small style="color:var(--mute)">${new Date(s.t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</small></span><b>${s.minutes} min${s.complet?' ✓':''}</b></div>`).join('')||'<p class="sub">Tes blocs apparaîtront ici.</p>'}
+(async()=>{const load=async()=>{[S,E,U]=await Promise.all([Store.list('sessions'),Store.list('ecran'),Store.list('envies')]);render()};await load();newChal();
+  const st=JSON.parse(localStorage.getItem('vie:focus:encours')||'null');if(st&&st.end>Date.now()){end=st.end;dur=st.dur;label=st.label;$('start').hidden=true;$('stop').hidden=false;$('full').hidden=false;$('fLabel').textContent=label||'Concentration';run()}else if(st)done(true);
+  Store.onLive(load)})();
+</script>
+</body>
+</html>
