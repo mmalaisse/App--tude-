@@ -440,29 +440,47 @@ N'invente AUCUNE date : si elle n'est pas écrite dans les documents, laisse "".
   return parseJSON(textOf(msg));
 }
 
-// ---------- Planning IA de la journée ----------
-export async function planDay(apiKey, context) {
-  const msg = await call(apiKey, {
-    system: `Tu es un coach de blocus (session d'examens universitaires). Tu construis l'horaire d'UNE journée,
-réaliste et efficace, pour que l'étudiant ait vu, révisé et maîtrisé toute sa matière avant chaque examen.
+// ---------- Planning IA (jour ou semaine) ----------
+const COACH = `Tu es un coach de blocus (session d'examens universitaires). Tu construis des horaires réalistes et efficaces
+pour que l'étudiant ait vu, révisé et maîtrisé toute sa matière avant chaque examen.
 Principes : priorité à l'examen le plus proche et aux chapitres les moins maîtrisés, alternance apprentissage / révision active
 (quiz, flashcards, exercices), blocs de 25 à 50 min (Pomodoro), pauses, repas, dernière journée avant un examen = révision générale + quiz,
-jamais de nouvelle matière la veille d'un examen, garder du temps pour les cartes à revoir. Réponds en français.`,
-    messages: [{ role: "user", content: "Voici mon état actuel en JSON :\n" + JSON.stringify(context, null, 1) + "\n\nConstruis mon planning pour la date indiquée (date)." }],
+jamais de nouvelle matière la veille d'un examen, garder du temps pour les cartes à revoir. Respecte les blocs déjà cochés ou placés par l'étudiant (fixes).
+En plus de l'horaire, propose pour chaque jour 3 à 6 TÂCHES concrètes et vérifiables (ex. « Faire les exercices 1 à 5 du chapitre 3 »,
+« Refaire le QCM du chapitre 2 jusqu'à 80 % »), chacune liée à un cours, avec une durée estimée et une priorité. Réponds en français.`;
+const BLOCK = { type: "object", additionalProperties: false, required: ["start", "end", "courseId", "type", "task"],
+  properties: {
+    start: { type: "string", description: "HH:MM" }, end: { type: "string", description: "HH:MM" },
+    courseId: { type: "string", description: "id du cours, ou 'none' pour pause/repas" },
+    type: { type: "string", enum: ["apprendre", "reviser", "quiz", "flashcards", "exercices", "pause", "repas", "examen", "bilan"] },
+    task: { type: "string" },
+  } };
+const TASK = { type: "object", additionalProperties: false, required: ["text", "courseId", "minutes", "priority"],
+  properties: { text: { type: "string" }, courseId: { type: "string" }, minutes: { type: "integer" }, priority: { type: "string", enum: ["haute", "normale"] } } };
+
+export async function planDay(apiKey, context) {
+  const msg = await call(apiKey, {
+    system: COACH,
+    messages: [{ role: "user", content: "Voici mon état actuel en JSON :\n" + JSON.stringify(context, null, 1) + "\n\nConstruis mon planning et mes tâches pour la date indiquée (date)." }],
     output_config: { format: { type: "json_schema", schema: {
-      type: "object", additionalProperties: false, required: ["summary", "blocks", "tips"],
+      type: "object", additionalProperties: false, required: ["summary", "blocks", "tasks", "tips"],
+      properties: { summary: { type: "string" }, blocks: { type: "array", items: BLOCK }, tasks: { type: "array", items: TASK }, tips: { type: "array", items: { type: "string" } } } } } },
+  });
+  return parseJSON(textOf(msg));
+}
+
+// Toute une semaine en un seul appel (moins de requêtes pour la version gratuite)
+export async function planWeek(apiKey, context) {
+  const msg = await call(apiKey, {
+    system: COACH,
+    max_tokens: 48000,
+    messages: [{ role: "user", content: "Voici mon état actuel en JSON (dont la liste des jours à planifier et ce qui est déjà fixé) :\n" + JSON.stringify(context, null, 1) + "\n\nConstruis le planning et les tâches de CHAQUE jour demandé, en répartissant la matière sur la semaine." }],
+    output_config: { format: { type: "json_schema", schema: {
+      type: "object", additionalProperties: false, required: ["summary", "days"],
       properties: {
         summary: { type: "string" },
-        blocks: { type: "array", items: { type: "object", additionalProperties: false,
-          required: ["start", "end", "courseId", "type", "task"],
-          properties: {
-            start: { type: "string", description: "HH:MM" },
-            end: { type: "string", description: "HH:MM" },
-            courseId: { type: "string", description: "id du cours, ou 'none' pour pause/repas" },
-            type: { type: "string", enum: ["apprendre", "reviser", "quiz", "flashcards", "exercices", "pause", "repas", "examen", "bilan"] },
-            task: { type: "string" },
-          } } },
-        tips: { type: "array", items: { type: "string" } },
+        days: { type: "array", items: { type: "object", additionalProperties: false, required: ["date", "summary", "blocks", "tasks"],
+          properties: { date: { type: "string", description: "AAAA-MM-JJ" }, summary: { type: "string" }, blocks: { type: "array", items: BLOCK }, tasks: { type: "array", items: TASK } } } },
       } } } },
   });
   return parseJSON(textOf(msg));

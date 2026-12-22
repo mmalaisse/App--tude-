@@ -4,6 +4,7 @@ import * as P from "./planner.js";
 import * as T from "./pomodoro.js";
 import { esc, md, toast, modal, shuffle, speak, similar, drafts } from "./ui.js";
 import * as A from "./assistant.js";
+import * as AG from "./agenda.js";
 import * as SV from "./suivi.js";
 import * as FI from "./fiches.js";
 import * as BK from "./backup.js";
@@ -20,7 +21,7 @@ const main = () => $("#main");
 const TYPE_ICON = { apprendre: "📖", reviser: "🔁", quiz: "❓", flashcards: "🃏", exercices: "✏️", pause: "☕", repas: "🍽️", examen: "🎓", bilan: "✅" };
 
 // ===================== Routeur =====================
-const routes = { setup: () => SU.viewSetup(), qcm: (a, id) => Q.viewQCM(a, id), fiches: (id) => FI.viewFiches(id), suivi: (t) => SV.viewSuivi(t), notes: viewNotes, home: viewHome, plan: viewPlan, pomo: viewPomo, cards: viewCards, course: viewCourse, settings: viewSettings };
+const routes = { setup: () => SU.viewSetup(), qcm: (a, id) => Q.viewQCM(a, id), fiches: (id) => FI.viewFiches(id), suivi: (t) => SV.viewSuivi(t), notes: viewNotes, home: viewHome, plan: (t) => (t === "dates" ? viewPlan() : AG.viewAgenda(t)), pomo: viewPomo, cards: viewCards, course: viewCourse, settings: viewSettings };
 let cleanup = [];
 function route() {
   cleanup.forEach((f) => f()); cleanup = [];
@@ -234,9 +235,9 @@ async function aiPlan(date, btn, remarks = "", stay = false) {
   try {
     const r = await AI.planDay(key(), P.planContext(date, remarks));
     if (!Array.isArray(r?.blocks)) throw new Error("Réponse de l'IA inattendue, réessaie.");
-    S.update((s) => { s.plans[date] = { source: "ia", generatedAt: Date.now(), ...r, blocks: r.blocks.map((b) => ({ ...b, courseId: b.courseId === "none" ? "none" : b.courseId })) }; });
+    S.update((s) => AG.applyAI(s, date, r));
     toast("Planning IA prêt ✨", "ok");
-    if (stay) route(); else { planDate = date; go("#/plan"); }
+    if (stay) route(); else { planDate = date; go("#/plan/jour"); }
   } catch (e) { toast(e.message, "err"); busy(btn, false); }
 }
 function blockRow(b, i) {
@@ -274,7 +275,8 @@ function viewPlan() {
   const days = Array.from({ length: Math.min(span + 1, 60) }, (_, i) => P.addDays(today, i));
   const s = st().settings;
   const el = render(`
-    <header class="page-h"><div><p class="eyebrow">Planning</p><h1>Ta journée, calculée pour réussir le blocus</h1></div></header>
+    <header class="page-h"><div><p class="eyebrow">Planning</p><h1>Blocus & dates d'examen</h1></div></header>
+    ${AG.tabsHtml("dates")}
     <section class="card">
       <div class="day-nav">
         <button class="icon" data-a="prev">‹</button>
@@ -1047,6 +1049,22 @@ function viewSettings() {
             <div class="row"><button class="btn">Enregistrer</button><button type="button" class="btn" id="test">Tester</button>${s.apiKey ? `<button type="button" class="btn ghost" id="rmk">Retirer</button>` : ""}</div></form>
         </details>
       </div>
+      <div class="card keycard">
+        <div class="card-h"><h2>📅 Google Agenda</h2>${s.gClientId ? `<span class="pill ok">synchro activée</span>` : ""}</div>
+        <p class="muted">Sans rien configurer, chaque bloc a un bouton <b>« Ajouter à Google Agenda »</b>, et tu peux télécharger ta journée ou ta semaine en fichier <b>.ics</b> (Google Agenda › Paramètres › Importer et exporter › Importer).</p>
+        <details class="small"><summary><b>Synchro automatique</b> (gratuit, ~10 min à installer une seule fois)</summary>
+          <ol class="steps">
+            <li>Va sur <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com</a> avec ton compte Google (celui de ton agenda) et crée un projet « Blocus Hub ».</li>
+            <li>Menu <b>API et services › Bibliothèque</b> : cherche <b>Google Calendar API</b> → <b>Activer</b>.</li>
+            <li><b>API et services › Écran de consentement OAuth</b> : type <b>Externe</b>, nom « Blocus Hub », ton e-mail ; dans <b>Utilisateurs test</b>, ajoute ton adresse Gmail.</li>
+            <li><b>API et services › Identifiants › Créer des identifiants › ID client OAuth</b> : type <b>Application Web</b>, et dans <b>Origines JavaScript autorisées</b> ajoute <code>${esc(location.origin)}</code>.</li>
+            <li>Copie l'<b>ID client</b> (il finit par <code>.apps.googleusercontent.com</code>) et colle-le ici.</li>
+          </ol>
+          <form id="gcf" class="form"><input name="k" value="${esc(s.gClientId || "")}" placeholder="1234…-abc.apps.googleusercontent.com" autocomplete="off">
+            <div class="row"><button class="btn">Enregistrer</button>${s.gClientId ? `<button type="button" class="btn ghost" id="rmgc">Retirer</button>` : ""}</div></form>
+          <p class="muted">Ensuite, dans Planning, le bouton <b>🔄 Synchroniser</b> écrit tes blocs, examens et échéances dans ton agenda, et met à jour ceux que tu déplaces ou supprimes. Google te demande l'autorisation la première fois (« application non validée » : clique sur Continuer, c'est ton propre projet).</p>
+        </details>
+      </div>
       <div class="card">
         <div class="card-h"><h2>🎓 Mes cours & examens</h2></div>
         <p class="muted">Importe ton dossier d'études : l'IA y trouve tes cours, tes dates d'examen et transforme tes fichiers en sources pour chaque cours.</p>
@@ -1072,6 +1090,8 @@ function viewSettings() {
   $("#bkrc")?.addEventListener("click", () => BK.reconnect().then(route));
   $("#bkoff")?.addEventListener("click", () => BK.forget().then(route));
   $("#gf").onsubmit = (e) => { e.preventDefault(); S.update((x) => { x.settings.geminiKey = new FormData(e.target).get("k").trim(); }); toast(st().settings.geminiKey ? "Clé enregistrée ✓ — l'IA est prête" : "Clé retirée", "ok"); route(); };
+  $("#gcf").onsubmit = (e) => { e.preventDefault(); S.update((x) => { x.settings.gClientId = new FormData(e.target).get("k").trim(); }); toast("Enregistré ✓", "ok"); route(); };
+  $("#rmgc")?.addEventListener("click", () => { S.update((x) => { x.settings.gClientId = ""; }); route(); });
   $("#rmg")?.addEventListener("click", () => { S.update((x) => { x.settings.geminiKey = ""; }); route(); });
   $("#rmk")?.addEventListener("click", () => { S.update((x) => { x.settings.apiKey = ""; }); route(); });
   $("#test").onclick = async (e) => {
@@ -1098,6 +1118,7 @@ S.init().then(() => {
   BK.init().then(() => backupBanner());
   BK.onStatus(backupBanner);
   sidebar();
+  AG.setApi({ render, route, go, busy });
   SV.setApi({ render, route, go, setPlanDate: (d) => { planDate = d; } });
   FI.setApi({ render, route, go });
   SU.setApi({ render, route, go, sidebar });
