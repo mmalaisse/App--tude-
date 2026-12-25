@@ -18,7 +18,7 @@ export const setApi = (a) => { api = a; };
 const TYPES = ["apprendre", "reviser", "exercices", "quiz", "flashcards", "bilan", "pause", "repas", "examen"];
 const ICON = { apprendre: "📖", reviser: "🔁", quiz: "❓", flashcards: "🃏", exercices: "✏️", pause: "☕", repas: "🍽️", examen: "🎓", bilan: "✅" };
 const SNAP = 15;
-let day = null, weekRef = null;
+let day = null, weekRef = null, monthRef = null;
 const today = () => P.todayISO();
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 const colorOf = (b) => S.course(b.courseId)?.color || (b.courseId === "all" ? "var(--accent)" : "#a1a1aa");
@@ -312,8 +312,9 @@ function tabWeek(box) {
       <div class="anotime"><span>Tâches</span>${days.map((d) => `<div class="ant" data-tday="${d}">${st().courses.filter((c) => c.examDate === d).map((c) => `<div class="wexam" style="--c:${c.color}">🎓 ${esc(c.short)}</div>`).join("")}${todos(d).map((x) => `<label class="wtodo ${x.done ? "done" : ""}" draggable="true" data-todo="${d}|${x.id}"><input type="checkbox" data-td="${d}|${x.id}" ${x.done ? "checked" : ""}>${esc(x.text)}</label>`).join("")}</div>`).join("")}</div>
       ${gridHtml(days, PPM, true)}
       ${googleHtml(days, "la semaine")}
-    </section>`;
-  bindGrid(box, PPM); bindGoogle(box, days, `blocus-semaine-${days[0]}.ics`);
+    </section>
+    ${monthHtml()}`;
+  bindGrid(box, PPM); bindGoogle(box, days, `blocus-semaine-${days[0]}.ics`); bindMonth(box);
   box.addEventListener("click", (e) => {
     const w = e.target.closest("[data-w]"); if (w) { weekRef = P.addDays(days[0], +w.dataset.w); api.route(); return; }
     const a = e.target.closest("[data-a]")?.dataset.a;
@@ -358,4 +359,85 @@ function tabProgress(box) {
           <small class="muted">${ch.length ? `${ok} % maîtrisé · ${ST.map((x) => `${x.label} ${cnt(x.id)}`).join(" · ")}` : "Aucun chapitre : ajoute-les dans le cours ou via Personnaliser"} · cette semaine ${SV.hm(s.byCourse[c.id].done)}</small></div>`;
       }).join("")}
       <p class="small"><a href="#/suivi">Voir le suivi complet (feuille de route, objectifs) →</a></p></section>`;
+}
+
+// ---------- Planning du mois (sous la semaine) : tâches par jour + barre fait / pas fait ----------
+const monthOf = (iso) => iso.slice(0, 7);
+function monthDays(ym) {
+  const [y, m] = ym.split("-").map(Number);
+  const n = new Date(y, m, 0).getDate();
+  return Array.from({ length: n }, (_, i) => `${ym}-${String(i + 1).padStart(2, "0")}`);
+}
+function dayBar(list) {
+  const n = list.length, d = list.filter((x) => x.done).length, x = list.filter((t) => t.missed && !t.done).length;
+  if (!n) return `<div class="mbar empty"></div>`;
+  return `<div class="mbar" title="${d} fait(s) · ${x} pas fait(s) · ${n - d - x} à faire"><i class="d" style="flex:${d}"></i><i class="x" style="flex:${x}"></i><i class="r" style="flex:${n - d - x}"></i></div>`;
+}
+function monthHtml() {
+  const t = today(), ym = monthRef || monthOf(t), ds = monthDays(ym);
+  const lead = (new Date(ds[0] + "T12:00").getDay() + 6) % 7;
+  const all = ds.flatMap((d) => todos(d)), done = all.filter((x) => x.done).length, missed = all.filter((x) => x.missed && !x.done).length;
+  const label = new Date(ds[0] + "T12:00").toLocaleDateString("fr-BE", { month: "long", year: "numeric" });
+  const hasAI = all.some((x) => x.ai);
+  return `<section class="card" id="month">
+    <div class="day-nav"><button class="icon" data-m="-1">‹</button><h2>Planning du mois · ${label}</h2><button class="icon" data-m="1">›</button></div>
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div class="mleg small"><span><i class="d"></i>fait ${done}</span><span><i class="x"></i>pas fait ${missed}</span><span><i class="r"></i>à faire ${all.length - done - missed}</span>${all.length ? `<b>${Math.round((done / all.length) * 100)} % réalisé</b>` : ""}</div>
+      <button class="btn primary" data-a="aim">✨ ${hasAI ? "Adapter le mois avec l'IA" : "Planifier le mois avec l'IA"}</button></div>
+    <p class="muted small">Pour chaque tâche : ✓ = je l'ai faite, ✗ = je ne l'ai pas faite. « Adapter » replace ce que tu n'as pas fait sur les jours suivants et garde tout ce que tu as coché.</p>
+    <div class="mgrid"><span>lun.</span><span>mar.</span><span>mer.</span><span>jeu.</span><span>ven.</span><span>sam.</span><span>dim.</span>
+      ${"<div class='mday out'></div>".repeat(lead)}
+      ${ds.map((d) => { const list = todos(d), ex = st().courses.filter((c) => c.examDate === d); return `<div class="mday ${d === t ? "today" : ""} ${d < t ? "past" : ""}">
+        <button class="mnum" data-mday="${d}" title="Ouvrir la journée">${+d.slice(8)}</button>
+        ${ex.map((c) => `<div class="wexam" style="--c:${c.color}">🎓 ${esc(c.short)}</div>`).join("")}
+        ${dayBar(list)}
+        <ul>${list.map((x) => { const c = S.course(x.courseId); return `<li class="${x.done ? "done" : x.missed ? "missed" : ""}" data-mt="${d}|${x.id}" title="${esc(x.text)}${x.replanned ? " — replacé plus tard par l'IA" : ""}">${c ? `<i class="dot" style="background:${c.color}"></i>` : ""}<span>${esc(x.text)}</span><button data-st="done" title="Fait">✓</button><button data-st="miss" title="Pas fait">✗</button></li>`; }).join("")}</ul>
+        <button class="madd" data-madd="${d}" title="Ajouter une tâche">+</button>
+      </div>`; }).join("")}
+    </div></section>`;
+}
+function bindMonth(box) {
+  const m = $("#month", box); if (!m) return;
+  m.addEventListener("click", (e) => {
+    const nav = e.target.closest("[data-m]");
+    if (nav) { const [y, mo] = (monthRef || monthOf(today())).split("-").map(Number); const d = new Date(y, mo - 1 + +nav.dataset.m, 1); monthRef = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; api.route(); return; }
+    const dn = e.target.closest("[data-mday]"); if (dn) { day = dn.dataset.mday; api.go("#/plan/jour"); return; }
+    const add = e.target.closest("[data-madd]");
+    if (add) { const t = prompt("Nouvelle tâche pour le " + P.fmtDate(add.dataset.madd, { weekday: "long", day: "numeric", month: "long" }) + " :"); if (t?.trim()) { S.update((s) => { (s.todos[add.dataset.madd] ||= []).push({ id: S.uid(), text: t.trim(), done: false }); }); api.route(); } return; }
+    const stb = e.target.closest("[data-st]");
+    if (stb) {
+      const [d, id] = stb.closest("[data-mt]").dataset.mt.split("|");
+      S.update((s) => { const x = (s.todos[d] || []).find((y) => y.id === id); if (!x) return; if (stb.dataset.st === "done") { x.done = !x.done; x.missed = false; } else { x.missed = !x.missed; x.done = false; } });
+      api.route(); return;
+    }
+    if (e.target.closest("[data-a=aim]")) aiMonth(e.target.closest("button"));
+  });
+}
+async function aiMonth(btn) {
+  if (!S.aiKey()) return toast("Ajoute ta clé IA gratuite (Gemini) dans Réglages.", "err");
+  const t = today(), ym = monthRef || monthOf(t);
+  const ds = monthDays(ym).filter((d) => d >= t);
+  if (!ds.length) return toast("Ce mois est passé.", "err");
+  api.busy(btn, true, "L'IA prépare ton mois… (≈ 1 min)");
+  try {
+    const ctx = P.planContext(ds[0], "");
+    const hist = Object.entries(st().todos).filter(([d]) => d >= P.addDays(t, -21) && d < t);
+    ctx.deja_fait = hist.flatMap(([d, l]) => l.filter((x) => x.done).map((x) => `${d} ${x.text}`)).slice(-60);
+    ctx.pas_fait_a_replacer = Object.entries(st().todos).filter(([d]) => d >= P.addDays(t, -21)).flatMap(([d, l]) => l.filter((x) => x.missed && !x.done && !x.dropped && !x.replanned).map((x) => `${d} ${x.text}`)).slice(-40);
+    ctx.jours_a_planifier = ds.map((d) => ({ date: d, jour: P.fmtDate(d), examens_ce_jour: st().courses.filter((c) => c.examDate === d).map((c) => c.name), taches_deja_prevues: todos(d).filter((x) => !x.ai || x.done || x.missed).map((x) => x.text), echeances: (st().events || []).filter((e) => e.date === d).map((e) => e.text) }));
+    const r = await AI.planMonth(S.aiKey(), ctx);
+    let n = 0;
+    S.update((s) => {
+      for (const x of r.days || []) {
+        if (!ds.includes(x.date)) continue;
+        // on remplace seulement les tâches IA pas encore touchées ; ce que tu as coché / marqué / ajouté reste
+        const list = (s.todos[x.date] ||= []).filter((y) => !y.ai || y.done || y.missed || y.from);
+        for (const tk of x.tasks || []) if (!list.some((y) => y.text.trim().toLowerCase() === tk.text.trim().toLowerCase())) { list.push({ id: S.uid(), text: tk.text, done: false, courseId: S.course(tk.courseId) ? tk.courseId : "", minutes: tk.minutes || 0, prio: tk.priority === "haute", ai: true }); n++; }
+        s.todos[x.date] = list;
+      }
+      // ce qui n'a pas été fait a été replacé : on le range
+      for (const [d, l] of Object.entries(s.todos)) if (d < t) l.forEach((y) => { if (y.missed && !y.done) y.replanned = true; });
+    });
+    toast(`Mois planifié ✨ (${n} tâches)`, "ok"); api.route();
+  } catch (e) { toast(e.message, "err"); api.busy(btn, false); }
 }

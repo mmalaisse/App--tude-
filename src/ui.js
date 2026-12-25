@@ -110,3 +110,25 @@ export function drafts(root = document) {
     el.form?.addEventListener("submit", () => setTimeout(keep, 0));
   });
 }
+
+// Son partagé (débloqué au clic qui allume la caméra : les navigateurs exigent un geste de l'utilisateur)
+let actx = null;
+export function unlockAudio() {
+  try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch {}
+  return actx;
+}
+// Alarme forte et longue (sirène ~3 s) : bien plus marquante que le bip
+export function alarm(seconds = 3, voice = "") {
+  const ctx = unlockAudio(); if (!ctx) return;
+  const t0 = ctx.currentTime;
+  const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
+  const master = ctx.createGain(); master.gain.setValueAtTime(0.0001, t0); master.gain.exponentialRampToValueAtTime(0.9, t0 + 0.05);
+  master.gain.setValueAtTime(0.9, t0 + seconds - 0.1); master.gain.exponentialRampToValueAtTime(0.0001, t0 + seconds); master.connect(comp);
+  for (const [type, mul] of [["sawtooth", 1], ["square", 1.5]]) {
+    const o = ctx.createOscillator(); o.type = type;
+    for (let t = 0; t < seconds; t += 0.5) { o.frequency.setValueAtTime(700 * mul, t0 + t); o.frequency.linearRampToValueAtTime(1300 * mul, t0 + t + 0.25); o.frequency.linearRampToValueAtTime(700 * mul, t0 + t + 0.5); }
+    const g = ctx.createGain(); g.gain.value = type === "square" ? 0.25 : 0.5; o.connect(g).connect(master);
+    o.start(t0); o.stop(t0 + seconds + 0.05);
+  }
+  if (voice) setTimeout(() => speak(voice), seconds * 1000 + 100);
+}

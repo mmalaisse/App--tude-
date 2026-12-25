@@ -491,6 +491,20 @@ Pour chaque cours qui apparaît dans le document, donne courseId, date (AAAA-MM-
   return parseJSON(textOf(msg));
 }
 
+// ---------- Capteur caméra : vérification d'une image par Gemini (option) ----------
+export async function checkPhone(base64) {
+  quiet = true;
+  try {
+    const msg = await request({
+      system: "Tu analyses l'image d'une webcam d'étudiant. Réponds uniquement sur l'usage d'un téléphone.",
+      messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: base64 } }, { type: "text", text: "La personne est-elle en train d'utiliser un smartphone (le tenir et le regarder, écrire dessus, téléphoner) ? Un téléphone simplement posé sur le bureau = non. Écrire sur une feuille ou taper au clavier = non." }] }],
+      schema: { type: "object", additionalProperties: false, required: ["phone_in_use", "confidence", "what"], properties: { phone_in_use: { type: "boolean" }, confidence: { type: "number" }, what: { type: "string", description: "ce que fait la personne, en 5 mots" } } },
+      maxTokens: 300,
+    });
+    return parseJSON(textOf(msg));
+  } finally { quiet = false; }
+}
+
 // ---------- Planning IA (jour ou semaine) ----------
 const COACH = `Tu es un coach de blocus (session d'examens universitaires). Tu construis des horaires réalistes et efficaces
 pour que l'étudiant ait vu, révisé et maîtrisé toute sa matière avant chaque examen.
@@ -533,6 +547,22 @@ export async function planWeek(apiKey, context) {
         days: { type: "array", items: { type: "object", additionalProperties: false, required: ["date", "summary", "blocks", "tasks"],
           properties: { date: { type: "string", description: "AAAA-MM-JJ" }, summary: { type: "string" }, blocks: { type: "array", items: BLOCK }, tasks: { type: "array", items: TASK } } } },
       } } } },
+  });
+  return parseJSON(textOf(msg));
+}
+
+// Tout un mois de TÂCHES (sans horaire) en un appel
+export async function planMonth(apiKey, context) {
+  const msg = await call(apiKey, {
+    system: COACH + `
+Ici tu fais le plan du MOIS : pour chaque jour demandé, 2 à 5 tâches concrètes (pas d'horaire), réparties pour couvrir tous les chapitres avant chaque examen,
+avec des révisions espacées, des QCM / flashcards, et la veille d'un examen uniquement de la révision. Tiens compte de ce qui est déjà fait et de ce qui n'a PAS été fait (à replacer).
+Les jours d'examen : seulement « Examen de … » et une petite révision le matin. Laisse de la marge (un jour plus léger par semaine).`,
+    max_tokens: 48000,
+    messages: [{ role: "user", content: "Voici mon état actuel en JSON :\n" + JSON.stringify(context, null, 1) + "\n\nFais mon plan de tâches pour chaque jour de jours_a_planifier." }],
+    output_config: { format: { type: "json_schema", schema: {
+      type: "object", additionalProperties: false, required: ["summary", "days"],
+      properties: { summary: { type: "string" }, days: { type: "array", items: { type: "object", additionalProperties: false, required: ["date", "tasks"], properties: { date: { type: "string", description: "AAAA-MM-JJ" }, tasks: { type: "array", items: TASK } } } } } } } },
   });
   return parseJSON(textOf(msg));
 }
