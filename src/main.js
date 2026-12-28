@@ -1013,7 +1013,8 @@ function viewNotes(scope = "general", noteId) {
   };
   if (!note) return;
   const saveNote = (patch) => {
-    S.update(() => { Object.assign(note, patch, { updatedAt: Date.now() }); });
+    // toujours la note actuelle : l'état a pu être rechargé depuis un autre onglet ou appareil
+    S.update((s) => { let n = s.notes.find((x) => x.id === note.id); if (!n) { n = { ...note }; s.notes.push(n); } Object.assign(n, patch, { updatedAt: Date.now() }); note = n; });
     const sv = $("#nsaved"); if (sv) sv.textContent = "✓ Enregistré à " + new Date().toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   };
   $("#ntitle").oninput = (e) => saveNote({ title: e.target.value });
@@ -1161,6 +1162,9 @@ S.init().then(() => {
   AI.setNotice((m) => toast(m));
   BK.init().then(() => backupBanner());
   BK.onStatus(backupBanner);
+  // données reçues d'ailleurs : on réaffiche, jamais pendant que tu écris
+  let rt; const refresh = () => { clearTimeout(rt); const a = document.activeElement; if ((a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector("dialog[open], .modal")) { rt = setTimeout(refresh, 3000); return; } sidebar(); route(); };
+  S.onRemote(refresh);
   sidebar();
   AG.setApi({ render, route, go, busy });
   SV.setApi({ render, route, go, setPlanDate: (d) => { planDate = d; } });

@@ -98,6 +98,15 @@ export async function init() {
 }
 export function update(fn) { fn(state); save(); }
 export const onChange = (f) => listeners.add(f);
+// Autre onglet ou autre appareil : on reprend sa version au lieu de l'écraser à la frappe suivante.
+const remoteListeners = new Set();
+export const onRemote = (f) => remoteListeners.add(f);
+addEventListener("storage", (e) => {
+  if (e.key !== KEY || !e.newValue) return;
+  try { const s = JSON.parse(e.newValue); if ((s.savedAt || 0) >= (state.savedAt || 0)) { state = migrate(s); remoteListeners.forEach((f) => f()); } } catch {}
+});
+// Utilisé par la sauvegarde commune (vie-hub/commun/sauvegarde.js)
+window.BlocusEtat = { lire: () => state, ecrire: (s) => { state = migrate(s); save(); remoteListeners.forEach((f) => f()); } };
 // Clé IA utilisable : Gemini (gratuite) en priorité, sinon Claude
 export const aiKey = () => state.settings.geminiKey || state.settings.apiKey || "";
 export const course = (id) => state.courses.find((c) => c.id === id);
