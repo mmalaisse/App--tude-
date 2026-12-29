@@ -460,25 +460,28 @@ function viewPomo() {
   el.querySelector("#pmonth")?.addEventListener("click", (e) => { const b = e.target.closest("[data-pm]"); if (!b) return; const [y, m] = (pmRef || P.todayISO().slice(0, 7)).split("-").map(Number); const d = new Date(y, m - 1 + +b.dataset.pm, 1); pmRef = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; route(); });
   cleanup.push(T.onTick(draw));
   // --- tracker webcam ---
+  const MAIN = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
   const fcDraw = () => {
     const box = $("#fcbox"); if (!box) return;
     const f = FC.state, s = f.session && T.timer().workId === f.session.key ? f.session : null;
     if (!f.on) {
-      box.innerHTML = `<h3>📷 Capteur de concentration</h3><p class="muted small">Pendant tes sessions de focus, la caméra comprend ce que tu fais et ne réagit qu'à <b>deux choses</b> (alarme forte après ${f.alarmSec} s de téléphone, réglable) : quand tu es <b>sur ton téléphone</b> 📵 et quand tu <b>quittes la pièce</b> 🚶. Regarder ailleurs, écrire sur ta feuille ou lire tes notes, c'est du travail : aucune alerte.<br>Il combine ton visage (inclinaison de la tête, regard), ton corps, tes mains et le téléphone, et confirme sur plusieurs secondes avant d'alerter. Tout est analysé sur ton ordinateur : aucune image n’est enregistrée (sauf si tu actives la vérification par Gemini).</p>
+      box.innerHTML = `<h3>📷 Capteur de concentration</h3><p class="muted small">Pendant tes sessions de focus, la caméra comprend ce que tu fais et ne réagit qu'à <b>deux choses</b> (alarme forte après ${f.alarmSec} s de téléphone, réglable) : quand tu es <b>sur ton téléphone</b> 📵 et quand tu <b>quittes la pièce</b> 🚶. Regarder ailleurs, écrire sur ta feuille ou lire tes notes, c'est du travail : aucune alerte.<br>Il suit ton visage, tes doigts et ton téléphone avec des points, plusieurs fois par seconde, et confirme avant d'alerter. Place la caméra pour qu'on voie ton visage et tes mains. Tout est analysé sur ton ordinateur : aucune image n’est enregistrée (sauf si tu actives la vérification par Gemini).</p>
         ${f.error ? `<p class="banner soft">${esc(f.error)}</p>` : ""}
         <button class="btn" id="fcon" ${f.loading ? "disabled" : ""}>${f.loading ? `<span class="spin"></span> Chargement des modèles…` : "📷 Activer le capteur"}</button>`;
       $("#fcon")?.addEventListener("click", () => FC.start());
       return;
     }
     if (!$("#fccv")) {
-      box.innerHTML = `<h3>📷 Capteur de concentration</h3><div class="fcrow"><div class="fcview"><canvas id="fccv" width="320" height="240"></canvas><span id="fcst" class="fcst"></span></div>
+      box.innerHTML = `<h3>📷 Capteur de concentration</h3><div class="fcrow"><div class="fcview"><canvas id="fccv" width="640" height="480"></canvas><span id="fcst" class="fcst"></span></div>
         <div class="fcside"><div id="fcgauges" class="fcg"></div><div id="fcstats" class="small"></div>
-        <label class="row small" style="gap:6px"><input type="checkbox" id="fca" ${f.alerts ? "checked" : ""} style="width:auto"> 🔊 Alarme forte si je reste sur mon téléphone plus de</label>
+        <div class="row small" style="gap:6px"><span class="muted">Il s'est trompé ?</span><button class="btn ghost sm" id="fcnon">Ce n'est pas mon téléphone</button><button class="btn ghost sm" id="fcoui">J'étais sur mon téléphone</button></div>
+        <details class="fcopt"><summary>Réglages du capteur</summary><label class="row small" style="gap:6px"><input type="checkbox" id="fca" ${f.alerts ? "checked" : ""} style="width:auto"> 🔊 Alarme forte si je reste sur mon téléphone plus de</label>
         <div class="row small" style="gap:8px"><input type="range" id="fcsec" min="5" max="10" step="1" value="${f.alarmSec}" style="flex:1"><b id="fcsecv">${f.alarmSec} s</b><button class="btn ghost sm" id="fctest" title="Écouter l'alarme">▶ Tester</button></div>
         <label class="row small" style="gap:6px" title="Plus précis : en cas de doute, une petite image de ta webcam est envoyée à Gemini (avec ta clé gratuite) pour vérifier. Rien n'est enregistré par le site."><input type="checkbox" id="fcg" ${f.gemini ? "checked" : ""} style="width:auto"> 🔍 Vérifier les doutes avec Gemini <span class="muted">(envoie une image)</span></label>
         <label class="row small" style="gap:6px"><input type="checkbox" id="fcp" ${f.autoPause ? "checked" : ""} style="width:auto"> Pause auto si je pars plus d'1 min</label>
         <label class="row small" style="gap:6px"><input type="checkbox" id="fcpp" ${f.phonePause ? "checked" : ""} style="width:auto"> Pause auto après 30 s de téléphone</label>
         <label class="row small" style="gap:6px"><input type="checkbox" id="fcov" ${f.overlay ? "checked" : ""} style="width:auto"> Montrer ce que le capteur voit</label>
+        </details>
         <div class="row"><button class="btn ghost sm" id="fccal" title="À faire si tu changes de position ou de caméra">🎯 Recalibrer</button><button class="btn ghost sm" id="fcoff">Éteindre</button></div></div></div>`;
       $("#fca").onchange = (e) => FC.setPref("alerts", e.target.checked);
       $("#fcsec").oninput = (e) => { $("#fcsecv").textContent = e.target.value + " s"; FC.setPref("alarmSec", +e.target.value); };
@@ -490,19 +493,24 @@ function viewPomo() {
       $("#fcov").onchange = (e) => FC.setPref("overlay", e.target.checked);
       $("#fccal").onclick = () => FC.recalibrate();
       $("#fcoff").onclick = () => FC.stop();
+      $("#fcnon").onclick = () => FC.corriger(false); $("#fcoui").onclick = () => FC.corriger(true);
       const cv = $("#fccv"), ctx = cv.getContext("2d");
       const frame = () => {
         if (!cv.isConnected || !FC.state.on) return;
-        const v = FC.videoEl(), W = cv.width, H = cv.height;
+        const v = FC.videoEl();
         if (v?.readyState >= 2) {
+          if (v.videoWidth && cv.height !== Math.round(640 * v.videoHeight / v.videoWidth)) cv.height = Math.round(640 * v.videoHeight / v.videoWidth);
+          const W = cv.width, H = cv.height;
           ctx.save(); ctx.scale(-1, 1); ctx.drawImage(v, -W, 0, W, H); ctx.restore();
-          const L = FC.state.live?.sig;
-          if (L && FC.state.overlay) {
-            const X = (x) => W - x * W; // image en miroir
-            ctx.lineWidth = 2; ctx.font = "11px system-ui";
-            if (L.faceBox) { ctx.strokeStyle = "#3f7f4f"; ctx.strokeRect(X(L.faceBox.x + L.faceBox.w), L.faceBox.y * H, L.faceBox.w * W, L.faceBox.h * H); }
-            for (const p of L.phones) { ctx.strokeStyle = "#b4553f"; ctx.strokeRect(X(p.box.x + p.box.w), p.box.y * H, p.box.w * W, p.box.h * H); ctx.fillStyle = "#b4553f"; ctx.fillText("📱 " + Math.round(p.score * 100) + "%", X(p.box.x + p.box.w), p.box.y * H - 3); }
-            for (const h of L.hands) { ctx.fillStyle = "#3f6f95"; ctx.beginPath(); ctx.arc(X(h.x), h.y * H, 6, 0, 7); ctx.fill(); }
+          const L = FC.state.live, G = L?.sig;
+          if (G && FC.state.overlay) {
+            const X = (x) => W - x * W, tel = FC.state.status === "phone", c0 = tel ? "#ff8a5c" : "#ffffff"; // image en miroir
+            const pt = (x, y, r, c, a) => { ctx.globalAlpha = a; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(X(x), y * H, r, 0, 7); ctx.fill(); };
+            ctx.shadowColor = "#000"; ctx.shadowBlur = 3;
+            for (const p of G.facePts || []) pt(p[0], p[1], 1.7, c0, 0.9);
+            for (const h of G.hands) for (const [a, b] of MAIN) { const p = h.pts[a], q = h.pts[b]; for (let i = 0; i < 4; i++) pt(p[0] + (q[0] - p[0]) * i / 4, p[1] + (q[1] - p[1]) * i / 4, i ? 1.5 : 3, h.prise > 0.55 ? "#ffd34d" : "#9fe0ff", 0.95); }
+            ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.lineWidth = 3; ctx.font = "600 17px system-ui";
+            for (const p of L.tel || []) if (p.score > 0.18) { const c = p.decor ? "#b9b9b9" : "#ff8a5c", x = X(p.box.x + p.box.w), y = p.box.y * H; ctx.strokeStyle = c; ctx.strokeRect(x, y, p.box.w * W, p.box.h * H); ctx.fillStyle = c; ctx.fillText(p.decor ? "objet ignoré" : "téléphone " + Math.round(p.score * 100) + " %", x, Math.max(16, y - 6)); }
           }
         }
         requestAnimationFrame(frame);
@@ -513,7 +521,7 @@ function viewPomo() {
     const L = f.live, gauge = (lbl, v, bad) => `<div class="fcgi"><span>${lbl}</span><div class="bar"><i style="width:${Math.round(v * 100)}%;--c:${bad ? "#b4553f" : "#3f7f4f"}"></i></div></div>`;
     $("#fcgauges").innerHTML = L ? gauge("Présence", L.presentConf, L.presentConf < 0.5) + gauge("Téléphone", L.phoneConf, L.phoneConf > 0.5) + gauge("Tête baissée", L.lookingDown, false)
       + (f.gemini && f.gLast ? `<p class="muted small">🔍 Gemini : ${f.gLast.error ? "indisponible" : f.gLast.phone ? "téléphone confirmé" : "pas de téléphone"}${f.gLast.what ? " — " + esc(f.gLast.what) : ""}</p>` : "")
-      + `<p class="muted small">Je vois : ${[L.sig.face && "ton visage", L.sig.person && "ton corps", L.sig.hands.length && `${L.sig.hands.length} main(s)`, L.sig.phones.length && "un téléphone"].filter(Boolean).join(", ") || "personne"}${L.calibrated ? "" : " · calibrage en cours"}</p>` : "";
+      + `<p class="muted small">Je vois : ${[L.sig.face && "ton visage", L.sig.person && "ton corps", L.sig.hands.length && `${L.sig.hands.length} main(s)`, L.tel.some((p) => p.score > 0.25 && !p.decor) && "un téléphone"].filter(Boolean).join(", ") || "personne"}${L.calibrated ? "" : " · calibrage en cours"}</p>` : "";
     $("#fcstats").innerHTML = s ? `Session : <b>${Math.round((s.focus / Math.max(1, s.total)) * 100)} %</b> de concentration · ${Math.round(s.total / 60)} min suivies<br>📵 ${s.distractions.phone} fois (${Math.round(s.phoneSec / 60)} min) · 🚶 ${s.distractions.absent} fois (${Math.round(s.absentSec / 60)} min)` : `<span class="muted">Lance un focus : le suivi démarre avec le minuteur.</span>`;
   };
   fcDraw();

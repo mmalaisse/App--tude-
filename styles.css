@@ -528,7 +528,8 @@ main > * { flex-shrink: 0; }
 .fpct.good { color: #3f7f4f; } .fpct.mid { color: #c08a2b; } .fpct.bad { color: #b4553f; }
 .fc { width: 100%; border-top: 1px solid var(--line, #eee); padding-top: 16px; display: flex; flex-direction: column; gap: 8px; }
 .fc h3 { margin: 0; }
-.fcrow { display: grid; grid-template-columns: 240px 1fr; gap: 14px; align-items: start; }
+.fcrow { display: grid; gap: 14px; }
+.fcopt summary { cursor: pointer; font-weight: 600; font-size: 13px; padding: 6px 0; } .fcopt label { margin: 8px 0; }
 .fcside { display: flex; flex-direction: column; gap: 8px; }
 .fcview { position: relative; border-radius: 10px; overflow: hidden; background: #000; }
 .fcview canvas { width: 100%; display: block; }

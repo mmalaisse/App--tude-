@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Site tout-en-un pour le blocus",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --format=iife --minify --target=es2020 --outfile=app.js",
+    "build": "esbuild src/main.js --bundle --format=iife --minify --target=es2020 --outfile=app.js && esbuild src/capteur-worker.js --bundle --format=iife --minify --target=es2020 --outfile=capteur.js",
+    "test": "node outils/essai-capteur.mjs",
     "dev": "esbuild src/main.js --bundle --format=iife --target=es2020 --outfile=app.js --watch"
   },
   "repository": {

@@ -1,135 +1,117 @@
-// Fusion des signaux du tracker webcam (pur, sans dépendance : testable).
+// Fusion des signaux du capteur (pur, sans dépendance : testable, voir outils/essai-capteur.mjs).
 // Ne réagit qu'à DEUX situations : 1) tu es sur ton téléphone, 2) tu as quitté la pièce.
-// Tout le reste (regarder ailleurs, écrire sur ta feuille, lire tes notes, yeux mi-clos…) compte comme du travail.
+// Tout le reste (regarder ailleurs, écrire, lire, taper, réfléchir les yeux mi-clos…) compte comme du travail.
 //
-// Signaux par image (toutes les ~0,5 s) :
-//   face      : visage trouvé (bool) ;   faceBox {x,y,w,h} normalisé
-//   person    : une personne est visible (détecteur d'objets), même de dos ou tête baissée
-//   phones    : [{score, box{x,y,w,h}}] téléphones détectés
-//   hands     : [{x,y}] centre de chaque main visible (normalisé)
-//   pitch     : inclinaison de la tête (ratio nez / yeux-menton), plus grand = tête plus baissée
-//   gazeDown  : 0..1 regard vers le bas (blendshapes)
-//
-// Sortie : { status: "focus" | "writing" | "phone" | "absent", phoneConf, presentConf, label, why }
+// Signaux (plusieurs fois par seconde, voir capteur.js) :
+//   face, faceBox, pitch et yaw (degrés, pitch > 0 = tête baissée), gazeDown 0..1, person, personBox
+//   vuTel : le détecteur d'objets a regardé cette image ; phones : [{ score, box }] ; zone : partie de l'image regardée
+//   hands : [{ x, y, box, prise 0..1 (forme d'une main qui tient un téléphone), stylo 0..1, pts }]
+// Sortie : { status: "focus" | "writing" | "phone" | "absent", phoneConf, presentConf, lookingDown, calibrated, why, tel }
 
 export const CFG = {
-  absentAfter: 8,        // s sans personne avant « parti de la pièce »
-  phoneOn: 0.6,          // confiance pour déclarer « téléphone »
-  phoneOff: 0.3,         // confiance pour revenir au travail
-  phoneHold: 1.5,        // s au-dessus du seuil pour confirmer
-  headDown: 0.09,        // écart d'inclinaison (par rapport à ta position de travail) = tête baissée
-  memory: 12,            // s pendant lesquelles un téléphone vu reste « en mémoire »
-  weakPresence: 45,      // s pendant lesquelles corps/mains sans visage = toujours toi
+  absentAfter: 8,      // s sans personne avant « parti de la pièce »
+  phoneOn: 0.6,        // confiance pour déclarer « téléphone » (réglée par tes corrections)
+  phoneOff: 0.3,       // confiance pour revenir au travail
+  phoneHold: 1.2,      // s au-dessus du seuil pour confirmer
+  memory: 10,          // s pendant lesquelles un téléphone vu en main reste « en mémoire »
+  weakPresence: 60,    // s pendant lesquelles corps ou mains sans visage = toujours toi
+  meuble: 25,          // s immobile sans main dessus : c'est un objet du décor
+  calib: 3,            // s de visage pour apprendre ta position de travail
 };
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), pente = (x, a, b) => clamp((x - a) / (b - a));
+const med = (l) => { const s = [...l].sort((a, b) => a - b); return s[s.length >> 1]; };
+const centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+const dans = (p, b, m = 0) => p[0] > b.x - m && p[0] < b.x + b.w + m && p[1] > b.y - m && p[1] < b.y + b.h + m;
 
 export function createFusion(cfg = {}) {
   const C = { ...CFG, ...cfg };
-  const m = {
-    t: 0, faceAt: -1e9, base: null, baseN: 0, calib: [],
-    phoneConf: 0, phoneAbove: 0, phoneSeenAt: -1e9, phoneNearHands: -1e9,
-    noPerson: 0, status: "focus", why: "", last: null, still: 0, moveAt: -1e9,
-    boostUntil: -1e9, vetoUntil: -1e9, peak: 0, moves: 0,
-  };
-  const fusion = {
-    get memory() { return m; },
-    recalibrate() { m.base = null; m.baseN = 0; m.calib = []; },
-    // avis extérieur (vérification par Gemini) : confirme ou infirme pendant quelques secondes
-    external(phone, secs = 12) { if (phone) { m.boostUntil = m.t + secs; m.vetoUntil = -1e9; } else { m.vetoUntil = m.t + secs; m.boostUntil = -1e9; } },
-    step(sig, dt) {
-      m.t += dt;
-      // visage = présence sûre ; corps ou mains seuls ne comptent que juste après avoir vu ton visage
-      // (tête très baissée sur le téléphone) — une chaise, une veste ou un poster ne te remplacent pas
-      if (sig.face) m.faceAt = m.t;
-      const present = sig.face || ((sig.person || sig.hands?.length > 0) && m.t - m.faceAt < C.weakPresence);
-      // ---------- Présence ----------
-      m.noPerson = present ? 0 : m.noPerson + dt;
-      const absent = m.noPerson >= C.absentAfter;
+  const m = { t: 0, faceAt: -1e9, base: cfg.base || null, calib: [], calT: 0, noPerson: 0, phoneConf: 0, above: 0, inHand: -1e9, status: "focus", why: "", tel: [], prise: 0, down: 0, boostUntil: -1e9, vetoUntil: -1e9, decor: [...(cfg.decor || [])] };
 
-      // ---------- Posture : tête baissée par rapport à TA position de travail ----------
+  // suit chaque téléphone d'une image à l'autre : score lissé, mouvement, main dessus ou non
+  function suivre(sig, dt) {
+    for (const k of m.tel) { k.vuDepuis += dt; k.vites *= Math.exp(-dt / 0.8); }
+    if (sig.vuTel !== false) {
+      const pris = new Set();
+      for (const p of [...(sig.phones || [])].sort((a, b) => b.score - a.score)) {
+        const c = centre(p.box); let k = m.tel.filter((x) => !pris.has(x)).map((x) => [Math.hypot(x.c.x - c.x, x.c.y - c.y), x]).sort((a, b) => a[0] - b[0])[0];
+        if (k && k[0] < Math.max(0.1, Math.max(p.box.w, p.box.h) * 0.8)) {
+          k = k[1]; const dep = Math.hypot(c.x - k.c.x, c.y - k.c.y); if (dep > 0.012) k.vites += Math.min(0.12, dep);
+          k.c = { x: k.c.x + (c.x - k.c.x) * 0.6, y: k.c.y + (c.y - k.c.y) * 0.6 }; k.box = p.box; k.score = Math.max(p.score, k.score + (p.score - k.score) * 0.35); k.n++; k.taux += (1 - k.taux) * (1 - Math.exp(-(k.vuDepuis || dt) / 2.5));
+        } else if (k && k[0] < 0.02) continue;
+        else { k = { c, box: p.box, score: p.score * 0.8, n: 1, vites: 0, ne: m.t, calme: 0, ancre: c, vuDepuis: 0, taux: 0.15 }; m.tel.push(k); }
+        k.vuDepuis = 0; pris.add(k);
+      }
+      // zone regardée mais rien trouvé : la confiance descend
+      for (const k of m.tel) if (!pris.has(k) && (!sig.zone || dans([k.c.x, k.c.y], sig.zone))) { k.score *= Math.exp(-dt / (sig.zone ? 1.2 : 3.5)); k.taux *= Math.exp(-2 * dt / 2.5); }
+    }
+    const hs = sig.hands || [];
+    for (const k of m.tel) {
+      k.main = hs.find((h) => (h.pts || []).filter((q) => dans(q, k.box, 0.015)).length >= 3 || (!h.pts && dans([h.x, h.y], k.box, 0.05))) || null;
+      k.pres = !k.main && hs.some((h) => Math.abs(h.x - k.c.x) < k.box.w / 2 + 0.13 && Math.abs(h.y - k.c.y) < k.box.h / 2 + 0.13);
+      if (Math.hypot(k.c.x - k.ancre.x, k.c.y - k.ancre.y) > 0.035) { k.ancre = { ...k.c }; k.calme = 0; k.decor = false; } else if (!k.main) k.calme += dt; else k.calme = Math.min(k.calme, 1);
+      if (k.calme > C.meuble) k.decor = true;
+      if (m.decor.some((d) => Math.hypot(d.x - k.c.x, d.y - k.c.y) < 0.06) && !k.main) k.decor = true;
+    }
+    m.tel = m.tel.filter((k) => k.score > 0.06 && k.vuDepuis < (k.decor ? 30 : 6));
+  }
+
+  return {
+    get memory() { return m; },
+    recalibrate() { m.base = null; m.calib = []; m.calT = 0; },
+    // avis extérieur (Gemini, ou toi) : confirme ou infirme pendant quelques secondes
+    external(phone, secs = 12) { if (phone) { m.boostUntil = m.t + secs; m.vetoUntil = -1e9; } else { m.vetoUntil = m.t + secs; m.boostUntil = -1e9; } },
+    // « ce n'était pas mon téléphone » : l'objet vu à cet endroit rejoint le décor
+    pasTelephone() { const k = [...m.tel].sort((a, b) => b.score - a.score)[0]; if (k) { k.decor = true; if (!k.main) m.decor.push({ x: +k.c.x.toFixed(3), y: +k.c.y.toFixed(3) }); } m.decor = m.decor.slice(-6); m.vetoUntil = m.t + 20; m.phoneConf = 0; m.above = 0; m.inHand = -1e9; m.status = "focus"; return m.decor; },
+    step(sig, dt) {
+      m.t += dt; if (sig.face) m.faceAt = m.t;
+      const hs = sig.hands || [];
+      // ---------- Présence : le visage fait foi ; corps ou mains seuls ne comptent qu'après avoir vu ton visage
+      const present = sig.face || ((sig.person || hs.length > 0) && m.t - m.faceAt < C.weakPresence);
+      m.noPerson = present ? 0 : m.noPerson + dt; const absent = m.noPerson >= C.absentAfter;
+
+      // ---------- Tête baissée, par rapport à TA position de travail
       let down = 0;
       if (sig.face && sig.pitch != null) {
-        if (m.base == null) {
-          m.calib.push(sig.pitch);
-          if (m.calib.length >= 6) { const s = [...m.calib].sort((a, b) => a - b); m.base = s[s.length >> 1]; }
-        } else {
-          const d = sig.pitch - m.base;
-          down = Math.max(0, Math.min(1, (d - C.headDown * 0.5) / C.headDown));
-          // la position de travail dérive lentement (tu bouges sur ta chaise) : on la suit quand tu es droit
-          if (Math.abs(d) < C.headDown * 0.5 && (sig.gazeDown || 0) < 0.4) m.base += (sig.pitch - m.base) * 0.02;
-        }
-      } else if (!sig.face && present) down = 0.8; // corps visible mais plus de visage : tête très baissée ou tournée
-      const gaze = Math.max(0, Math.min(1, ((sig.gazeDown || 0) - 0.25) / 0.45));
-      const lookingDown = Math.max(down, down > 0.2 ? gaze : 0);
+        if (!m.base) { m.calib.push([sig.pitch, sig.yaw || 0]); m.calT += dt; if (m.calT >= C.calib && m.calib.length >= 8) m.base = { p: med(m.calib.map((x) => x[0])), y: med(m.calib.map((x) => x[1])) }; }
+        else { const d = sig.pitch - m.base.p; down = pente(d, 7, 20); if (Math.abs(d) < 6 && Math.abs((sig.yaw || 0) - m.base.y) < 12 && m.phoneConf < 0.2) { m.base.p += d * dt / 60; m.base.y += ((sig.yaw || 0) - m.base.y) * dt / 60; } }
+      } else if (!sig.face && present) down = m.t - m.faceAt > 0.6 ? 0.8 : m.down; // plus de visage mais un corps : tête très baissée
+      m.down += (down - m.down) * (1 - Math.exp(-dt / 0.35)); const gaze = pente(sig.gazeDown || 0, 0.3, 0.7), bas = Math.max(m.down, m.down > 0.2 ? gaze : 0);
 
-      // ---------- Téléphone ----------
-      let best = 0, nearHands = false, atFace = false, raised = false;
-      // un téléphone tenu bouge un peu tout le temps ; un téléphone posé sur le bureau est immobile
-      const top = [...(sig.phones || [])].sort((a, b) => b.score - a.score)[0];
-      if (top) {
-        const c = { x: top.box.x + top.box.w / 2, y: top.box.y + top.box.h / 2 };
-        const mv = m.last ? Math.hypot(c.x - m.last.x, c.y - m.last.y) : 0;
-        if (mv > 0.15) m.still = 0;            // autre objet / autre endroit
-        else if (mv > 0.015) { m.still = 0; m.moves = Math.min(5, m.moves + 1); if (m.moves >= 2) m.moveAt = m.t; } else { m.still += dt; m.moves = Math.max(0, m.moves - 1); }
-        m.last = c;
+      // ---------- Téléphone
+      suivre(sig, dt);
+      let ev = 0, top = null; const why = [];
+      for (const k of m.tel) {
+        const fb = sig.faceBox; k.visage = !!fb && Math.abs(k.c.x - (fb.x + fb.w / 2)) < fb.w * 0.95 && k.c.y > fb.y - 0.02 && k.c.y < fb.y + fb.h * 1.05; // appel, selfie
+        const bouge = k.vites > 0.03, tenu = !!k.main || (k.pres && bouge) || (k.visage && k.n > 1), leve = k.c.y < 0.62 && k.calme < 6;
+        const regarde = bas > 0.3 || gaze > 0.5 || k.visage || leve || !sig.face;
+        const stylo = k.main ? k.main.stylo || 0 : 0; let e = k.score - 0.25 * stylo; if (tenu) e += 0.2; if (k.visage) e += 0.2; if (k.main) e += 0.15 * k.main.prise;
+        if (regarde) { if (k.score > 0.16) e += 0.18; if (tenu && k.score > 0.16 && stylo < 0.6 && k.n > 2) e = Math.max(e, 0.66); } else e = Math.min(e, 0.55); // en main mais tu regardes ton écran
+        if (!tenu && !bouge) e *= k.calme > 2 ? 0.25 : 0.6; // posé sur le bureau
+        if (k.decor && !tenu) e = 0; if (k.n < 2) e = Math.min(e, 0.5); // une seule image ne suffit jamais
+        if (tenu && k.n > 2 && k.score > (stylo > 0.5 ? 0.4 : 0.2)) m.inHand = m.t;
+        if (k.n > 6 && k.taux < 0.12) e *= 0.5; k.ev = e; if (e > ev) { ev = e; top = k; }
       }
-      const resting = m.still > 2.5 && m.t - m.moveAt > 2.5;   // posé, immobile
-      const moving = m.t - m.moveAt < 3;
-      const hs = sig.hands || [];
-      for (const p of sig.phones || []) {
-        let s = p.score;
-        const cx = p.box.x + p.box.w / 2, cy = p.box.y + p.box.h / 2;
-        // la main est sur le téléphone (tu le tiens / tu scrolles), ou juste à côté et il bouge
-        const onIt = hs.some((h) => Math.abs(h.x - cx) < p.box.w / 2 + 0.05 && Math.abs(h.y - cy) < p.box.h / 2 + 0.05);
-        const beside = moving && hs.some((h) => Math.abs(h.x - cx) < p.box.w / 2 + 0.12 && Math.abs(h.y - cy) < p.box.h / 2 + 0.12);
-        if (onIt || beside) { s += 0.2; nearHands = true; }
-        if (cy < 0.65) raised = true; // tenu levé devant toi (un téléphone posé est en bas de l'image)
-        // à l'oreille ou devant le visage (appel, selfie)
-        const fb = sig.faceBox;
-        if (fb && Math.abs(cx - (fb.x + fb.w / 2)) < fb.w * 0.85 && cy > fb.y && cy < fb.y + fb.h * 1.05) { s += 0.3; atFace = true; }
-        // seul un téléphone POSÉ (immobile, sans main dessus) est ignoré
-        if (resting && !nearHands && !atFace) s *= 0.3;
-        else if (!moving && !nearHands && !atFace) s *= 0.6; // vient d'apparaître, pas encore vu bouger
-        else if (!nearHands && !atFace) s *= 0.9; // dans ta main mais la main n'est pas visible
-        best = Math.max(best, Math.min(1, s));
-      }
-      // mémoire courte : le détecteur rate souvent le téléphone 1 image sur 2 (mains devant, angle) → on garde le pic récent
-      m.peak = Math.max(best, m.peak * Math.exp(-dt / 4));
-      best = m.peak;
-      if (best > 0.3) m.phoneSeenAt = m.t;
-      if (nearHands || (best > 0.3 && moving)) m.phoneNearHands = m.t;
-      if (resting && !nearHands && !atFace) m.phoneNearHands = -1e9; // reposé sur le bureau : on oublie
-      const recentInHand = m.t - m.phoneNearHands < C.memory;
-      const hands = hs;
-      const twoHandsTogether = hands.length >= 2 && Math.hypot(hands[0].x - hands[1].x, hands[0].y - hands[1].y) < 0.28;
-      const towardPhone = lookingDown > 0.3 || (sig.gazeDown || 0) > 0.4 || atFace || raised || !sig.face;
+      // reposé et immobile : on oublie qu'il était en main
+      if (m.tel.some((k) => k.score > 0.25 && !k.main && !k.pres && k.calme > 2.5) && !hs.some((h) => h.prise > 0.6)) m.inHand = -1e9;
+      const recent = m.t - m.inHand < C.memory, prise = Math.max(0, ...hs.map((h) => h.prise || 0)), stylo = Math.max(0, ...hs.map((h) => h.stylo || 0));
+      m.prise = clamp(m.prise + (prise > 0.55 && bas > 0.35 ? dt / 5 : -dt / 3)); // main qui tient quelque chose + tête baissée vers elle
+      const joint = hs.length >= 2 && Math.hypot(hs[0].x - hs[1].x, hs[0].y - hs[1].y) < 0.28;
+      if (recent && bas > 0.45 && stylo < 0.6) ev = Math.max(ev, 0.55 + 0.15 * gaze + 0.15 * prise + (joint ? 0.1 : 0)); // sorti du champ ou caché par tes doigts
+      if (!recent && ev < 0.35) ev = Math.max(ev, 0.45 * m.prise * (1 - stylo)); // jamais assez pour sonner tout seul : juste un doute
+      if (m.t < m.boostUntil) ev = Math.max(ev, 0.9); if (m.t < m.vetoUntil) ev = Math.min(ev, 0.15);
+      ev = clamp(ev); m.phoneConf += (ev - m.phoneConf) * (1 - Math.exp(-dt / (ev > m.phoneConf ? 0.9 : 2.2))); m.above = m.phoneConf >= C.phoneOn ? m.above + dt : 0;
 
-      // évidence instantanée
-      let ev = best;
-      if (best > 0.2 && towardPhone) ev += 0.2;                                         // téléphone vu + tu le regardes
-      if (best > 0.15 && moving && towardPhone) ev = Math.max(ev, 0.65);                 // il bouge dans tes mains et tu le regardes
-      if (recentInHand && lookingDown > 0.5) ev = Math.max(ev, 0.5 + 0.3 * gaze);         // sorti du champ mais tu regardes toujours vers le bas
-      if (recentInHand && twoHandsTogether && lookingDown > 0.4) ev = Math.max(ev, 0.7);  // mains réunies + tête baissée
-      if (!recentInHand && best < 0.2) ev = Math.min(ev, 0.2);                          // aucun téléphone : tête baissée = tu écris
-      if (!towardPhone) ev = Math.min(ev, 0.55);                                         // téléphone en main mais tu regardes ton écran
-      if (m.t < m.boostUntil) ev = Math.max(ev, 0.9);
-      if (m.t < m.vetoUntil) ev = Math.min(ev, 0.2);
-      // intégrateur : monte vite quand c'est net, redescend doucement
-      const k = ev > m.phoneConf ? 1 - Math.exp(-dt / 1.2) : 1 - Math.exp(-dt / 3);
-      m.phoneConf += (ev - m.phoneConf) * k;
-      m.phoneAbove = m.phoneConf >= C.phoneOn ? m.phoneAbove + dt : 0;
-
-      // ---------- Décision (avec hystérésis) ----------
+      // ---------- Décision
       let status;
       if (absent) status = "absent";
       else if (m.status === "phone" && m.phoneConf > C.phoneOff) status = "phone";
-      else if (m.phoneAbove >= C.phoneHold) status = "phone";
+      else if (m.above >= C.phoneHold) status = "phone";
       else if (!present) status = m.status === "absent" ? "absent" : "focus"; // quelques secondes hors champ : on attend
-      else status = lookingDown > 0.5 ? "writing" : "focus";
-      const why = status === "phone" ? [best > 0.35 && "téléphone visible", nearHands && "dans ta main", atFace && "près du visage", lookingDown > 0.4 && "tête baissée", gaze > 0.4 && "regard vers le bas"].filter(Boolean).join(" + ")
-        : status === "absent" ? `personne devant la caméra depuis ${Math.round(m.noPerson)} s` : "";
-      m.status = status; m.why = why;
-      return { status, best, phoneConf: m.phoneConf, presentConf: present ? 1 : Math.max(0, 1 - m.noPerson / C.absentAfter), lookingDown, calibrated: m.base != null, why };
+      else status = bas > 0.5 ? "writing" : "focus";
+      if (status === "phone") { if (top?.score > 0.3) why.push("téléphone visible"); if (top?.main || recent) why.push("dans ta main"); if (top?.visage) why.push("près du visage"); if (bas > 0.4) why.push("tête baissée"); }
+      else if (status === "absent") why.push(`personne devant la caméra depuis ${Math.round(m.noPerson)} s`);
+      m.status = status; m.why = why.join(" + ");
+      return { status, best: top ? top.score : 0, doute: ev, phoneConf: m.phoneConf, presentConf: present ? 1 : Math.max(0, 1 - m.noPerson / C.absentAfter), lookingDown: bas, calibrated: !!m.base, base: m.base, why: m.why, tel: m.tel.map((k) => ({ box: k.box, score: k.score, decor: !!k.decor, tenu: !!k.main })) };
     },
   };
-  return fusion;
 }

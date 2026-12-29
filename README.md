@@ -56,3 +56,7 @@ Le code source est dans `src/` et est regroupé dans `app.js` :
 npm install
 npm run build   # ou npm run dev pour recompiler à chaque modification
 ```
+
+## Capteur de concentration
+`src/capteur.js` lit la webcam dans un worker (`capteur.js` compilé) : visage en degrés, 21 points par main, gros plans sur les mains et le buste pour trouver un téléphone. `src/focusfusion.js` décide (travail, téléphone, parti) et `src/focuscam.js` gère la caméra, l'alarme et les corrections. Tout se passe sur l'appareil, sauf l'option « Vérifier les doutes avec Gemini ».
+Vérifier : `npm test` joue 16 situations (écrire, boire, téléphone posé, téléphone en main, départ…). `npm run build` compile `app.js` et `capteur.js`.

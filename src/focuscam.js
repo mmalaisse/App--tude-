@@ -1,14 +1,14 @@
 // Capteur de concentration par webcam, 100 % local : l'image ne quitte jamais ton ordinateur et rien n'est enregistré.
 // Il ne réagit qu'à deux situations : tu es sur ton TÉLÉPHONE, ou tu as QUITTÉ LA PIÈCE.
 // Regarder ailleurs, écrire sur ta feuille, lire tes notes, réfléchir les yeux mi-clos… = tu travailles.
-// Signaux : visage (inclinaison de la tête, regard), corps (personne visible), mains, téléphone → fusion dans focusfusion.js.
+// Signaux : capteur.js (visage, mains, téléphone, corps) dans un worker, plusieurs fois par seconde → fusion dans focusfusion.js.
 import * as T from "./pomodoro.js";
-import { createFusion } from "./focusfusion.js";
+import { createFusion, CFG } from "./focusfusion.js";
+import { Capteur } from "./capteur.js";
 import { toast, alarm, unlockAudio } from "./ui.js";
 import * as AI from "./ai.js";
 
-const V = (f) => new URL("vendor/mediapipe/" + f, location.href).href;
-let face, objects, zoomDet, hands, stream, video, loop = null, loading = null, fusion = null;
+let stream, video, worker = null, local = null, garde = null, fusion = null, essais = 0, partie = 0;
 const listeners = new Set();
 export const onUpdate = (f) => { listeners.add(f); return () => listeners.delete(f); };
 const emit = () => listeners.forEach((f) => f(state));
@@ -26,67 +26,100 @@ const LABELS = {
   off: "Caméra éteinte", focus: "Tu travailles ✓", writing: "Tu écris / lis tes notes ✓", phone: "Téléphone 📵",
   absent: "Tu as quitté la pièce 🚶", idle: "En attente d'une session de focus", calib: "Calibrage : regarde ton écran comme quand tu travailles…",
 };
-const pref = JSON.parse(localStorage.getItem("focuscam") || "{}");
+let pref = {}; try { pref = JSON.parse(localStorage.getItem("focuscam") || "{}") || {}; } catch { /* réglages illisibles : on repart des valeurs par défaut */ }
 const PREFS = ["alerts", "autoPause", "phonePause", "overlay", "alarmSec", "gemini"];
 Object.assign(state, { alerts: pref.alerts ?? true, autoPause: pref.autoPause ?? true, phonePause: pref.phonePause ?? false, overlay: pref.overlay ?? true, alarmSec: pref.alarmSec ?? 8, gemini: pref.gemini ?? false });
 export function setPref(k, v) {
   state[k] = v;
-  localStorage.setItem("focuscam", JSON.stringify(Object.fromEntries(PREFS.map((x) => [x, state[x]]))));
-  emit();
+  sauver(); emit();
 }
-
-async function loadModels() {
-  const mod = await import(/* @vite-ignore */ V("vision_bundle.mjs"));
-  const vision = await mod.FilesetResolver.forVisionTasks(new URL("vendor/mediapipe", location.href).href);
-  const mk = async (Cls, opts) => {
-    try { return await Cls.createFromOptions(vision, { ...opts, baseOptions: { ...opts.baseOptions, delegate: "GPU" } }); }
-    catch { return Cls.createFromOptions(vision, { ...opts, baseOptions: { ...opts.baseOptions, delegate: "CPU" } }); }
-  };
-  face = await mk(mod.FaceLandmarker, { baseOptions: { modelAssetPath: V("face_landmarker.task") }, runningMode: "VIDEO", numFaces: 1, outputFaceBlendshapes: true, minFaceDetectionConfidence: 0.4, minFacePresenceConfidence: 0.4 });
-  objects = await mk(mod.ObjectDetector, { baseOptions: { modelAssetPath: V("efficientdet_lite0.tflite") }, runningMode: "VIDEO", scoreThreshold: 0.15, categoryAllowlist: ["cell phone", "remote", "person"], maxResults: 8 });
-  // 2e détecteur sur une image AGRANDIE autour de tes mains : un téléphone tenu est petit et caché en partie, vu de loin il est raté
-  zoomDet = await mk(mod.ObjectDetector, { baseOptions: { modelAssetPath: V("efficientdet_lite0.tflite") }, runningMode: "IMAGE", scoreThreshold: 0.15, categoryAllowlist: ["cell phone", "remote"], maxResults: 4 });
-  try { hands = await mk(mod.HandLandmarker, { baseOptions: { modelAssetPath: V("hand_landmarker.task") }, runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: 0.4 }); }
-  catch { hands = null; } // sans le modèle des mains, le capteur marche quand même (un peu moins précis)
-}
+// ce que le capteur a appris de toi : ta position de travail, ta sensibilité, les objets du décor à ignorer
+const appris = { base: pref.base || null, seuil: Math.max(0.45, Math.min(0.8, pref.seuil || CFG.phoneOn)), decor: Array.isArray(pref.decor) ? pref.decor : [] };
+function sauver() { try { localStorage.setItem("focuscam", JSON.stringify({ ...Object.fromEntries(PREFS.map((x) => [x, state[x]])), ...appris })); } catch { /* stockage plein : le capteur marche quand même */ } }
 
 export async function start() {
-  if (state.on) return;
+  if (state.on || state.loading) return;
+  const moi = ++partie;
   state.loading = true; state.error = ""; emit();
   unlockAudio();
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" }, audio: false });
+    // image large : un téléphone tenu à un mètre ne fait que quelques dizaines de pixels en 640
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24 }, facingMode: "user" }, audio: false });
+    if (moi !== partie) { stream.getTracks().forEach((t) => t.stop()); return; }
     video = document.createElement("video");
     video.muted = true; video.playsInline = true; video.srcObject = stream; video.className = "fc-video";
     document.body.appendChild(video);
     await video.play();
-    await (loading ||= loadModels());
-    state.on = true; state.loading = false;
-    fusion = createFusion();
-    resetCounters();
-    loop = setInterval(step, 500);
+    stream.getVideoTracks()[0].addEventListener("ended", () => { if (state.on) { stop(); state.error = "La caméra s'est coupée (débranchée ou prise par une autre application). Rallume le capteur."; emit(); } });
+    fusion = createFusion({ base: appris.base, phoneOn: appris.seuil, decor: appris.decor }); derSig = null;
+    await brancher();
+    if (moi !== partie) return;
+    state.on = true; state.loading = false; state.status = "idle"; state.label = LABELS.calib; dernier = performance.now(); essais = 0;
+    garde = setInterval(surveiller, 2000);
     toast("Capteur activé : l'image reste sur ton ordinateur.", "ok");
   } catch (e) {
+    if (moi !== partie) return;
     stop();
-    state.loading = false;
-    state.error = e.name === "NotAllowedError" ? "Accès à la caméra refusé. Autorise-la dans la barre d'adresse (icône 🎥)." : e.name === "NotFoundError" ? "Aucune caméra trouvée." : "Impossible de lancer le capteur : " + e.message;
-    loading = null;
+    state.error = e.name === "NotAllowedError" ? "Accès à la caméra refusé. Autorise-la dans la barre d'adresse (icône 🎥)." : e.name === "NotFoundError" ? "Aucune caméra trouvée." : e.name === "NotReadableError" ? "La caméra est déjà utilisée par une autre application. Ferme-la, puis réessaie." : "Impossible de lancer le capteur : " + e.message;
   }
   emit();
 }
+let derSig = null, dernier = 0, emis = 0;
+// Le worker lit la caméra lui-même quand le navigateur le permet (Chrome, Edge) : le suivi continue onglet caché.
+async function brancher() {
+  debrancher();
+  try {
+    const w = new Worker(new URL("capteur.js", location.href)); worker = w;
+    await new Promise((ok, ko) => {
+      const fini = setTimeout(() => ko(new Error("chargement trop long")), 45000);
+      w.onmessage = ({ data }) => { if (data.type === "pret") { clearTimeout(fini); ok(); } else if (data.type === "echec") { clearTimeout(fini); ko(new Error(data.message)); } };
+      w.onerror = (e) => { clearTimeout(fini); ko(new Error(e.message || "worker")); };
+      w.postMessage({ type: "init", base: location.href.split("#")[0] });
+    });
+    if (worker !== w || !stream) return w.terminate();
+    w.onerror = null; w.onmessage = ({ data }) => { if (worker === w) recu(data); };
+    const piste = stream.getVideoTracks()[0];
+    if ("MediaStreamTrackProcessor" in window) { const p = new MediaStreamTrackProcessor({ track: piste, maxBufferSize: 1 }); w.postMessage({ type: "flux", readable: p.readable }, [p.readable]); }
+    else w.postMessage({ type: "tic" });
+  } catch (e) { // pas de worker possible : tout se fait dans la page, plus lentement
+    console.warn("Capteur : worker indisponible,", e.message); worker?.terminate(); worker = null;
+    const c = new Capteur(); await c.init(location.href.split("#")[0]); const t0 = performance.now(); let err = 0; clearInterval(local);
+    local = setInterval(() => { if (!video || video.readyState < 2) return; try { recu({ type: "sig", sig: c.lire(video, video.videoWidth, video.videoHeight, (performance.now() - t0) / 1000), ms: 0 }); err = 0; } catch (x) { if (++err > 5) recu({ type: "panne", message: x.message }); } }, 220);
+  }
+}
+function debrancher() { clearInterval(local); local = null; if (worker) { const w = worker; worker = null; w.onmessage = w.onerror = null; w.postMessage({ type: "stop" }); setTimeout(() => w.terminate(), 1500); } }
+async function recu(d) {
+  if (d.type === "sig") { dernier = performance.now(); state.ms = d.ms; step(d.sig); }
+  else if (d.type === "image?") { const w = worker; let image = null; try { image = await createImageBitmap(video); } catch { /* pas encore d'image */ } if (worker === w && w) w.postMessage({ type: "image", image }, image ? [image] : []); else image?.close(); }
+  else if (d.type === "panne" || d.type === "fin") relancer(d.message || "la caméra ne donne plus d'image");
+}
+function surveiller() { if (state.on && performance.now() - dernier > 7000) relancer("plus d'image depuis 7 s"); }
+// une panne n'est plus silencieuse : on relance deux fois, puis on le dit
+async function relancer(pourquoi) {
+  if (!state.on || state.relance) return;
+  if (++essais > 2) { stop(); state.error = "Le capteur s'est arrêté (" + pourquoi + "). Rallume-le."; toast("Le capteur de concentration s'est arrêté. Rallume-le.", "err"); return emit(); }
+  state.relance = true; dernier = performance.now() + 40000; try { await brancher(); } catch (e) { console.error(e); } dernier = performance.now(); state.relance = false;
+}
 export function stop() {
-  clearInterval(loop); loop = null;
+  partie++; clearInterval(garde); garde = null; debrancher();
   stream?.getTracks().forEach((t) => t.stop()); stream = null;
   video?.remove(); video = null;
-  hideBig(); state.phoneFor = 0;
-  state.on = false; state.status = "off"; state.label = LABELS.off; state.live = null; state.away = null; emit();
+  hideBig(); state.phoneFor = 0; alarmAt = 0;
+  state.on = false; state.loading = false; state.status = "off"; state.label = LABELS.off; state.live = null; state.away = null; emit();
 }
 export const videoEl = () => video;
-export const recalibrate = () => { fusion?.recalibrate(); toast("Recalibrage : regarde ton écran normalement quelques secondes.", "ok"); };
+export const recalibrate = () => { fusion?.recalibrate(); appris.base = null; appris.decor = []; if (fusion) fusion.memory.decor = []; sauver(); toast("Recalibrage : regarde ton écran normalement quelques secondes.", "ok"); };
+
+// Tes corrections règlent le capteur pour toi (gardées sur cet appareil)
+export function corriger(phone) {
+  if (!fusion) return;
+  if (phone) { appris.seuil = Math.max(0.45, appris.seuil - 0.05); fusion.external(true, 6); toast("Noté : je serai plus attentif au téléphone.", "ok"); }
+  else { appris.seuil = Math.min(0.8, appris.seuil + 0.05); appris.decor = fusion.pasTelephone(); state.phoneFor = 0; hideBig(); toast("Noté : je ne réagirai plus à ça.", "ok"); }
+  sauver(); const m = fusion.memory; const b = fusion; fusion = createFusion({ base: m.base, phoneOn: appris.seuil, decor: appris.decor }); Object.assign(fusion.memory, { faceAt: m.faceAt, t: m.t, vetoUntil: m.vetoUntil, boostUntil: m.boostUntil, phoneConf: phone ? m.phoneConf : 0 }); void b;
+}
 
 // ---- compteurs de la session de focus en cours ----
-let ts = 0, lastStep = 0, warned = {}, frameN = 0, lastHands = [], lastObjs = { phones: [], person: false }, lastZoom = [], zc = null, alarmAt = 0, gAt = 0, gN = 0, gBusy = false;
-function resetCounters() { warned = {}; lastStep = Date.now(); }
+let warned = {}, alarmAt = 0, gAt = 0, gN = 0, gBusy = false;
 function sessionFor(key) {
   if (!state.session || state.session.key !== key) state.session = { key, focus: 0, total: 0, distractions: { absent: 0, phone: 0 }, phoneSec: 0, absentSec: 0, timeline: [] };
   return state.session;
@@ -96,55 +129,6 @@ export function sessionStats(workId) {
   const s = state.session;
   if (!s || s.key !== workId || s.total < 30) return null;
   return { focusPct: Math.round((s.focus / s.total) * 100), distractions: { ...s.distractions }, phoneMin: Math.round(s.phoneSec / 6) / 10, absentMin: Math.round(s.absentSec / 6) / 10 };
-}
-
-const box = (b, W, H) => ({ x: b.originX / W, y: b.originY / H, w: b.width / W, h: b.height / H });
-
-// Lit l'image et produit les signaux bruts
-function sense(now) {
-  const W = video.videoWidth || 640, H = video.videoHeight || 480;
-  const sig = { face: false, person: false, phones: [], hands: [], pitch: null, gazeDown: 0, faceBox: null };
-  const fr = face.detectForVideo(video, (ts = Math.max(ts + 3, Math.round(performance.now()))));
-  const lm = fr.faceLandmarks?.[0];
-  if (lm) {
-    sig.face = true;
-    let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
-    for (const p of lm) { if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; }
-    sig.faceBox = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-    // inclinaison : position du bout du nez entre la ligne des yeux et le menton (augmente quand tu baisses la tête)
-    const eyeY = (lm[33].y + lm[263].y) / 2, chin = lm[152].y, nose = lm[1].y;
-    sig.pitch = (nose - eyeY) / Math.max(1e-3, chin - eyeY);
-    const bs = Object.fromEntries((fr.faceBlendshapes?.[0]?.categories || []).map((c) => [c.categoryName, c.score]));
-    sig.gazeDown = ((bs.eyeLookDownLeft || 0) + (bs.eyeLookDownRight || 0)) / 2;
-  }
-  // objets (téléphone + personne) à chaque image ; mains et zoom en alternance
-  const det = objects.detectForVideo(video, ts + 1).detections || [];
-  const cat = (d) => d.categories[0].categoryName, sc = (d) => d.categories[0].score * (cat(d) === "remote" ? 0.7 : 1); // une télécommande = souvent un téléphone mal reconnu
-  const phonesFull = det.filter((d) => cat(d) !== "person").map((d) => ({ score: sc(d), box: box(d.boundingBox, W, H) }));
-  lastObjs = { person: det.some((d) => cat(d) === "person" && d.categories[0].score > 0.4), phones: phonesFull };
-  if (frameN % 2 === 1 && hands) {
-    const hr = hands.detectForVideo(video, ts + 2);
-    lastHands = (hr.landmarks || []).map((l) => ({ x: (l[0].x + l[9].x) / 2, y: (l[0].y + l[9].y) / 2 }));
-  } else if (zoomDet) {
-    // zone : autour des mains si on les voit, sinon le bas / centre de l'image (là où l'on tient un téléphone)
-    let r = { x: 0.12, y: 0.3, w: 0.76, h: 0.7 };
-    if (lastHands.length) {
-      const xs = lastHands.map((h) => h.x), ys = lastHands.map((h) => h.y);
-      const x0 = Math.max(0, Math.min(...xs) - 0.22), x1 = Math.min(1, Math.max(...xs) + 0.22), y0 = Math.max(0, Math.min(...ys) - 0.25), y1 = Math.min(1, Math.max(...ys) + 0.2);
-      r = { x: x0, y: y0, w: Math.max(0.3, x1 - x0), h: Math.max(0.3, y1 - y0) };
-      r.w = Math.min(r.w, 1 - r.x); r.h = Math.min(r.h, 1 - r.y);
-    }
-    zc ||= document.createElement("canvas");
-    zc.width = 384; zc.height = Math.round(384 * (r.h * H) / (r.w * W));
-    zc.getContext("2d").drawImage(video, r.x * W, r.y * H, r.w * W, r.h * H, 0, 0, zc.width, zc.height);
-    const zd = zoomDet.detect(zc).detections || [];
-    lastZoom = zd.map((d) => ({ score: sc(d), box: { x: r.x + (d.boundingBox.originX / zc.width) * r.w, y: r.y + (d.boundingBox.originY / zc.height) * r.h, w: (d.boundingBox.width / zc.width) * r.w, h: (d.boundingBox.height / zc.height) * r.h } }));
-  }
-  // on garde les détections du zoom une image de plus (elles alternent avec les mains)
-  for (const z of lastZoom) if (!lastObjs.phones.some((p) => Math.abs(p.box.x - z.box.x) < 0.08 && Math.abs(p.box.y - z.box.y) < 0.08 && p.score >= z.score)) lastObjs.phones.push(z);
-  frameN++;
-  sig.person = lastObjs.person; sig.phones = lastObjs.phones; sig.hands = lastHands;
-  return sig;
 }
 
 // Alarme téléphone : pas de bip au début (le capteur confirme), puis une sirène forte et longue
@@ -168,7 +152,7 @@ function hideBig() { document.getElementById("fcbig")?.remove(); }
 // Vérification par Gemini (option) : en cas de doute, une petite image part à Gemini, qui confirme ou non.
 async function geminiCheck(r, now) {
   if (!state.gemini || gBusy || !AI.provider()) return;
-  const doubt = r.status !== "phone" ? r.phoneConf > 0.25 || r.best > 0.15 : state.phoneFor > 2 && state.phoneFor < state.alarmSec;
+  const doubt = r.status !== "phone" ? r.phoneConf > 0.25 || r.doute > 0.3 : state.phoneFor > 2 && state.phoneFor < state.alarmSec;
   if (!doubt || now - gAt < 9000 || gN > 400) return;
   gBusy = true; gAt = now; gN++;
   try {
@@ -181,12 +165,11 @@ async function geminiCheck(r, now) {
   gBusy = false;
 }
 
-function step() {
-  if (!video || video.readyState < 2) return;
-  const now = Date.now(), dt = Math.min(2, (now - lastStep) / 1000); lastStep = now;
-  let sig;
-  try { sig = sense(now); } catch { return; }
+function step(sig) {
+  const now = Date.now(), dt = derSig == null ? 0.1 : Math.max(0.01, Math.min(2, sig.t < derSig ? 0.1 : sig.t - derSig)); derSig = sig.t;
   const r = fusion.step(sig, dt);
+  if (r.calibrated && r.base && (!appris.base || Math.abs(appris.base.p - r.base.p) > 2)) { appris.base = { p: +r.base.p.toFixed(1), y: +r.base.y.toFixed(1) }; sauver(); }
+  worker?.postMessage({ type: "cadence", n: r.doute > 0.15 || r.phoneConf > 0.1 || !r.calibrated || (state.overlay && document.getElementById("fccv") && !document.hidden) ? 8 : 4 }); // au calme, il se repose : moins de batterie
   state.live = { ...r, sig };
   const t = T.timer();
   const working = t.running && t.phase === "work";
@@ -206,8 +189,8 @@ function step() {
 
   if (!working) {
     state.status = r.calibrated ? r.status : "idle";
-    state.label = !r.calibrated ? LABELS.calib : (bad ? LABELS[r.status] + phoneTxt : LABELS[r.status] + " · le suivi des sessions démarre avec le minuteur");
-    return emit();
+    state.label = !r.calibrated ? LABELS.calib : (bad ? LABELS[r.status] + phoneTxt : LABELS[r.status]);
+    return dessine();
   }
   const s = sessionFor(t.workId || "x");
   s.total += dt;
@@ -222,5 +205,7 @@ function step() {
   const tl = bad ? r.status : "focus";
   if (s.timeline.length === 0 || s.timeline.at(-1).s !== tl) s.timeline.push({ s: tl, at: now });
   state.status = r.status; state.label = LABELS[r.status] + phoneTxt + (bad && r.why ? ` · ${r.why}` : "");
-  emit();
+  dessine();
 }
+function dessine() { const n = performance.now(); if (n - emis > 400) { emis = n; emit(); } } // l'affichage n'a pas besoin de dix mises à jour par seconde
+
