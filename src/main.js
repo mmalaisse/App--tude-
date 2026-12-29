@@ -109,7 +109,7 @@ function todayPanel(date) {
         ${blocks.map(({ b, i }) => { const c = S.course(b.courseId); return `<li class="${b.done ? "done" : ""} ${cur && cur.i === i ? "cur" : ""}"><label><input type="checkbox" data-bi="${i}" data-check ${b.done ? "checked" : ""}><span><small>${b.start}</small>${c ? `<i class="dot" style="background:${c.color}"></i>` : ""}${esc(b.task)}</span></label></li>`; }).join("")}
         ${!total ? `<li class="muted">Ajoute tes priorités ci-dessous ou génère un planning.</li>` : ""}
       </ul>
-      <form class="addtodo"><input name="t" placeholder="+ Ajouter une priorité (ex. rendre le travail de groupe)" autocomplete="off"></form>
+      <form class="addtodo"><input aria-label="Nouvelle priorité" name="t" placeholder="+ Ajouter une priorité (ex. rendre le travail de groupe)" autocomplete="off"></form>
     </div>
   </section>`;
 }
@@ -159,7 +159,7 @@ function viewHome() {
         <button class="btn" data-a="auto-plan">⚡ Plan auto</button>
       </div>
     </header>
-    <form id="askbar" class="askbar"><span>✦</span><input name="q" placeholder="Demande à ton assistant : « je fais quoi maintenant ? », « interroge-moi sur le marketing mix »…" autocomplete="off"><kbd>Ctrl K</kbd></form>
+    <form id="askbar" class="askbar"><span>✦</span><input aria-label="Demander à l’assistant" name="q" placeholder="Demande à ton assistant : « je fais quoi maintenant ? », « interroge-moi sur le marketing mix »…" autocomplete="off"><kbd>Ctrl K</kbd></form>
     ${todayPanel(today)}
     ${SV.suspendedHtml() ? `<section class="two">${SV.suspendedHtml()}${SV.remindersHtml()}</section>` : ""}
     <section class="grid3">
@@ -177,8 +177,8 @@ function viewHome() {
     <section class="two">
       <div class="card">
         <div class="card-h"><h2>Note rapide</h2><a class="link" href="#/notes">Toutes les notes →</a></div>
-        <div class="form" id="qn"><div class="row"><select name="scope" id="qscope"><option value="general">Général</option>${st().courses.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select><span class="muted small" id="qsaved"></span></div>
-          <textarea id="qtext" rows="4" placeholder="- Une idée, une question pour le prof, un truc à ne pas oublier…&#10;(enregistré automatiquement dans « Note du jour »)"></textarea></div>
+        <div class="form" id="qn"><div class="row"><select aria-label="Cours de la note" name="scope" id="qscope"><option value="general">Général</option>${st().courses.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select><span class="muted small" id="qsaved"></span></div>
+          <textarea aria-label="Note rapide" id="qtext" rows="4" placeholder="- Une idée, une question pour le prof, un truc à ne pas oublier…&#10;(enregistré automatiquement dans « Note du jour »)"></textarea></div>
       </div>
       ${SV.suspended().length ? "" : SV.remindersHtml()}
       <div class="card">

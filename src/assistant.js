@@ -344,7 +344,7 @@ export function initAssistant(a) {
       <header class="ahead"><b>✦ Assistant</b><span class="grow"></span>
         <button class="icon" id="anew" title="Nouvelle conversation">⟲</button><button class="icon" id="aclose" title="Fermer">×</button></header>
       <div id="amsgs" class="amsgs"></div>
-      <form id="aform" class="aform"><textarea id="aq" data-draft="assistant" rows="2" placeholder="Ex. « j'ai 3h ce soir, je fais quoi ? »"></textarea><button class="btn primary" id="asend">↑</button></form>
+      <form id="aform" class="aform"><textarea aria-label="Question à l’assistant" id="aq" data-draft="assistant" rows="2" placeholder="Ex. « j'ai 3h ce soir, je fais quoi ? »"></textarea><button class="btn primary" id="asend">↑</button></form>
     </aside>`);
   drafts($("#apanel"));
   $("#afab").onclick = () => (document.body.classList.contains("ai-open") ? close() : open());
